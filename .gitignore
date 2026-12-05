@@ -1,0 +1,33 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# env (never commit secrets)
+.env
+.env.local
+.env.*.local
+
+# next
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+
+# rust / soroban
+contracts/target/
+contracts/**/test_snapshots/
+.soroban/
+.stellar/
+
+# circuits build output (ptau and zkeys are large)
+circuits/build/
+*.ptau
+*.zkey
+*.r1cs
+*.wtns
+
+# misc
+.DS_Store
+*.log
+coverage/

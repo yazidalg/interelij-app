@@ -1,0 +1,14 @@
+{
+  "name": "circuits",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Circom 2 circuits for anonymous donor objections (Groth16 via snarkjs)",
+  "scripts": {
+    "compile": "sh scripts/compile.sh",
+    "check": "node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "circomlib": "^2.0.5",
+    "snarkjs": "^0.7.5"
+  }
+}
