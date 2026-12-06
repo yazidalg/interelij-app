@@ -1,0 +1,3 @@
+soroban/target/
+vendor/
+**/build/

@@ -1,0 +1,12 @@
+contract:   CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W
+base:       {"Other":"USD"}
+decimals:   14
+resolution: 300s
+assets:     [{"Other":"EUR"},{"Other":"GBP"},{"Other":"CHF"},{"Other":"CAD"},{"Other":"MXN"},{"Other":"ARS"},{"Other":"BRL"},{"Other":"THB"},{"Other":"XAU"}]
+last ts:    1796476200
+lastprice(IDR): null
+lastprice(EUR): {"price":"108051001821493","timestamp":1796476200}
+lastprice(SGD): null
+lastprice(MYR): null
+IDR feed: ABSENT
+FAIL

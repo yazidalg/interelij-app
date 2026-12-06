@@ -1,0 +1,14 @@
+{
+  "name": "spikes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Day-1 risk spikes (docs/SPIKES.md). Throwaway code, not part of the app.",
+  "devDependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "circom2": "0.2.23",
+    "circomlib": "2.0.5",
+    "circomlibjs": "0.1.7",
+    "snarkjs": "0.7.5"
+  }
+}

@@ -1,0 +1,16 @@
+proof generated in 493 ms (node), local verify: true
+public signals [root, nullifierHash, stageId]: [
+  '796270044563602243445799496193034809371546684598088987228811954826631474919',
+  '13007605178293578860117552789319314010888881847848839742776995816624767854952',
+  '1'
+]
+tampered public input -> false
+valid proof -> true tx 319d8646b9989c9253821ccc5adbcca81348df8d9492ea246f966664b74b3107
+{
+  "txHash": "319d8646b9989c9253821ccc5adbcca81348df8d9492ea246f966664b74b3107",
+  "instructionsSimulated": 30732697,
+  "txMaxInstructions": 400000000,
+  "txEnvelopeBytes": 2294,
+  "feeCharged": "13518 stroops"
+}
+PASS
