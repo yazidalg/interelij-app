@@ -5,6 +5,7 @@ import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { expert, shortId } from "@/lib/config";
 import { formatIdr, formatUsdc, type Stage } from "@/lib/program";
 import type { StageView } from "@/lib/server/program-view";
+import { ObjectPanel } from "./object-panel";
 import { RequestStageForm } from "./request-stage-form";
 
 export type StageCardProps = {
@@ -86,6 +87,7 @@ export function StageCard({ programId, index, stage, view, stewards, canRequest,
       )}
 
       {!state && canRequest && isSteward && <RequestStageForm programId={programId} index={index} steward={steward.address!} />}
+      {state?.status === "requested" && objections?.windowOpen && <ObjectPanel programId={programId} stage={index} />}
       {children}
     </li>
   );

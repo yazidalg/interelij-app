@@ -59,6 +59,10 @@ export async function submitObjection(programId: string, stage: number, proof: E
   return { txHash: hash, count: Number(result) };
 }
 
+export async function getRegistryRoot(programId: string): Promise<bigint> {
+  return BigInt(await readContract(registryId(), "root", [sym(programId)]));
+}
+
 export type StageObjections = { objections: number; donors: number; held: boolean; windowOpen: boolean };
 
 export async function getStageObjections(programId: string, stage: number): Promise<StageObjections> {
