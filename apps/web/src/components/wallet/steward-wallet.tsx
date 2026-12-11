@@ -1,8 +1,8 @@
 "use client";
 
-import { getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { publicConfig } from "@/lib/config";
+import { friendlyError, postJson } from "@/lib/errors";
+import { stewardSigner } from "@/lib/steward-signer";
 
 // Steward login: Freighter. Spike 04 showed Trustless Work approval XDRs need a G-address source,
 // and the 2-of-3 approver account needs ed25519 signers, so passkeys cannot sign steward approvals.
@@ -18,19 +18,6 @@ type StewardWallet = {
 };
 
 const Ctx = createContext<StewardWallet | null>(null);
-
-async function post(url: string, body: unknown) {
-  const res = await fetch(url, { method: "POST", body: JSON.stringify(body) });
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error);
-  return json;
-}
-
-async function checkNetwork(): Promise<string | null> {
-  const net = await getNetworkDetails();
-  if (net.error) return net.error.message ?? "Could not read the Freighter network";
-  return net.networkPassphrase === publicConfig.networkPassphrase ? null : "Switch Freighter to Testnet";
-}
 
 export function StewardWalletProvider({ children }: { children: ReactNode }) {
   const [address, setAddress] = useState<string | null>(null);
@@ -49,18 +36,13 @@ export function StewardWalletProvider({ children }: { children: ReactNode }) {
     setConnecting(true);
     setError(null);
     try {
-      if (!(await isConnected()).isConnected) throw new Error("Freighter is not installed");
-      const r = await requestAccess();
-      if (r.error) throw new Error(r.error.message ?? "Freighter refused access");
-      const netError = await checkNetwork();
-      if (netError) throw new Error(netError);
-      const ch = await post("/api/auth/challenge", { address: r.address });
-      const signed = await signTransaction(ch.transaction, { networkPassphrase: publicConfig.networkPassphrase, address: r.address });
-      if (signed.error) throw new Error(signed.error.message ?? "Freighter did not sign the sign-in request");
-      const session = await post("/api/auth/verify", { transaction: signed.signedTxXdr });
+      const account = await stewardSigner.connect();
+      const ch = await postJson<{ transaction: string }>("/api/auth/challenge", { address: account });
+      const signed = await stewardSigner.signTransaction(ch.transaction, account);
+      const session = await postJson<{ address: string }>("/api/auth/verify", { transaction: signed });
       setAddress(session.address);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setConnecting(false);
     }

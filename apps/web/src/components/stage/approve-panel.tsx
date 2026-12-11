@@ -1,10 +1,11 @@
 "use client";
 
-import { signTransaction } from "@stellar/freighter-api";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { expert, publicConfig, shortId } from "@/lib/config";
+import { expert, shortId } from "@/lib/config";
+import { ApiError, friendlyError, postJson } from "@/lib/errors";
+import { stewardSigner } from "@/lib/steward-signer";
 import { formatIdr, formatUsdc, type PendingApproval, type Stage } from "@/lib/program";
 
 type Props = {
@@ -21,11 +22,6 @@ type Props = {
 
 const CONFIRM_WORD = "APPROVE";
 
-async function post(url: string, body: unknown) {
-  const res = await fetch(url, { method: "POST", body: JSON.stringify(body) });
-  const json = await res.json();
-  return { ok: res.ok, status: res.status, json };
-}
 
 export function ApprovePanel({ programId, index, stage, steward, approvalsTarget, payoutAccount, invoiceUrl, pending, held }: Props) {
   const router = useRouter();
@@ -41,17 +37,20 @@ export function ApprovePanel({ programId, index, stage, steward, approvalsTarget
 
   async function signOnce(rebuild: boolean): Promise<"done" | "expired"> {
     setBusy("Preparing the approval…");
-    const started = await post(base, { rebuild });
-    if (!started.ok) throw new Error(started.json.error);
+    const started = await postJson<{ approval: { xdr: string } }>(base, { rebuild });
     setBusy("Confirm in Freighter…");
-    const signed = await signTransaction(started.json.approval.xdr, { networkPassphrase: publicConfig.networkPassphrase, address: steward });
-    if (signed.error) throw new Error(signed.error.message ?? "Freighter did not sign");
-    setBusy("Recording your signature…");
-    const res = await post(`${base}/sign`, { signedXdr: signed.signedTxXdr });
-    if (res.status === 410) return "expired";
-    if (!res.ok) throw new Error(res.json.error);
+    const signedXdr = await stewardSigner.signTransaction(started.approval.xdr, steward);
+    setBusy("Recording your signature; at 2 of 3 this submits, releases and pays out (up to a minute)…");
+    let res: { submitted: boolean; releaseError?: string };
+    try {
+      res = await postJson(`${base}/sign`, { signedXdr });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 410) return "expired";
+      throw e;
+    }
+    if (res.releaseError) throw new Error(res.releaseError);
     setNotice(
-      res.json.submitted
+      res.submitted
         ? "Approved on Stellar by 2 of 3 stewards. The stage is being released."
         : "Your signature is recorded. One more steward needs to sign.",
     );
@@ -63,13 +62,13 @@ export function ApprovePanel({ programId, index, stage, steward, approvalsTarget
     setNotice(null);
     try {
       if ((await signOnce(false)) === "expired") {
-        setNotice("The approval expired, so it was rebuilt. Every steward signs again, starting with you.");
+        setNotice("This approval expired before enough stewards signed, so it was rebuilt. Every steward signs again, starting with you now.");
         if ((await signOnce(true)) === "expired") throw new Error("The approval expired again. Please retry.");
       }
       setConfirming(false);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setBusy(null);
     }
@@ -84,7 +83,11 @@ export function ApprovePanel({ programId, index, stage, steward, approvalsTarget
         <p className="text-muted-foreground">Signed by {signers.map((s) => (s === steward ? "you" : shortId(s))).join(", ")}.</p>
       )}
       {notice && <p>{notice}</p>}
-      {error && <p className="text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      )}
 
       {held ? (
         <p className="text-destructive">Approval is blocked while this stage is on hold.</p>
@@ -122,7 +125,7 @@ export function ApprovePanel({ programId, index, stage, steward, approvalsTarget
           </label>
           <label className="flex flex-col gap-1">
             Type {CONFIRM_WORD} to continue
-            <input className="rounded-lg border bg-background px-3 py-2 font-mono" value={typed} onChange={(e) => setTyped(e.target.value)} />
+            <input className="rounded-lg border bg-background px-3 py-2 font-mono text-base" value={typed} onChange={(e) => setTyped(e.target.value)} />
           </label>
           <div className="flex flex-wrap gap-2">
             <Button onClick={approve} disabled={!checked || typed.trim() !== CONFIRM_WORD || !!busy}>

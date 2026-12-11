@@ -44,3 +44,9 @@ next-env.d.ts
 
 # Supabase CLI link state
 supabase/.temp/
+
+# e2e build and reports
+/.next-e2e/
+/e2e/.output/
+/playwright-report/
+/test-results/

@@ -1,0 +1,194 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { Keypair } from "@stellar/stellar-sdk";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import {
+  INVOICE_PDF,
+  WEB_DIR,
+  addVirtualAuthenticator,
+  apiRequestStage,
+  cleanupE2EPrograms,
+  cleanupProgram,
+  installStewardBridge,
+  seedProgram,
+  shooter,
+  type Seed,
+} from "./helpers";
+
+// The demo path end to end on real testnet: steward requests a stage, a passkey donor donates, objects
+// anonymously (proof built in the page), is blocked the second time, looks up the receipt, then 2 of 3
+// stewards approve and the stage is released and paid out (labelled mock). One program per project.
+
+const LIVE = !!process.env.E2E_BASE_URL;
+test.describe.configure({ mode: "serial" });
+
+let context: BrowserContext;
+let page: Page;
+let seed: Seed;
+let shot: (name: string) => Promise<void>;
+let steward = 0;
+let receiptCode = "";
+const metrics: Record<string, unknown> = {};
+
+test.beforeAll(async ({ browser }, info) => {
+  const base = info.project.use.baseURL!;
+  await cleanupE2EPrograms();
+  seed = seedProgram(base, info.project.name);
+  const u = info.project.use;
+  context = await browser.newContext({
+    baseURL: base,
+    viewport: u.viewport,
+    userAgent: u.userAgent,
+    deviceScaleFactor: u.deviceScaleFactor,
+    isMobile: u.isMobile,
+    hasTouch: u.hasTouch,
+  });
+  if (!LIVE) await installStewardBridge(context, () => Keypair.fromSecret(seed.stewards[steward].secret));
+  page = await context.newPage();
+  await addVirtualAuthenticator(page);
+  shot = shooter(page, info);
+});
+
+test.afterAll(async ({}, info) => {
+  const dir = path.join(WEB_DIR, "e2e", "screenshots", info.project.name);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, "metrics.json"), JSON.stringify({ project: info.project.name, live: LIVE, programId: seed?.program.id, ...metrics }, null, 2));
+  await context?.close();
+  if (seed) await cleanupProgram(seed.program.id);
+  await cleanupE2EPrograms();
+});
+
+async function signInAsSteward(n: number) {
+  steward = n;
+  await page.goto("/login");
+  const section = page.locator("section", { hasText: "Steward: Freighter" });
+  const signIn = section.getByRole("button", { name: "Sign in with Freighter" });
+  const logOut = section.getByRole("button", { name: "Log out" });
+  await expect(signIn.or(logOut)).toBeVisible();
+  if (await logOut.isVisible()) await logOut.click();
+  await signIn.click();
+  await expect(section.getByText(seed.stewards[n].publicKey)).toBeVisible();
+}
+
+test("steward 1 signs in and requests stage 1 with an invoice", async () => {
+  if (LIVE) {
+    // Production never has the test signer: request the stage over the API instead (still SEP-10 signed).
+    await apiRequestStage(test.info().project.use.baseURL!, seed, INVOICE_PDF);
+    await page.goto(`/programs/${seed.program.id}`);
+    await expect(page.getByText("Requested by steward")).toBeVisible();
+    await shot("stage-requested-via-api");
+    return;
+  }
+  await signInAsSteward(0);
+  await shot("steward-1-signed-in");
+  await page.goto(`/programs/${seed.program.id}`);
+  await shot("program-page");
+  const form = page.locator("form", { hasText: "Request this stage" });
+  await form.locator('input[name="invoice"]').setInputFiles({ name: "invoice-semen.pdf", mimeType: "application/pdf", buffer: INVOICE_PDF });
+  await form.locator('textarea[name="note"]').fill("Cement and roof tiles");
+  await form.getByRole("button", { name: "Request stage" }).click();
+  await expect(form.getByRole("button", { name: /Uploading and opening objections/ })).toBeVisible();
+  await shot("request-stage-loading");
+  await expect(page.getByText("Requested by steward")).toBeVisible();
+  await expect(page.getByText(/0 verified objections from 3 donors/)).toBeVisible();
+  await shot("stage-requested");
+});
+
+test("donor creates a passkey wallet, gets test USDC, donates and gets a receipt and secret", async () => {
+  // Stewards stay signed in through a cookie; the donor flow does not need them signed out.
+  await page.goto(`/programs/${seed.program.id}`);
+  const donate = page.locator("section", { has: page.getByRole("heading", { name: "Donate" }) });
+  await donate.getByRole("button", { name: "Create passkey wallet" }).click();
+  await shot("passkey-creating");
+  await expect(donate.getByTestId("wallet-balance")).toBeVisible({ timeout: 180_000 });
+  await expect(donate.getByTestId("wallet-balance")).toHaveText(/0 USDC/);
+  await shot("passkey-wallet-ready");
+
+  await donate.getByRole("button", { name: /Get 10 test USDC/ }).click();
+  await expect(donate.getByText("Test USDC received.")).toBeVisible();
+  await expect(donate.getByTestId("wallet-balance")).toHaveText(/10 USDC/);
+  await shot("faucet-received");
+
+  // Asking for more than the wallet holds is refused before any passkey prompt.
+  await donate.getByLabel("Amount (USDC)").fill("50");
+  await expect(donate.getByText("Not enough USDC in your wallet")).toBeVisible();
+  await expect(donate.getByRole("button", { name: /^Donate/ })).toBeDisabled();
+  await shot("insufficient-usdc");
+
+  await donate.getByLabel("Amount (USDC)").fill("1");
+  await donate.getByRole("button", { name: "Donate 1 USDC" }).click();
+  await expect(page.getByTestId("receipt-code")).toBeVisible({ timeout: 180_000 });
+  receiptCode = (await page.getByTestId("receipt-code").textContent())!.trim();
+  expect(receiptCode).toMatch(/^IJ-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$/);
+  await expect(page.getByTestId("secret")).toHaveText(new RegExp(`^ijsecret-${seed.program.id}-`));
+  metrics.receiptCode = receiptCode;
+  await shot("receipt-and-secret");
+});
+
+test("donor objects anonymously with an in-page proof; a second objection is blocked", async () => {
+  await page.goto(`/programs/${seed.program.id}`);
+  await expect(page.getByText(/0 verified objections from 4 donors/)).toBeVisible();
+  await page.getByRole("button", { name: "Object anonymously" }).click();
+  await page.getByRole("button", { name: "Use saved donation 1" }).click();
+  await shot("objection-secret-loaded");
+  await page.getByRole("button", { name: "Prove and object" }).click();
+  await expect(page.getByText("Objection verified on Stellar.")).toBeVisible();
+  const proofText = await page.getByTestId("proof-time").first().textContent();
+  const seconds = Number(proofText!.match(/in ([\d.]+) s/)![1]);
+  metrics.proofSeconds = seconds;
+  test.info().annotations.push({ type: "proof time (browser)", description: `${seconds} s` });
+  expect(seconds).toBeLessThan(30);
+  await shot("objection-verified");
+
+  await page.reload();
+  await expect(page.getByText(/1 verified objection from 4 donors/)).toBeVisible();
+  await page.getByRole("button", { name: "Object anonymously" }).click();
+  await page.getByRole("button", { name: "Use saved donation 1" }).click();
+  await page.getByRole("button", { name: "Prove and object" }).click();
+  // Next.js keeps its own (empty) role="alert" route announcer on the page, so match ours by text.
+  await expect(page.getByRole("alert").filter({ hasText: "You already objected" })).toHaveText(
+    "You already objected to this stage. Each donation can object once per stage.",
+  );
+  await shot("second-objection-blocked");
+});
+
+test("/lookup finds the donation by receipt code", async () => {
+  await page.goto("/lookup");
+  await page.getByPlaceholder("IJ-7K3F").fill(receiptCode.toLowerCase().replace("-", " "));
+  await page.getByRole("button", { name: "Look up" }).click();
+  await expect(page.getByText(receiptCode, { exact: true })).toBeVisible();
+  await expect(page.getByText(/1 USDC on/)).toBeVisible();
+  await expect(page.getByText(/Requested, donors can object/)).toBeVisible();
+  await shot("lookup");
+});
+
+test("2 of 3 stewards approve; the stage is released and paid out (mock) with the oracle reading", async () => {
+  test.skip(LIVE, "The test signer is never available in production; steward UI steps run against the local build.");
+  for (const n of [1, 2]) {
+    await signInAsSteward(n);
+    await page.goto(`/programs/${seed.program.id}`);
+    await page.getByRole("button", { name: "Review and approve" }).click();
+    const sign = page.getByRole("button", { name: "Sign approval with Freighter" });
+    await expect(sign).toBeDisabled();
+    await page.getByLabel(/I checked the/).check();
+    await page.getByLabel("Type APPROVE to continue").fill("APPROVE");
+    await expect(sign).toBeEnabled();
+    await shot(`steward-${n + 1}-confirm-screen`);
+    await sign.click();
+    if (n === 1) {
+      await expect(page.getByText("Your signature is recorded. One more steward needs to sign.")).toBeVisible();
+      await shot("one-of-two-signed");
+    } else {
+      await expect(page.getByText(/Recording your signature; at 2 of 3/)).toBeVisible();
+      await shot("approval-submitting");
+      await expect(page.getByText("Rupiah payout")).toBeVisible({ timeout: 180_000 });
+    }
+  }
+  await expect(page.getByText(/MOCK: Gaian sandbox unavailable/)).toBeVisible();
+  await expect(page.getByText(/USDC\/USD oracle: 1\.\d{4}/)).toBeVisible();
+  await shot("released-payout-processing");
+  await expect(page.getByText(/Status: completed/)).toBeVisible({ timeout: 90_000 });
+  // The status badge (a transaction link on the card also reads "Released").
+  await expect(page.locator("span.rounded-full", { hasText: /^Released$/ })).toBeVisible();
+  await shot("payout-completed");
+});

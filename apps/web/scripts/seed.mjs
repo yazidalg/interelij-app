@@ -13,6 +13,24 @@ import {
 import { poseidon2 } from "poseidon-lite";
 
 const base = (process.argv[2] ?? "http://localhost:3000").replace(/\/$/, "");
+
+// Testnet services drop connections now and then (ECONNRESET). Retry network failures, except for creating
+// the program, which is not safe to repeat. Everything else here is idempotent: reads, friendbot, and
+// transaction submission (a resent transaction has the same hash) or donation recording (keyed by tx).
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const url = String(input instanceof Request ? input.url : input);
+  const retryable = !(init?.method === "POST" && url.endsWith("/api/programs"));
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await realFetch(input, init);
+    } catch (e) {
+      if (!retryable || attempt >= 4) throw e;
+      console.log(`  network error on ${new URL(url).host} (${e.cause?.code ?? e.message}), retry ${attempt}`);
+      await new Promise((r) => setTimeout(r, 1500 * attempt));
+    }
+  }
+};
 const webDir = fileURLToPath(new URL("../", import.meta.url));
 const env = Object.fromEntries(
   readFileSync(webDir + ".env.local", "utf8").split("\n")
@@ -25,8 +43,8 @@ const USDC = new Asset("USDC", env.NEXT_PUBLIC_USDC_ISSUER);
 const USDC_SAC = env.NEXT_PUBLIC_USDC_CONTRACT_ID;
 const faucet = Keypair.fromSecret(env.DEMO_FAUCET_SECRET);
 
-const DONORS = 5;
-const DONATION_USDC = 4; // 5 x 4 = 20 USDC: enough for both 10 USDC stages
+const DONORS = Number(process.env.SEED_DONORS ?? 5);
+const DONATION_USDC = 4; // 5 x 4 = 20 USDC covers both 10 USDC stages; 3 donors (e2e) cover stage 1
 const PROGRAM = {
   // SEED_PROGRAM_NAME lets a verification run use a clearly different name from the demo program.
   name: process.env.SEED_PROGRAM_NAME ?? "Masjid Al-Ikhlas renovation",
