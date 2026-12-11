@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Program, StageState } from "@/lib/program";
 
 const submitObjection = vi.fn();
+const insertObjection = vi.fn();
 let stageState: Partial<StageState> | null = { status: "requested" };
 const program = { id: "prog1", stewards: [], stages: [{ title: "A", amountIdr: 1, amountUsdc: 1 }] } as unknown as Program;
 
@@ -13,6 +14,7 @@ vi.mock("@/lib/server/store", () => ({
   getStore: () => ({
     getProgram: async (id: string) => (id === program.id ? program : null),
     getStage: async () => stageState,
+    insertObjection,
   }),
 }));
 
@@ -27,6 +29,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   stageState = { status: "requested" };
   submitObjection.mockResolvedValue({ txHash: "9".repeat(64), count: 1 });
+  insertObjection.mockResolvedValue(undefined);
 });
 
 describe("POST /api/programs/[id]/stages/[stage]/objections", () => {
@@ -35,6 +38,13 @@ describe("POST /api/programs/[id]/stages/[stage]/objections", () => {
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual({ txHash: "9".repeat(64), count: 1 });
     expect(submitObjection).toHaveBeenCalledWith("prog1", 0, body().proof, BigInt(123), BigInt(456));
+    expect(insertObjection).toHaveBeenCalledWith(expect.objectContaining({ programId: "prog1", stage: 0, nullifierHash: "456", txHash: "9".repeat(64), countAfter: 1 }));
+  });
+
+  it("still succeeds when the database mirror write fails (the chain is authoritative)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    insertObjection.mockRejectedValue(new Error("db down"));
+    expect((await post(body())).status).toBe(201);
   });
 
   it("turns a reused nullifier into a clear 409", async () => {

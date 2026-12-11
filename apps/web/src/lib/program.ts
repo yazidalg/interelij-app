@@ -112,3 +112,13 @@ export type StageState = {
   releasedAt: string | null;
   payout: PayoutRecord | null;
 };
+
+/** A verified anonymous objection, mirrored from the registry. Nothing in it identifies the donor. */
+export type ObjectionRecord = {
+  programId: string;
+  stage: number;
+  nullifierHash: string;
+  txHash: string;
+  countAfter: number;
+  createdAt: string;
+};

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ContractError, RegistryErrorCode, submitObjection } from "@/lib/server/registry";
 import { StageError, loadProgramStage } from "@/lib/server/stages";
+import { getStore } from "@/lib/server/store";
 import { FIELD_P } from "@/lib/zk";
 
 const field = z.string().regex(/^\d{1,78}$/).refine((v) => BigInt(v) < FIELD_P, "not a field element");
@@ -39,6 +40,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/programs/[i
   try {
     const { proof, root, nullifierHash } = parsed.data;
     const { txHash, count } = await submitObjection(id, stage, proof, BigInt(root), BigInt(nullifierHash));
+    // Mirror of the on-chain record, for the dashboard. The chain stays authoritative if this write fails.
+    await getStore()
+      .insertObjection({ programId: id, stage, nullifierHash, txHash, countAfter: count, createdAt: new Date().toISOString() })
+      .catch((e) => console.error("objection mirror write failed", e));
     return Response.json({ txHash, count }, { status: 201 });
   } catch (e) {
     if (e instanceof ContractError && CONTRACT_ERRORS[e.code]) {

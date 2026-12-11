@@ -1,0 +1,92 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { Networks, TransactionBuilder } from "@stellar/stellar-sdk";
+import { describe, expect, it } from "vitest";
+import type { Donation, Program, StageState } from "@/lib/program";
+import { extendTimeBound } from "./approvals";
+import { MemoryStore, SupabaseStore, supabaseAdmin, type Store } from "./store";
+
+// One contract, two stores. Supabase runs only with RUN_SUPABASE_TESTS=1 (it writes rows to that project),
+// e.g. RUN_SUPABASE_TESTS=1 pnpm --filter web exec vitest run src/lib/server/store.test.ts
+const xdr = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "__fixtures__/tw-approve-xdr.json"), "utf8")).xdr;
+const run = Math.random().toString(36).slice(2, 8);
+
+const program = (id: string): Program => ({
+  id, createdAt: new Date().toISOString(), name: "Test mosque", worshipType: "mosque", city: "Bandung",
+  description: "Store contract test", targetIdr: 163_000, idrPerUsdc: 16_300,
+  stages: [{ title: "A", amountIdr: 81_500, amountUsdc: 5 }, { title: "B", amountIdr: 81_500, amountUsdc: 5 }],
+  preset: "collective-2-of-3", stewards: ["GA", "GB", "GC"], approvalsTarget: 2, creator: "GA",
+  approverAccount: "GAPPROVER", approverTxHash: "a".repeat(64), escrowContractId: `C${id}`, deployTxHash: "b".repeat(64),
+  payoutAccount: "GPAYOUT",
+});
+const donation = (programId: string, n: number): Donation => ({
+  receiptCode: `IJ-T${run.slice(0, 2).toUpperCase()}${n}`.slice(0, 7), programId, txHash: `${run}${n}`.padEnd(64, "0"),
+  amountUsdc: 2.5, createdAt: new Date(Date.UTC(2026, 11, 11, 0, n)).toISOString(), commitment: `${1000 + n}`, leafIndex: n,
+  commitmentTxHash: "c".repeat(64),
+});
+const stage = (programId: string): StageState => ({
+  programId, stage: 0, status: "requested", requestedBy: "GA", requestedAt: new Date().toISOString(), note: "tiles",
+  invoice: { url: "https://x/inv.pdf", name: "inv.pdf", contentType: "application/pdf", sha256: "d".repeat(64) },
+  windowTxHash: "e".repeat(64), evidenceTxHash: null, approval: null, approveTxHash: null, approvedAt: null,
+  releaseTxHash: null, releasedAt: null, payout: null,
+});
+
+const db = process.env.RUN_SUPABASE_TESTS === "1" ? supabaseAdmin() : null;
+const stores: [string, () => Store][] = [["MemoryStore", () => new MemoryStore()]];
+if (db) stores.push(["SupabaseStore", () => new SupabaseStore(db)]);
+
+describe.each(stores)("%s", (_, make) => {
+  it("stores programs and donations; donations are idempotent per tx and findable by code", async () => {
+    const s = make();
+    const p = program(`t${run}a`);
+    await s.insertProgram(p);
+    expect(await s.getProgram(p.id)).toEqual(p);
+    const d0 = donation(p.id, 0);
+    expect(await s.insertDonation(d0)).toEqual(d0);
+    expect(await s.insertDonation({ ...d0, receiptCode: "IJ-ZZZZ" })).toEqual(d0);
+    await s.insertDonation(donation(p.id, 1));
+    expect((await s.listDonations(p.id)).map((d) => d.leafIndex)).toEqual([1, 0]);
+    expect(await s.getDonationByCode(d0.receiptCode)).toEqual(d0);
+    expect(await s.getDonationByTx(d0.txHash)).toEqual(d0);
+  });
+
+  it("keeps one pending approval per stage, drops it on rebuild, and records the payout", async () => {
+    const s = make();
+    const p = program(`t${run}b`);
+    await s.insertProgram(p);
+    const st = stage(p.id);
+    await s.saveStage(st);
+    expect(await s.getStage(p.id, 0)).toEqual(st);
+
+    const first = extendTimeBound(xdr, 3600, Date.UTC(2026, 11, 11));
+    const withApproval = { ...st, approval: { xdr: first.xdr, signers: ["GA"], createdAt: st.requestedAt, expiresAt: first.expiresAt } };
+    await s.saveStage(withApproval);
+    expect((await s.getStage(p.id, 0))?.approval).toEqual(withApproval.approval);
+
+    // Rebuilt approval (different time bound, so a different tx) replaces the old pending one.
+    const second = extendTimeBound(xdr, 7200, Date.UTC(2026, 11, 11));
+    expect(TransactionBuilder.fromXdr(second.xdr, Networks.TESTNET).hash()).not.toEqual(TransactionBuilder.fromXdr(first.xdr, Networks.TESTNET).hash());
+    await s.saveStage({ ...st, approval: { xdr: second.xdr, signers: [], createdAt: st.requestedAt, expiresAt: second.expiresAt } });
+    expect((await s.getStage(p.id, 0))?.approval?.xdr).toBe(second.xdr);
+
+    const released: StageState = {
+      ...st, status: "released", approveTxHash: "f".repeat(64), approvedAt: st.requestedAt, releaseTxHash: "1".repeat(64),
+      releasedAt: st.requestedAt,
+      payout: { mock: true, orderId: "mock_1", status: "processing", fiatAmount: 80_768, fiatCurrency: "IDR",
+        settlementUsdc: 4.98, exchangeRate: 16_218.5, depositTxHash: "2".repeat(64), updatedAt: st.requestedAt },
+    };
+    await s.saveStage(released);
+    expect(await s.getStage(p.id, 0)).toEqual(released);
+    expect(await s.listStages(p.id)).toEqual([released]);
+  });
+
+  it("mirrors objections, ignoring a repeated tx", async () => {
+    const s = make();
+    const p = program(`t${run}c`);
+    await s.insertProgram(p);
+    const o = { programId: p.id, stage: 0, nullifierHash: "123", txHash: `${run}obj`.padEnd(64, "0"), countAfter: 1, createdAt: new Date().toISOString() };
+    await s.insertObjection(o);
+    await s.insertObjection(o);
+    expect(await s.listObjections(p.id)).toEqual([o]);
+  });
+});
