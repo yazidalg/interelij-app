@@ -22,3 +22,6 @@ export const expert = {
 };
 
 export const shortId = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`;
+
+/** Demo-only faucet top-up for fresh donor wallets (POST /api/faucet). */
+export const DEMO_FAUCET_USDC = 10;
