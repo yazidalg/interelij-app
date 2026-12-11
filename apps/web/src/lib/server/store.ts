@@ -2,7 +2,7 @@ import "server-only";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Donation, Program } from "@/lib/program";
+import type { Donation, Program, StageState } from "@/lib/program";
 import { optionalEnv } from "./env";
 
 export interface Store {
@@ -13,6 +13,10 @@ export interface Store {
   insertDonation(d: Donation): Promise<Donation>;
   getDonationByTx(txHash: string): Promise<Donation | null>;
   listDonations(programId: string): Promise<Donation[]>;
+  getStage(programId: string, stage: number): Promise<StageState | null>;
+  listStages(programId: string): Promise<StageState[]>;
+  /** Insert or replace the state for (programId, stage). */
+  saveStage(s: StageState): Promise<void>;
 }
 
 // --- Supabase (schema: supabase/migrations/0001_programs_donations.sql) ---
@@ -85,11 +89,27 @@ class SupabaseStore implements Store {
     if (error) throw new Error(`Supabase list donations: ${error.message}`);
     return (data as DonationRow[]).map(fromDonationRow);
   }
+  async getStage(programId: string, stage: number) {
+    const { data, error } = await this.db.from("stages").select("data").eq("program_id", programId).eq("stage", stage).maybeSingle();
+    if (error) throw new Error(`Supabase get stage: ${error.message}`);
+    return (data?.data as StageState) ?? null;
+  }
+  async listStages(programId: string) {
+    const { data, error } = await this.db.from("stages").select("data").eq("program_id", programId).order("stage");
+    if (error) throw new Error(`Supabase list stages: ${error.message}`);
+    return (data as { data: StageState }[]).map((r) => r.data);
+  }
+  async saveStage(st: StageState) {
+    const { error } = await this.db
+      .from("stages")
+      .upsert({ program_id: st.programId, stage: st.stage, data: st, updated_at: new Date().toISOString() });
+    if (error) throw new Error(`Supabase save stage: ${error.message}`);
+  }
 }
 
 // --- Local JSON file, used when Supabase env is missing (dev only; Vercel needs Supabase) ---
 
-type FileData = { programs: Program[]; donations: Donation[] };
+type FileData = { programs: Program[]; donations: Donation[]; stages?: StageState[] };
 
 class FileStore implements Store {
   constructor(private file: string) {}
@@ -97,7 +117,7 @@ class FileStore implements Store {
     try {
       return JSON.parse(await readFile(this.file, "utf8"));
     } catch {
-      return { programs: [], donations: [] };
+      return { programs: [], donations: [], stages: [] };
     }
   }
   private async write(d: FileData) {
@@ -130,6 +150,17 @@ class FileStore implements Store {
     return (await this.read()).donations
       .filter((x) => x.programId === programId)
       .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  async getStage(programId: string, stage: number) {
+    return (await this.read()).stages?.find((x) => x.programId === programId && x.stage === stage) ?? null;
+  }
+  async listStages(programId: string) {
+    return ((await this.read()).stages ?? []).filter((x) => x.programId === programId).toSorted((a, b) => a.stage - b.stage);
+  }
+  async saveStage(st: StageState) {
+    const d = await this.read();
+    d.stages = [...(d.stages ?? []).filter((x) => !(x.programId === st.programId && x.stage === st.stage)), st];
+    await this.write(d);
   }
 }
 

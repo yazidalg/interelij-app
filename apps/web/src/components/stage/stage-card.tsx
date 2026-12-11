@@ -1,0 +1,92 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useStewardWallet } from "@/components/wallet/steward-wallet";
+import { expert, shortId } from "@/lib/config";
+import { formatIdr, formatUsdc, type Stage } from "@/lib/program";
+import type { StageView } from "@/lib/server/program-view";
+import { RequestStageForm } from "./request-stage-form";
+
+export type StageCardProps = {
+  programId: string;
+  index: number;
+  stage: Stage;
+  view: StageView;
+  stewards: string[];
+  /** Earlier stage released (or this is stage 1), so this one may be requested. */
+  canRequest: boolean;
+  /** Slots for the objection, approval and payout panels. */
+  children?: ReactNode;
+};
+
+const LABEL: Record<string, string> = {
+  funding: "Waiting for request",
+  requested: "Requested, objection window open",
+  approved: "Approved, releasing",
+  released: "Released",
+  disputed: "On hold",
+};
+
+const TxLink = ({ hash, children }: { hash: string; children: ReactNode }) => (
+  <a className="underline" href={expert.tx(hash)} target="_blank" rel="noreferrer">
+    {children}
+  </a>
+);
+
+export function StageCard({ programId, index, stage, view, stewards, canRequest, children }: StageCardProps) {
+  const steward = useStewardWallet();
+  const isSteward = !!steward.address && stewards.includes(steward.address);
+  const { state, objections } = view;
+  const label = view.status === "funding" && state ? state.status : view.status;
+
+  return (
+    <li className="flex flex-col gap-3 rounded-xl border p-4">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="font-medium">
+            {index + 1}. {stage.title}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {formatIdr(stage.amountIdr)} · {formatUsdc(stage.amountUsdc)}
+          </p>
+        </div>
+        <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs">{LABEL[label] ?? label}</span>
+      </div>
+
+      {state && (
+        <div className="flex flex-col gap-1 text-sm">
+          <p>
+            Requested by steward <span className="font-mono">{shortId(state.requestedBy)}</span>
+            {state.note && <>: {state.note}</>}
+          </p>
+          <p className="flex flex-wrap gap-x-3">
+            <a className="underline" href={state.invoice.url} target="_blank" rel="noreferrer">
+              Invoice ({state.invoice.name})
+            </a>
+            <TxLink hash={state.windowTxHash}>Objections opened</TxLink>
+            {state.evidenceTxHash && <TxLink hash={state.evidenceTxHash}>Invoice recorded on escrow</TxLink>}
+            {state.approveTxHash && <TxLink hash={state.approveTxHash}>Approved 2 of 3</TxLink>}
+            {state.releaseTxHash && <TxLink hash={state.releaseTxHash}>Released</TxLink>}
+          </p>
+        </div>
+      )}
+
+      {state && objections && (
+        <div className={`rounded-lg p-3 text-sm ${objections.held ? "bg-destructive/10 text-destructive" : "bg-muted"}`}>
+          <p className="font-medium">
+            {objections.objections} verified objection{objections.objections === 1 ? "" : "s"} from {objections.donors} donor
+            {objections.donors === 1 ? "" : "s"}
+          </p>
+          <p>
+            {objections.held
+              ? "On hold: objections reached a third of donors, so stewards cannot approve this stage."
+              : `Approval is blocked if objections reach a third of donors (${Math.max(1, Math.ceil(objections.donors / 3))}).`}
+          </p>
+        </div>
+      )}
+
+      {!state && canRequest && isSteward && <RequestStageForm programId={programId} index={index} steward={steward.address!} />}
+      {children}
+    </li>
+  );
+}

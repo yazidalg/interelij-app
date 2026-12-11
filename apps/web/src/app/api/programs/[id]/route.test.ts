@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Donation, Program } from "@/lib/program";
+import type { Donation, Program, StageState } from "@/lib/program";
 import type { ProgramView } from "@/lib/server/program-view";
 
 const getEscrow = vi.fn();
+const getStageObjections = vi.fn();
 const program = {
   id: "prog1",
   escrowContractId: "CESCROW1",
@@ -12,24 +13,39 @@ const program = {
   ],
 } as Program;
 const donations: Donation[] = [
-  { receiptCode: "IJ-7K3F", programId: "prog1", txHash: "e".repeat(64), amountUsdc: 3, createdAt: "2026-12-11T00:00:00Z", commitment: null, leafIndex: null, commitmentTxHash: null },
+  {
+    receiptCode: "IJ-7K3F",
+    programId: "prog1",
+    txHash: "e".repeat(64),
+    amountUsdc: 3,
+    createdAt: "2026-12-11T00:00:00Z",
+    commitment: "123",
+    leafIndex: 0,
+    commitmentTxHash: "f".repeat(64),
+  },
 ];
+const stage0 = { programId: "prog1", stage: 0, status: "requested" } as StageState;
 
 vi.mock("@/lib/server/trustless-work", () => ({ getEscrow }));
+vi.mock("@/lib/server/registry", () => ({ getStageObjections }));
 vi.mock("@/lib/server/store", () => ({
   getStore: () => ({
     getProgram: async (id: string) => (id === program.id ? program : null),
     listDonations: async () => donations,
+    listStages: async () => [stage0],
   }),
 }));
 
 const { GET } = await import("./route");
 const get = (id: string) => GET(new Request(`http://test/api/programs/${id}`), { params: Promise.resolve({ id }) });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  getStageObjections.mockImplementation(async (_p: string, stage: number) => ({ objections: stage, donors: 3, held: stage > 0, windowOpen: true }));
+});
 
 describe("GET /api/programs/[id]", () => {
-  it("returns the program with live escrow balance and per-stage status", async () => {
+  it("combines escrow, stage records and registry objections per stage", async () => {
     getEscrow.mockResolvedValue({
       contractId: "CESCROW1",
       balance: 7,
@@ -43,24 +59,30 @@ describe("GET /api/programs/[id]", () => {
     expect(res.status).toBe(200);
     const view = (await res.json()) as ProgramView;
     expect(getEscrow).toHaveBeenCalledWith("CESCROW1");
-    expect(view.escrow).toEqual({ balanceUsdc: 7, stages: [{ status: "released" }, { status: "approved" }] });
-    expect(view.program.id).toBe("prog1");
+    expect(view.escrow).toEqual({ balanceUsdc: 7 });
+    expect(view.stages).toEqual([
+      { status: "released", state: stage0, objections: { objections: 0, donors: 3, held: false, windowOpen: true } },
+      { status: "approved", state: null, objections: { objections: 1, donors: 3, held: true, windowOpen: true } },
+    ]);
   });
 
-  it("keeps receipt codes out of the public view", async () => {
+  it("keeps receipt codes and commitments out of the public view", async () => {
     getEscrow.mockResolvedValue({ contractId: "CESCROW1", balance: 3, roles: {}, milestones: [] });
     const view = (await (await get("prog1")).json()) as ProgramView;
     expect(view.donations).toEqual([{ txHash: "e".repeat(64), amountUsdc: 3, createdAt: "2026-12-11T00:00:00Z" }]);
     expect(JSON.stringify(view)).not.toContain("IJ-7K3F");
-    expect(view.escrow?.stages).toEqual([{ status: "funding" }, { status: "funding" }]);
+    expect(view.stages.map((s) => s.status)).toEqual(["funding", "funding"]);
   });
 
-  it("still returns the program when Trustless Work is down", async () => {
+  it("still returns the program when Trustless Work or the registry is down", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     getEscrow.mockRejectedValue(new Error("503"));
+    getStageObjections.mockRejectedValue(new Error("rpc down"));
     const res = await get("prog1");
     expect(res.status).toBe(200);
-    expect(((await res.json()) as ProgramView).escrow).toBeNull();
+    const view = (await res.json()) as ProgramView;
+    expect(view.escrow).toBeNull();
+    expect(view.stages.every((s) => s.objections === null)).toBe(true);
   });
 
   it("returns 404 for an unknown program", async () => {

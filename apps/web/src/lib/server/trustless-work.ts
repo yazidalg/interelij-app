@@ -61,6 +61,50 @@ export async function deployMultiRelease(init: MultiReleaseInit, signer: Keypair
   return { contractId: sent.contractId, txHash: Buffer.from(tx.hash()).toString("hex") };
 }
 
+async function signAndSend(unsignedXdr: string, signer: Keypair) {
+  const tx = TransactionBuilder.fromXdr(unsignedXdr, publicConfig.networkPassphrase);
+  tx.sign(signer);
+  await sendSignedXdr(tx.toXdr());
+  return Buffer.from(tx.hash()).toString("hex");
+}
+
+/** Submits a fully signed XDR through Trustless Work (it also updates TW's indexer). Returns the tx hash. */
+export async function sendSignedXdr(signedXdr: string): Promise<string> {
+  await tw("POST", "/helper/send-transaction", { signedXdr });
+  return Buffer.from(TransactionBuilder.fromXdr(signedXdr, publicConfig.networkPassphrase).hash()).toString("hex");
+}
+
+/** Records the stage request on the milestone: status + evidence (invoice URL), signed by the service provider. */
+export async function changeMilestoneStatus(contractId: string, index: number, status: string, evidence: string, serviceProvider: Keypair) {
+  const { unsignedTransaction } = await tw<{ unsignedTransaction: string }>("POST", "/escrow/multi-release/change-milestone-status", {
+    contractId,
+    milestoneIndex: String(index),
+    newStatus: status,
+    newEvidence: evidence,
+    serviceProvider: serviceProvider.publicKey(),
+  });
+  return signAndSend(unsignedTransaction, serviceProvider);
+}
+
+/** Unsigned approve-milestone XDR. Its source is the approver (2-of-3 multisig) account, so stewards sign it. */
+export async function buildApproveXdr(contractId: string, index: number, approver: string): Promise<string> {
+  const { unsignedTransaction } = await tw<{ unsignedTransaction: string }>("POST", "/escrow/multi-release/approve-milestone", {
+    contractId,
+    milestoneIndex: String(index),
+    approver,
+  });
+  return unsignedTransaction;
+}
+
+export async function releaseMilestone(contractId: string, index: number, releaseSigner: Keypair) {
+  const { unsignedTransaction } = await tw<{ unsignedTransaction: string }>("POST", "/escrow/multi-release/release-milestone-funds", {
+    contractId,
+    milestoneIndex: String(index),
+    releaseSigner: releaseSigner.publicKey(),
+  });
+  return signAndSend(unsignedTransaction, releaseSigner);
+}
+
 export type EscrowMilestone = {
   description: string;
   amount: number;

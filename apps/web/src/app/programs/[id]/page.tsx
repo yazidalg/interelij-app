@@ -3,7 +3,8 @@ import { Suspense, type ReactNode } from "react";
 import { DonatePanel } from "@/components/donate-panel";
 import { expert, shortId } from "@/lib/config";
 import { PRESETS, formatIdr, formatUsdc, idrToUsdc } from "@/lib/program";
-import { getProgramView, type StageStatus } from "@/lib/server/program-view";
+import { StageCard } from "@/components/stage/stage-card";
+import { getProgramView } from "@/lib/server/program-view";
 
 export default function ProgramPage({ params }: PageProps<"/programs/[id]">) {
   return (
@@ -14,13 +15,6 @@ export default function ProgramPage({ params }: PageProps<"/programs/[id]">) {
     </main>
   );
 }
-
-const STATUS_LABEL: Record<StageStatus, string> = {
-  funding: "Waiting for approval",
-  approved: "Approved, not yet released",
-  released: "Released",
-  disputed: "On hold",
-};
 
 const ExternalLink = ({ href, children }: { href: string; children: ReactNode }) => (
   <a className="font-mono underline" href={href} target="_blank" rel="noreferrer">
@@ -34,7 +28,7 @@ async function Program({ params }: { params: PageProps<"/programs/[id]">["params
   if (!view) notFound();
   const { program: p, escrow, donations } = view;
   const totalUsdc = p.stages.reduce((s, x) => s + x.amountUsdc, 0);
-  const released = escrow ? p.stages.reduce((s, x, i) => s + (escrow.stages[i].status === "released" ? x.amountUsdc : 0), 0) : 0;
+  const released = p.stages.reduce((s, x, i) => s + (view.stages[i].status === "released" ? x.amountUsdc : 0), 0);
   const raised = escrow ? escrow.balanceUsdc + released : null;
 
   return (
@@ -70,19 +64,15 @@ async function Program({ params }: { params: PageProps<"/programs/[id]">["params
         <h2 className="font-medium">Stages</h2>
         <ol className="flex flex-col gap-2">
           {p.stages.map((s, i) => (
-            <li key={i} className="flex items-center justify-between gap-4 rounded-xl border p-4">
-              <div>
-                <p className="font-medium">
-                  {i + 1}. {s.title}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {formatIdr(s.amountIdr)} · {formatUsdc(s.amountUsdc)}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs">
-                {escrow ? STATUS_LABEL[escrow.stages[i].status] : "Unknown"}
-              </span>
-            </li>
+            <StageCard
+              key={i}
+              programId={p.id}
+              index={i}
+              stage={s}
+              view={view.stages[i]}
+              stewards={p.stewards}
+              canRequest={i === 0 || view.stages[i - 1].state?.status === "released"}
+            />
           ))}
         </ol>
       </section>

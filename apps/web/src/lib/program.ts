@@ -77,3 +77,38 @@ export type Donation = {
 
 export const formatIdr = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 export const formatUsdc = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC`;
+
+/** A Gaian (or labelled mock) USDC to IDR payout for a released stage. */
+export type PayoutRecord = {
+  mock: boolean;
+  orderId: string;
+  status: string;
+  fiatAmount: number;
+  fiatCurrency: string;
+  settlementUsdc: number;
+  exchangeRate: number;
+  depositTxHash: string | null;
+  updatedAt: string;
+};
+
+/** Approve-milestone XDR collecting steward signatures before it is submitted (2 of 3). */
+export type PendingApproval = { xdr: string; signers: string[]; createdAt: string; expiresAt: string };
+
+export type StageState = {
+  programId: string;
+  stage: number;
+  status: "requested" | "approved" | "released";
+  requestedBy: string;
+  requestedAt: string;
+  note: string;
+  invoice: { url: string; name: string; contentType: string; sha256: string };
+  /** Registry tx that opened objections for this stage, and the TW status/evidence tx. */
+  windowTxHash: string;
+  evidenceTxHash: string | null;
+  approval: PendingApproval | null;
+  approveTxHash: string | null;
+  approvedAt: string | null;
+  releaseTxHash: string | null;
+  releasedAt: string | null;
+  payout: PayoutRecord | null;
+};
