@@ -1,0 +1,101 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { SmartAccountKit } from "smart-account-kit";
+import { publicConfig } from "@/lib/config";
+
+// Donor login: a passkey smart wallet (Smart Account Kit). Fees go through the SDF relayer proxy on OZ Channels.
+
+type DonorWallet = {
+  contractId: string | null;
+  status: "idle" | "restoring" | "working";
+  error: string | null;
+  create: () => Promise<void>;
+  connect: () => Promise<void>;
+  disconnect: () => Promise<void>;
+  /** Sends `amount` USDC from the passkey wallet. Resolves to the tx hash. */
+  sendUsdc: (to: string, amount: number) => Promise<string>;
+};
+
+const Ctx = createContext<DonorWallet | null>(null);
+
+async function loadKit(): Promise<SmartAccountKit> {
+  const { SmartAccountKit, IndexedDBStorage } = await import("smart-account-kit");
+  const sa = publicConfig.smartAccount;
+  return new SmartAccountKit({
+    rpcUrl: publicConfig.rpcUrl,
+    networkPassphrase: publicConfig.networkPassphrase,
+    accountWasmHash: sa.wasmHash,
+    webauthnVerifierAddress: sa.webauthnVerifier,
+    relayerUrl: sa.relayerUrl,
+    rpName: sa.rpName,
+    storage: new IndexedDBStorage(),
+  });
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export function DonorWalletProvider({ children }: { children: ReactNode }) {
+  const kitRef = useRef<Promise<SmartAccountKit> | null>(null);
+  const kit = useCallback(() => (kitRef.current ??= loadKit()), []);
+  const [contractId, setContractId] = useState<string | null>(null);
+  const [status, setStatus] = useState<DonorWallet["status"]>("restoring");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Silent restore of a stored session; no passkey prompt.
+    kit()
+      .then((k) => k.connectWallet())
+      .then((r) => setContractId(r?.contractId ?? null))
+      .catch(() => setContractId(null))
+      .finally(() => setStatus("idle"));
+  }, [kit]);
+
+  const run = useCallback(async <T,>(fn: (k: SmartAccountKit) => Promise<T>): Promise<T> => {
+    setStatus("working");
+    setError(null);
+    try {
+      return await fn(await kit());
+    } catch (e) {
+      setError(message(e));
+      throw e;
+    } finally {
+      setStatus("idle");
+    }
+  }, [kit]);
+
+  const value: DonorWallet = {
+    contractId,
+    status,
+    error,
+    create: () =>
+      run(async (k) => {
+        const r = await k.createWallet("intereliJ", `donor-${new Date().toISOString().slice(0, 10)}`, { autoSubmit: true });
+        if (r.submitResult && !r.submitResult.success) throw new Error(r.submitResult.error.message);
+        setContractId(r.contractId);
+      }).catch(() => {}),
+    connect: () =>
+      run(async (k) => {
+        const r = await k.connectWallet({ prompt: true });
+        setContractId(r?.contractId ?? null);
+      }).catch(() => {}),
+    disconnect: () =>
+      run(async (k) => {
+        await k.disconnect();
+        setContractId(null);
+      }).catch(() => {}),
+    sendUsdc: (to, amount) =>
+      run(async (k) => {
+        const r = await k.transfer(publicConfig.usdcContractId, to, amount);
+        if (!r.success) throw new Error(r.error.message);
+        return r.hash;
+      }),
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useDonorWallet() {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useDonorWallet outside DonorWalletProvider");
+  return v;
+}

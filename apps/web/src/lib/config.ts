@@ -1,0 +1,24 @@
+// Public (browser-safe) config. NEXT_PUBLIC_* values are inlined at build time, so each is read by its literal name.
+export const publicConfig = {
+  networkPassphrase: process.env.NEXT_PUBLIC_STELLAR_NETWORK_PASSPHRASE ?? "Test SDF Network ; September 2015",
+  rpcUrl: process.env.NEXT_PUBLIC_STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org",
+  horizonUrl: process.env.NEXT_PUBLIC_STELLAR_HORIZON_URL ?? "https://horizon-testnet.stellar.org",
+  expertUrl: process.env.NEXT_PUBLIC_STELLAR_EXPERT_URL ?? "https://stellar.expert/explorer/testnet",
+  usdcIssuer: process.env.NEXT_PUBLIC_USDC_ISSUER ?? "",
+  usdcContractId: process.env.NEXT_PUBLIC_USDC_CONTRACT_ID ?? "",
+  idrPerUsdc: Number(process.env.NEXT_PUBLIC_IDR_PER_USDC ?? 16300),
+  smartAccount: {
+    wasmHash: process.env.NEXT_PUBLIC_SMART_ACCOUNT_WASM_HASH ?? "",
+    webauthnVerifier: process.env.NEXT_PUBLIC_WEBAUTHN_VERIFIER_CONTRACT_ID ?? "",
+    relayerUrl: process.env.NEXT_PUBLIC_SMART_ACCOUNT_RELAYER_URL ?? "",
+    rpName: process.env.NEXT_PUBLIC_WEBAUTHN_RP_NAME ?? "intereliJ",
+  },
+};
+
+export const expert = {
+  account: (id: string) => `${publicConfig.expertUrl}/account/${id}`,
+  contract: (id: string) => `${publicConfig.expertUrl}/contract/${id}`,
+  tx: (hash: string) => `${publicConfig.expertUrl}/tx/${hash}`,
+};
+
+export const shortId = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`;
