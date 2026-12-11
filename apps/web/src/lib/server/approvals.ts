@@ -6,7 +6,7 @@ import { getStageObjections, setObjectionWindow } from "./registry";
 import { StageError, assertSteward, loadProgramStage } from "./stages";
 import { getStore } from "./store";
 import { TxRejectedError, submitSignedXdr } from "./stellar";
-import { buildApproveXdr } from "./trustless-work";
+import { buildApproveXdr, getEscrow } from "./trustless-work";
 
 // 2-of-3 approval queue. The approve-milestone tx's source is the stewards' multisig approver account, so
 // it needs signatures from approvalsTarget stewards. The first steward signs and we store the XDR; the
@@ -57,6 +57,15 @@ async function assertNotHeld(program: Program, stage: number) {
   }
 }
 
+/** TW only releases a milestone the escrow can cover, so do not collect signatures before it can. */
+async function assertFunded(program: Program, stage: number) {
+  const { balance } = await getEscrow(program.escrowContractId);
+  const need = program.stages[stage].amountUsdc;
+  if (balance < need) {
+    throw new StageError(`The escrow holds ${balance} USDC but this stage needs ${need}. Wait for more donations.`, 409);
+  }
+}
+
 async function requireRequested(programId: string, stage: number, steward: string) {
   const { program, state } = await loadProgramStage(programId, stage);
   assertSteward(program, steward);
@@ -79,6 +88,7 @@ const isExpired = (a: PendingApproval, now = Date.now()) => new Date(a.expiresAt
 export async function getOrStartApproval(programId: string, stage: number, steward: string, opts: { rebuild?: boolean } = {}) {
   const { program, state } = await requireRequested(programId, stage, steward);
   await assertNotHeld(program, stage);
+  await assertFunded(program, stage);
   if (state.approval && !opts.rebuild && !isExpired(state.approval)) return state;
   return freshApproval(program, state);
 }

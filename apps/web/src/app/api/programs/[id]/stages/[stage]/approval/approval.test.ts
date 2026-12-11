@@ -4,6 +4,7 @@ import type { PendingApproval, Program, StageState } from "@/lib/program";
 import fixture from "@/lib/server/__fixtures__/tw-approve-xdr.json";
 
 const buildApproveXdr = vi.fn();
+const getEscrow = vi.fn();
 const submitSignedXdr = vi.fn();
 const getStageObjections = vi.fn();
 const setObjectionWindow = vi.fn();
@@ -19,7 +20,7 @@ const program = {
 } as unknown as Program;
 let state: StageState | null;
 
-vi.mock("@/lib/server/trustless-work", () => ({ buildApproveXdr }));
+vi.mock("@/lib/server/trustless-work", () => ({ buildApproveXdr, getEscrow }));
 vi.mock("@/lib/server/stellar", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/server/stellar")>()),
   submitSignedXdr,
@@ -62,6 +63,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state = { programId: "prog1", stage: 0, status: "requested", approval: null } as StageState;
   buildApproveXdr.mockResolvedValue(fixture.xdr);
+  getEscrow.mockResolvedValue({ contractId: "CESCROW1", balance: 5, milestones: [] });
   submitSignedXdr.mockResolvedValue("a".repeat(64));
   getStageObjections.mockResolvedValue({ objections: 0, donors: 3, held: false, windowOpen: true });
   setObjectionWindow.mockResolvedValue("b".repeat(64));
@@ -171,6 +173,14 @@ describe("approval queue (2 of 3)", () => {
     expect(res.status).toBe(410);
     expect(state?.status).toBe("requested");
     expect(state?.approval).toBeNull();
+  });
+
+  it("refuses to collect signatures before the escrow can pay the stage", async () => {
+    getEscrow.mockResolvedValue({ contractId: "CESCROW1", balance: 3, milestones: [] });
+    const { res, json } = await getApproval(stewards[0]);
+    expect(res.status).toBe(409);
+    expect(json.error).toBe("The escrow holds 3 USDC but this stage needs 5. Wait for more donations.");
+    expect(buildApproveXdr).not.toHaveBeenCalled();
   });
 
   it("only requested stages can be approved", async () => {

@@ -7,6 +7,7 @@ import { formatIdr, formatUsdc, type Stage } from "@/lib/program";
 import type { StageView } from "@/lib/server/program-view";
 import { ApprovePanel } from "./approve-panel";
 import { ObjectPanel } from "./object-panel";
+import { PayoutPanel, RetryRelease } from "./payout-panel";
 import { RequestStageForm } from "./request-stage-form";
 
 export type StageCardProps = {
@@ -104,6 +105,10 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
           held={!!objections?.held}
         />
       )}
+      {state && (state.status === "approved" || (state.status === "released" && !state.payout)) && isSteward && (
+        <RetryRelease programId={programId} index={index} steward={steward.address!} />
+      )}
+      {state?.payout && <PayoutPanel programId={programId} index={index} payout={state.payout} />}
       {children}
     </li>
   );

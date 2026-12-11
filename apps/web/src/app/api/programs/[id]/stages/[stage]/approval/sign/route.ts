@@ -1,5 +1,6 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { addApprovalSignature } from "@/lib/server/approvals";
+import { releaseStage } from "@/lib/server/release";
 import { StageError } from "@/lib/server/stages";
 
 /** Adds a steward's Freighter signature; submits the approval once enough stewards have signed. */
@@ -13,7 +14,14 @@ export async function POST(request: Request, ctx: RouteContext<"/api/programs/[i
   }
   try {
     const result = await addApprovalSignature(id, Number(stage), steward, signedXdr);
-    return Response.json(result);
+    if (!result.submitted) return Response.json(result);
+    // Approved on chain: release to the payout account and start the rupiah payout right away.
+    try {
+      return Response.json({ submitted: true, stage: await releaseStage(id, Number(stage)) });
+    } catch (e) {
+      console.error("release after approval failed", e);
+      return Response.json({ ...result, releaseError: "Approved, but the release failed. A steward can retry it." });
+    }
   } catch (e) {
     if (e instanceof StageError) return Response.json({ error: e.message }, { status: e.status });
     console.error("approval sign failed", e);
