@@ -16,6 +16,7 @@ vi.mock("@/lib/server/store", () => ({
 }));
 
 const { POST } = await import("./route");
+const { sessionCookie } = await import("../../../../test/session");
 const { TrustlessWorkError } = await import("@/lib/server/trustless-work");
 
 const releaseSigner = Keypair.random();
@@ -37,8 +38,14 @@ const validBody = () => ({
   creator: stewards[0],
 });
 
-const post = (body: unknown) =>
-  POST(new Request("http://test/api/programs", { method: "POST", body: JSON.stringify(body) }));
+const post = (body: unknown, as: string | null = stewards[0]) =>
+  POST(
+    new Request("http://test/api/programs", {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: as ? { cookie: sessionCookie(as) } : {},
+    }),
+  );
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -87,7 +94,6 @@ describe("POST /api/programs", () => {
 
   it.each([
     ["stage amounts that do not add up to the target", { targetIdr: 1_000 }],
-    ["a creator who is not one of the stewards", { creator: Keypair.random().publicKey() }],
     ["duplicate stewards", { stewards: [stewards[0], stewards[0], stewards[1]] }],
     ["only two stewards", { stewards: stewards.slice(0, 2) }],
     ["an invalid steward address", { stewards: [stewards[0], stewards[1], "not-an-address"] }],
@@ -102,8 +108,24 @@ describe("POST /api/programs", () => {
   });
 
   it("rejects a non-JSON body", async () => {
-    const res = await POST(new Request("http://test/api/programs", { method: "POST", body: "nope" }));
+    const res = await POST(
+      new Request("http://test/api/programs", { method: "POST", body: "nope", headers: { cookie: sessionCookie(stewards[0]) } }),
+    );
     expect(res.status).toBe(400);
+  });
+
+  it("requires a signed-in steward (401) and takes the creator from the session, not the body", async () => {
+    expect((await post(validBody(), null)).status).toBe(401);
+    expect(createApproverAccount).not.toHaveBeenCalled();
+
+    const outsider = Keypair.random().publicKey();
+    const res = await post({ ...validBody(), creator: stewards[0] }, outsider);
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(await res.json())).toContain("The creating steward must be one of the three stewards");
+
+    const asSecond = await post({ ...validBody(), creator: outsider }, stewards[1]);
+    expect(asSecond.status).toBe(201);
+    expect((await asSecond.json()).program.creator).toBe(stewards[1]);
   });
 
   it("rejects stages worth less than a cent of USDC", async () => {

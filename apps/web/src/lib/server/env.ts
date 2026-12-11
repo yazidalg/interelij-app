@@ -8,3 +8,6 @@ export function serverEnv(name: string): string {
 }
 
 export const optionalEnv = (name: string): string | undefined => process.env[name] || undefined;
+
+/** True under vitest. Gates the in-memory store and test-only defaults. */
+export const isTestEnv = () => process.env.NODE_ENV === "test" || !!process.env.VITEST;

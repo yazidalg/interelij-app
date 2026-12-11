@@ -9,7 +9,7 @@ import { changeMilestoneStatus } from "./trustless-work";
 
 /** A request the caller made that the stage lifecycle does not allow (mapped to 4xx by routes). */
 export class StageError extends Error {
-  constructor(message: string, readonly status: 400 | 403 | 404 | 409 | 410 | 423 = 409) {
+  constructor(message: string, readonly status: 400 | 401 | 403 | 404 | 409 | 410 | 423 = 409) {
     super(message);
   }
 }

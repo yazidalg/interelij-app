@@ -38,12 +38,14 @@ vi.mock("@/lib/server/store", () => ({
 }));
 
 const { POST: start } = await import("./route");
+const { sessionCookie } = await import("../../../../../../../../test/session");
 const { POST: sign } = await import("./sign/route");
 const { extendTimeBound, stewardSigners } = await import("@/lib/server/approvals");
 const { TxRejectedError } = await import("@/lib/server/stellar");
 
 const params = { params: Promise.resolve({ id: "prog1", stage: "0" }) };
-const req = (body: unknown) => new Request("http://test", { method: "POST", body: JSON.stringify(body) });
+const req = (body: unknown, as?: Keypair) =>
+  new Request("http://test", { method: "POST", body: JSON.stringify(body), headers: as ? { cookie: sessionCookie(as.publicKey()) } : {} });
 const parse = (x: string) => TransactionBuilder.fromXdr(x, Networks.TESTNET) as Transaction;
 
 /** What Freighter does: sign the XDR we were given with the steward's key. */
@@ -54,10 +56,10 @@ function freighterSign(xdr: string, k: Keypair) {
 }
 
 async function getApproval(steward: Keypair, rebuild = false) {
-  const res = await start(req({ steward: steward.publicKey(), rebuild }), params);
+  const res = await start(req({ rebuild }, steward), params);
   return { res, json: (await res.json()) as { approval: PendingApproval; error?: string } };
 }
-const submitSig = (steward: Keypair, signedXdr: string) => sign(req({ steward: steward.publicKey(), signedXdr }), params);
+const submitSig = (steward: Keypair, signedXdr: string) => sign(req({ signedXdr }, steward), params);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -180,6 +182,12 @@ describe("approval queue (2 of 3)", () => {
     const { res, json } = await getApproval(stewards[0]);
     expect(res.status).toBe(409);
     expect(json.error).toBe("The escrow holds 3 USDC but this stage needs 5. Wait for more donations.");
+    expect(buildApproveXdr).not.toHaveBeenCalled();
+  });
+
+  it("needs a signed-in steward for both starting and signing", async () => {
+    expect((await start(req({}), params)).status).toBe(401);
+    expect((await sign(req({ signedXdr: fixture.xdr }), params)).status).toBe(401);
     expect(buildApproveXdr).not.toHaveBeenCalled();
   });
 

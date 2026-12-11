@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 
-export function RequestStageForm({ programId, index, steward }: { programId: string; index: number; steward: string }) {
+export function RequestStageForm({ programId, index }: { programId: string; index: number }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -14,7 +14,6 @@ export function RequestStageForm({ programId, index, steward }: { programId: str
     setBusy(true);
     setError(null);
     const form = new FormData(e.currentTarget);
-    form.set("steward", steward);
     try {
       const res = await fetch(`/api/programs/${programId}/stages/${index}/request`, { method: "POST", body: form });
       const json = await res.json();

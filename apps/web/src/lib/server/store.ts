@@ -3,7 +3,7 @@ import { TransactionBuilder } from "@stellar/stellar-sdk";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { publicConfig } from "@/lib/config";
 import type { Donation, ObjectionRecord, PayoutRecord, Program, StageState } from "@/lib/program";
-import { optionalEnv } from "./env";
+import { isTestEnv, optionalEnv } from "./env";
 
 export interface Store {
   insertProgram(p: Program): Promise<void>;
@@ -279,8 +279,6 @@ export class MemoryStore implements Store {
     );
   }
 }
-
-export const isTestEnv = () => process.env.NODE_ENV === "test" || !!process.env.VITEST;
 
 /** Service-role client. Server only: it bypasses RLS. */
 export function supabaseAdmin(): SupabaseClient | null {

@@ -1,5 +1,7 @@
 import { createProgramSchema } from "@/lib/program";
+import { requireSession } from "@/lib/server/auth";
 import { createProgram } from "@/lib/server/programs";
+import { StageError } from "@/lib/server/stages";
 import { getStore } from "@/lib/server/store";
 import { TrustlessWorkError } from "@/lib/server/trustless-work";
 
@@ -7,10 +9,17 @@ export async function GET() {
   return Response.json({ programs: await getStore().listPrograms() });
 }
 
-// TODO(auth): `creator` is taken from the connected Freighter address without a signed challenge.
+/** Signed-in stewards create programs; the creator is the session address and must be one of the 3 stewards. */
 export async function POST(request: Request) {
+  let creator: string;
+  try {
+    creator = requireSession(request);
+  } catch (e) {
+    if (e instanceof StageError) return Response.json({ error: e.message }, { status: e.status });
+    throw e;
+  }
   const body = await request.json().catch(() => null);
-  const parsed = createProgramSchema.safeParse(body);
+  const parsed = createProgramSchema.safeParse(body && { ...body, creator });
   if (!parsed.success) {
     return Response.json({ error: "Invalid program", issues: parsed.error.issues }, { status: 400 });
   }

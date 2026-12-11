@@ -50,7 +50,7 @@ export function PayoutPanel({ programId, index, payout }: { programId: string; i
   );
 }
 
-export function RetryRelease({ programId, index, steward }: { programId: string; index: number; steward: string }) {
+export function RetryRelease({ programId, index }: { programId: string; index: number }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export function RetryRelease({ programId, index, steward }: { programId: string;
         onClick={async () => {
           setBusy(true);
           setError(null);
-          const res = await fetch(`/api/programs/${programId}/stages/${index}/release`, { method: "POST", body: JSON.stringify({ steward }) });
+          const res = await fetch(`/api/programs/${programId}/stages/${index}/release`, { method: "POST" });
           if (!res.ok) setError((await res.json()).error);
           setBusy(false);
           router.refresh();

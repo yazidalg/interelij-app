@@ -31,14 +31,15 @@ vi.mock("@/lib/server/store", () => ({
 }));
 
 const { POST } = await import("./route");
+const { sessionCookie } = await import("../../../../../../../../test/session");
 
 const invoiceFile = () => new File([new Uint8Array([37, 80, 68, 70])], "nota-semen.pdf", { type: "application/pdf" });
-function post(stage: number, fields: { steward?: string; note?: string; invoice?: File | null } = {}) {
+function post(stage: number, fields: { steward?: string | null; note?: string; invoice?: File | null } = {}) {
   const form = new FormData();
-  form.set("steward", fields.steward ?? stewards[1]);
+  const steward = fields.steward === undefined ? stewards[1] : fields.steward;
   form.set("note", fields.note ?? "Cement and roof tiles");
   if (fields.invoice !== null) form.set("invoice", fields.invoice ?? invoiceFile());
-  return POST(new Request("http://test", { method: "POST", body: form }), {
+  return POST(new Request("http://test", { method: "POST", body: form, headers: steward ? { cookie: sessionCookie(steward) } : {} }), {
     params: Promise.resolve({ id: "prog1", stage: String(stage) }),
   });
 }
@@ -103,9 +104,10 @@ describe("POST /api/programs/[id]/stages/[stage]/request", () => {
     expect((await post(1)).status).toBe(201);
   });
 
-  it("requires an invoice and a valid steward address", async () => {
+  it("requires an invoice and a signed-in steward", async () => {
     expect((await post(0, { invoice: null })).status).toBe(400);
-    expect((await post(0, { steward: "nope" })).status).toBe(400);
+    expect((await post(0, { steward: null })).status).toBe(401);
+    expect(setObjectionWindow).not.toHaveBeenCalled();
   });
 
   it("maps invoice validation errors to 400", async () => {

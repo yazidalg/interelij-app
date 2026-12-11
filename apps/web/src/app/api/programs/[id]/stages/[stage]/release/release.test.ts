@@ -47,10 +47,12 @@ vi.mock("@/lib/server/store", () => ({
 }));
 
 const { POST: release } = await import("./route");
+const { sessionCookie } = await import("../../../../../../../../test/session");
 const { POST: poll } = await import("../payout/route");
 
 const params = { params: Promise.resolve({ id: "prog1", stage: "0" }) };
-const post = (body: unknown = { steward: stewards[0] }) => release(new Request("http://test", { method: "POST", body: JSON.stringify(body) }), params);
+const post = (as: string | null = stewards[0]) =>
+  release(new Request("http://test", { method: "POST", headers: as ? { cookie: sessionCookie(as) } : {} }), params);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -108,7 +110,8 @@ describe("release + payout", () => {
     state = { ...state!, status: "requested" };
     expect((await post()).status).toBe(409);
     state = { ...state!, status: "approved" };
-    expect((await post({ steward: Keypair.random().publicKey() })).status).toBe(403);
+    expect((await post(Keypair.random().publicKey())).status).toBe(403);
+    expect((await post(null)).status).toBe(401);
     expect(releaseMilestone).not.toHaveBeenCalled();
   });
 

@@ -41,13 +41,13 @@ export function ApprovePanel({ programId, index, stage, steward, approvalsTarget
 
   async function signOnce(rebuild: boolean): Promise<"done" | "expired"> {
     setBusy("Preparing the approval…");
-    const started = await post(base, { steward, rebuild });
+    const started = await post(base, { rebuild });
     if (!started.ok) throw new Error(started.json.error);
     setBusy("Confirm in Freighter…");
     const signed = await signTransaction(started.json.approval.xdr, { networkPassphrase: publicConfig.networkPassphrase, address: steward });
     if (signed.error) throw new Error(signed.error.message ?? "Freighter did not sign");
     setBusy("Recording your signature…");
-    const res = await post(`${base}/sign`, { steward, signedXdr: signed.signedTxXdr });
+    const res = await post(`${base}/sign`, { signedXdr: signed.signedTxXdr });
     if (res.status === 410) return "expired";
     if (!res.ok) throw new Error(res.json.error);
     setNotice(

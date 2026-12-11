@@ -90,7 +90,7 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
         </div>
       )}
 
-      {!state && canRequest && isSteward && <RequestStageForm programId={programId} index={index} steward={steward.address!} />}
+      {!state && canRequest && isSteward && <RequestStageForm programId={programId} index={index} />}
       {state?.status === "requested" && objections?.windowOpen && <ObjectPanel programId={programId} stage={index} />}
       {state?.status === "requested" && isSteward && (
         <ApprovePanel
@@ -106,7 +106,7 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
         />
       )}
       {state && (state.status === "approved" || (state.status === "released" && !state.payout)) && isSteward && (
-        <RetryRelease programId={programId} index={index} steward={steward.address!} />
+        <RetryRelease programId={programId} index={index} />
       )}
       {state?.payout && <PayoutPanel programId={programId} index={index} payout={state.payout} />}
       {children}

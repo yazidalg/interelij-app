@@ -63,7 +63,7 @@ export default function LoginPage() {
           </>
         ) : (
           <Button onClick={steward.connect} disabled={steward.connecting}>
-            {steward.connecting ? "Connecting…" : "Connect Freighter"}
+            {steward.connecting ? "Check Freighter to sign in…" : "Sign in with Freighter"}
           </Button>
         )}
         {steward.error && <p className="text-sm text-destructive">{steward.error}</p>}

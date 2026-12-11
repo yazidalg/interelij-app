@@ -1,5 +1,5 @@
-import { StrKey } from "@stellar/stellar-sdk";
 import { addApprovalSignature } from "@/lib/server/approvals";
+import { requireSession } from "@/lib/server/auth";
 import { releaseStage } from "@/lib/server/release";
 import { StageError } from "@/lib/server/stages";
 
@@ -7,12 +7,10 @@ import { StageError } from "@/lib/server/stages";
 export async function POST(request: Request, ctx: RouteContext<"/api/programs/[id]/stages/[stage]/approval/sign">) {
   const { id, stage } = await ctx.params;
   const body = await request.json().catch(() => null);
-  const steward = String(body?.steward ?? "");
   const signedXdr = String(body?.signedXdr ?? "");
-  if (!StrKey.isValidEd25519PublicKey(steward) || !signedXdr) {
-    return Response.json({ error: "steward and signedXdr are required" }, { status: 400 });
-  }
+  if (!signedXdr) return Response.json({ error: "signedXdr is required" }, { status: 400 });
   try {
+    const steward = requireSession(request);
     const result = await addApprovalSignature(id, Number(stage), steward, signedXdr);
     if (!result.submitted) return Response.json(result);
     // Approved on chain: release to the payout account and start the rupiah payout right away.
