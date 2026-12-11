@@ -57,6 +57,10 @@ type ObjectionRow = {
   program_id: string; stage: number; nullifier_hash: string; tx_hash: string; count_after: number; created_at: string;
 };
 
+/** Postgres returns timestamptz as "...+00:00"; the app uses ISO "...Z" everywhere. */
+const iso = (t: string) => new Date(t).toISOString();
+const isoOrNull = (t: string | null) => (t === null ? null : iso(t));
+
 const toProgramRow = (p: Program): ProgramRow => ({
   id: p.id, created_at: p.createdAt, name: p.name, worship_type: p.worshipType, city: p.city, description: p.description,
   target_idr: p.targetIdr, idr_per_usdc: p.idrPerUsdc, stages: p.stages, preset: p.preset, stewards: p.stewards,
@@ -65,7 +69,7 @@ const toProgramRow = (p: Program): ProgramRow => ({
   payout_account: p.payoutAccount,
 });
 const fromProgramRow = (r: ProgramRow): Program => ({
-  id: r.id, createdAt: r.created_at, name: r.name, worshipType: r.worship_type, city: r.city, description: r.description,
+  id: r.id, createdAt: iso(r.created_at), name: r.name, worshipType: r.worship_type, city: r.city, description: r.description,
   targetIdr: Number(r.target_idr), idrPerUsdc: Number(r.idr_per_usdc), stages: r.stages, preset: r.preset,
   stewards: r.stewards, approvalsTarget: r.approvals_target, creator: r.creator, approverAccount: r.approver_account,
   approverTxHash: r.approver_tx_hash, escrowContractId: r.escrow_contract_id, deployTxHash: r.deploy_tx_hash,
@@ -77,7 +81,7 @@ const toDonationRow = (d: Donation): DonationRow => ({
 });
 const fromDonationRow = (r: DonationRow): Donation => ({
   receiptCode: r.receipt_code, programId: r.program_id, txHash: r.tx_hash, amountUsdc: Number(r.amount_usdc),
-  createdAt: r.created_at, commitment: r.commitment, leafIndex: r.leaf_index, commitmentTxHash: r.commitment_tx_hash,
+  createdAt: iso(r.created_at), commitment: r.commitment, leafIndex: r.leaf_index, commitmentTxHash: r.commitment_tx_hash,
 });
 const toStageRow = (s: StageState): StageRow => ({
   program_id: s.programId, stage: s.stage, status: s.status, requested_by: s.requestedBy, requested_at: s.requestedAt,
@@ -95,24 +99,25 @@ const toPayoutRow = (s: StageState, p: PayoutRecord): PayoutRow => ({
 const fromPayoutRow = (r: PayoutRow): PayoutRecord => ({
   mock: r.mock, orderId: r.order_id, status: r.status, fiatAmount: Number(r.fiat_amount), fiatCurrency: r.fiat_currency,
   settlementUsdc: Number(r.settlement_usdc), exchangeRate: Number(r.exchange_rate), depositTxHash: r.deposit_tx_hash,
-  updatedAt: r.updated_at,
+  updatedAt: iso(r.updated_at),
   oracle:
     r.oracle_usdc_usd === null
       ? null
       : {
-          usdcUsd: Number(r.oracle_usdc_usd), timestamp: new Date(r.oracle_timestamp!).toISOString(),
+          usdcUsd: Number(r.oracle_usdc_usd), timestamp: iso(r.oracle_timestamp!),
           contractId: r.oracle_contract!, stale: !!r.oracle_stale,
         },
 });
 const fromStageRows = (r: StageRow, approval: ApprovalRow | undefined, payout: PayoutRow | undefined): StageState => ({
-  programId: r.program_id, stage: r.stage, status: r.status, requestedBy: r.requested_by, requestedAt: r.requested_at,
+  programId: r.program_id, stage: r.stage, status: r.status, requestedBy: r.requested_by, requestedAt: iso(r.requested_at),
   note: r.note,
   invoice: { url: r.invoice_url, name: r.invoice_name, contentType: r.invoice_content_type, sha256: r.invoice_sha256 },
   windowTxHash: r.window_tx_hash, evidenceTxHash: r.evidence_tx_hash,
   approval: approval
-    ? { xdr: approval.xdr, signers: approval.signers, createdAt: approval.created_at, expiresAt: approval.expires_at }
+    ? { xdr: approval.xdr, signers: approval.signers, createdAt: iso(approval.created_at), expiresAt: iso(approval.expires_at) }
     : null,
-  approveTxHash: r.approve_tx_hash, approvedAt: r.approved_at, releaseTxHash: r.release_tx_hash, releasedAt: r.released_at,
+  approveTxHash: r.approve_tx_hash, approvedAt: isoOrNull(r.approved_at), releaseTxHash: r.release_tx_hash,
+  releasedAt: isoOrNull(r.released_at),
   payout: payout ? fromPayoutRow(payout) : null,
 });
 const toObjectionRow = (o: ObjectionRecord): ObjectionRow => ({
@@ -121,7 +126,7 @@ const toObjectionRow = (o: ObjectionRecord): ObjectionRow => ({
 });
 const fromObjectionRow = (r: ObjectionRow): ObjectionRecord => ({
   programId: r.program_id, stage: r.stage, nullifierHash: r.nullifier_hash, txHash: r.tx_hash, countAfter: r.count_after,
-  createdAt: r.created_at,
+  createdAt: iso(r.created_at),
 });
 
 /** Unwraps a Supabase result, naming the operation in the error so route logs say what failed. */

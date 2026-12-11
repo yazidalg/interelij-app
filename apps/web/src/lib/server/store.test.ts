@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Networks, TransactionBuilder } from "@stellar/stellar-sdk";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import type { Donation, Program, StageState } from "@/lib/program";
 import { extendTimeBound } from "./approvals";
 import { MemoryStore, SupabaseStore, supabaseAdmin, type Store } from "./store";
 
-// One contract, two stores. Supabase runs only with RUN_SUPABASE_TESTS=1 (it writes rows to that project),
-// e.g. RUN_SUPABASE_TESTS=1 pnpm --filter web exec vitest run src/lib/server/store.test.ts
+// One contract, two stores. Supabase runs only with RUN_SUPABASE_TESTS=1 and the Supabase env exported:
+//   set -a && . ./.env.local && set +a && RUN_SUPABASE_TESTS=1 npx vitest run src/lib/server/store.test.ts
+// It writes rows prefixed with the run id and deletes them afterwards.
 const xdr = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "__fixtures__/tw-approve-xdr.json"), "utf8")).xdr;
 const run = Math.random().toString(36).slice(2, 8);
 
@@ -34,6 +35,15 @@ const stage = (programId: string): StageState => ({
 const db = process.env.RUN_SUPABASE_TESTS === "1" ? supabaseAdmin() : null;
 const stores: [string, () => Store][] = [["MemoryStore", () => new MemoryStore()]];
 if (db) stores.push(["SupabaseStore", () => new SupabaseStore(db)]);
+
+afterAll(async () => {
+  if (!db) return;
+  const ids = ["a", "b", "c"].map((x) => `t${run}${x}`);
+  for (const table of ["objections", "payouts", "approvals", "stages", "donations"]) {
+    await db.from(table).delete().in("program_id", ids);
+  }
+  await db.from("programs").delete().in("id", ids);
+});
 
 describe.each(stores)("%s", (_, make) => {
   it("stores programs and donations; donations are idempotent per tx and findable by code", async () => {
