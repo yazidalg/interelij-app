@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -83,7 +84,13 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
     return (
       <section className="flex flex-col gap-3 rounded-xl border p-5">
         <h2 className="font-medium">Thank you</h2>
-        <p className="text-sm text-muted-foreground">Your receipt code. Keep it to look up your donation later.</p>
+        <p className="text-sm text-muted-foreground">
+          Your receipt code. Keep it to{" "}
+          <Link className="underline" href={`/lookup?code=${donation.receiptCode}`}>
+            look up your donation
+          </Link>{" "}
+          later.
+        </p>
         <p className="font-mono text-4xl font-semibold tracking-widest">{donation.receiptCode}</p>
         <p className="text-sm">
           {formatUsdc(donation.amountUsdc)} sent to the escrow.{" "}

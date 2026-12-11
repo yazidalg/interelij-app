@@ -12,6 +12,7 @@ export interface Store {
   /** Inserts unless a donation with the same txHash exists; returns the stored row either way. */
   insertDonation(d: Donation): Promise<Donation>;
   getDonationByTx(txHash: string): Promise<Donation | null>;
+  getDonationByCode(receiptCode: string): Promise<Donation | null>;
   listDonations(programId: string): Promise<Donation[]>;
   getStage(programId: string, stage: number): Promise<StageState | null>;
   listStages(programId: string): Promise<StageState[]>;
@@ -78,6 +79,11 @@ class SupabaseStore implements Store {
     if (readError) throw new Error(`Supabase read donation: ${readError.message}`);
     return fromDonationRow(data as DonationRow);
   }
+  async getDonationByCode(receiptCode: string) {
+    const { data, error } = await this.db.from("donations").select("*").eq("receipt_code", receiptCode).maybeSingle();
+    if (error) throw new Error(`Supabase get donation by code: ${error.message}`);
+    return data ? fromDonationRow(data as DonationRow) : null;
+  }
   async getDonationByTx(txHash: string) {
     const { data, error } = await this.db.from("donations").select("*").eq("tx_hash", txHash).maybeSingle();
     if (error) throw new Error(`Supabase get donation: ${error.message}`);
@@ -142,6 +148,9 @@ class FileStore implements Store {
     d.donations.push(don);
     await this.write(d);
     return don;
+  }
+  async getDonationByCode(receiptCode: string) {
+    return (await this.read()).donations.find((x) => x.receiptCode === receiptCode) ?? null;
   }
   async getDonationByTx(txHash: string) {
     return (await this.read()).donations.find((x) => x.txHash === txHash) ?? null;

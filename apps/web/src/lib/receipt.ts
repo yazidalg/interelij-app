@@ -13,3 +13,11 @@ export function newReceiptCode(random: (n: number) => Uint8Array = (n) => crypto
   }
   return `IJ-${out.join("")}`;
 }
+
+/** Accepts what people type (`7k3f`, `ij 7k3f`, `IJ7K3F`) and returns `IJ-7K3F`, or null if it cannot be a code. */
+export function normalizeReceiptCode(input: string): string | null {
+  const s = input.toUpperCase().replace(/[\s-]/g, "");
+  const body = s.startsWith("IJ") && s.length === 6 ? s.slice(2) : s;
+  const code = `IJ-${body}`;
+  return RECEIPT_RE.test(code) ? code : null;
+}

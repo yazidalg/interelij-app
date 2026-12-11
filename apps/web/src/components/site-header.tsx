@@ -20,6 +20,9 @@ export function SiteHeader() {
           intereliJ
         </Link>
         <nav className="flex items-center gap-4 text-sm">
+          <Link href="/lookup" className="text-muted-foreground hover:text-foreground">
+            Look up
+          </Link>
           <Link href="/programs/new" className="text-muted-foreground hover:text-foreground">
             New program
           </Link>
