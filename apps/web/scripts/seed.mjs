@@ -2,7 +2,7 @@
 //   pnpm --filter web seed                         # against http://localhost:3000 (pnpm dev running)
 //   pnpm --filter web seed https://<app>.vercel.app
 // Needs apps/web/.env.local (DEMO_FAUCET_SECRET funds the donors with test USDC).
-// Writes apps/web/.data/seed.json with the steward secrets (import into Freighter for the demo), donor
+// Writes apps/web/.data/seed.json (or $SEED_OUT) with the steward secrets (import into Freighter for the demo), donor
 // secrets (to object with) and receipt codes. Testnet keys only: never reuse them anywhere else.
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -28,7 +28,8 @@ const faucet = Keypair.fromSecret(env.DEMO_FAUCET_SECRET);
 const DONORS = 5;
 const DONATION_USDC = 4; // 5 x 4 = 20 USDC: enough for both 10 USDC stages
 const PROGRAM = {
-  name: "Masjid Al-Ikhlas renovation",
+  // SEED_PROGRAM_NAME lets a verification run use a clearly different name from the demo program.
+  name: process.env.SEED_PROGRAM_NAME ?? "Masjid Al-Ikhlas renovation",
   worshipType: "mosque",
   city: "Bandung",
   description: "Replace the leaking roof and repaint the prayer hall before Ramadan.",
@@ -87,7 +88,7 @@ const usdcTransfer = (from, to, amount) =>
 // --- run ---
 const outDir = webDir + ".data/";
 mkdirSync(outDir, { recursive: true });
-const outFile = outDir + "seed.json";
+const outFile = outDir + (process.env.SEED_OUT ?? "seed.json");
 if (existsSync(outFile)) console.log(`(overwriting ${outFile}; the previous seed's program stays on chain and in the database)`);
 
 step(`Stewards (3), app at ${base}`);
