@@ -51,7 +51,7 @@ snarkjs (Groth16 proof) ──objection──────▶ relay (donor wallet
 | **Classic multisig account** | The escrow's approver: 3 steward signers, weight 1, threshold 2 (TW has no approvers list) |
 | **Soroban registry contract** (ours, `CASKSNK6…CEUQ`) | Commitments in a 10-level Poseidon Merkle tree, Groth16 (BN254) verification, nullifiers, objection counts |
 | **Soroban BN254 + Poseidon host functions** | Proof verification (~28M instructions) and tree hashing on chain |
-| **Smart Account Kit** (passkeys) + **OpenZeppelin Relayer Channels** | Donor wallets with sponsored fees |
+| **Smart Account Kit** (passkeys) + our fee-sponsoring relay (`/api/relay`) | Donor wallets with sponsored fees. The SDF relayer proxy only allows its own demo origin, so we sponsor fees ourselves, relaying only wallet deploys and USDC transfers |
 | **Freighter** | Steward sign-in (SEP-10 style challenge) and approval signatures |
 | **Reflector** (CEX/DEX oracle) | USDC/USD recorded next to every payout |
 | **Testnet USDC** (Circle) via its Stellar Asset Contract | The donated asset |
@@ -70,6 +70,8 @@ pnpm --filter web seed                        # sample program + 5 donors on tes
 ```
 
 Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test` (web routes and libraries), `pnpm build`, `pnpm contracts:test`.
+
+End to end (Playwright, real testnet): `pnpm --filter web e2e` builds a local e2e version and runs the whole demo path on desktop (1440) and iPhone (390) viewports, with a virtual passkey and a test-only steward signer; screenshots land in `apps/web/e2e/screenshots`. `E2E_BASE_URL=https://interelij.vercel.app pnpm --filter web e2e` runs the donor, objection and lookup steps against the live site. If the demo faucet runs low: `pnpm --filter web faucet:refill`.
 
 ### Demo path
 
