@@ -47,4 +47,6 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
-      - run: cargo build --target wasm32v1-none --release
+      # soroban-sdk 28 refuses a plain `cargo build` for wasm; it must go through stellar-cli 25.2+.
+      - uses: stellar/stellar-cli@v27.1.0
+      - run: stellar contract build
