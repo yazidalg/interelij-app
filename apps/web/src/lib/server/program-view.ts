@@ -7,7 +7,7 @@ import { getEscrow } from "./trustless-work";
 export type StageStatus = "funding" | "approved" | "released" | "disputed";
 
 export type StageView = {
-  /** From Trustless Work (on chain). */
+  /** Milestone flags read from the escrow contract (on chain). */
   status: StageStatus;
   /** Our lifecycle record: request, invoice, approval signatures, release, payout. */
   state: StageState | null;
@@ -17,7 +17,7 @@ export type StageView = {
 
 export type ProgramView = {
   program: Program;
-  /** Live from Trustless Work (validated on chain). Null when TW is unreachable; the page still renders. */
+  /** USDC balance of the escrow contract, read on chain. Null when the read failed; the page still renders. */
   escrow: { balanceUsdc: number } | null;
   stages: StageView[];
   donations: Pick<Donation, "txHash" | "amountUsdc" | "createdAt">[];
