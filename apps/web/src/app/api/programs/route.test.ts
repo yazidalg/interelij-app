@@ -1,0 +1,131 @@
+import { Keypair } from "@stellar/stellar-sdk";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Program } from "@/lib/program";
+
+const createApproverAccount = vi.fn();
+const deployMultiRelease = vi.fn();
+const insertProgram = vi.fn();
+
+vi.mock("@/lib/server/stellar", () => ({ createApproverAccount }));
+vi.mock("@/lib/server/trustless-work", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/trustless-work")>()),
+  deployMultiRelease,
+}));
+vi.mock("@/lib/server/store", () => ({
+  getStore: () => ({ insertProgram, listPrograms: async () => [] }),
+}));
+
+const { POST } = await import("./route");
+const { TrustlessWorkError } = await import("@/lib/server/trustless-work");
+
+const releaseSigner = Keypair.random();
+const payout = Keypair.random().publicKey();
+const stewards = [0, 1, 2].map(() => Keypair.random().publicKey());
+
+const validBody = () => ({
+  name: "Masjid Al-Ikhlas roof repair",
+  worshipType: "mosque",
+  city: "Bandung",
+  description: "Replace the leaking roof before the rainy season.",
+  targetIdr: 32_600_000,
+  stages: [
+    { title: "Materials", amountIdr: 16_300_000 },
+    { title: "Labor", amountIdr: 16_300_000 },
+  ],
+  preset: "collective-2-of-3",
+  stewards,
+  creator: stewards[0],
+});
+
+const post = (body: unknown) =>
+  POST(new Request("http://test/api/programs", { method: "POST", body: JSON.stringify(body) }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  process.env.RELEASE_SIGNER_SECRET = releaseSigner.secret();
+  process.env.PAYOUT_ACCOUNT_PUBLIC_KEY = payout;
+  process.env.NEXT_PUBLIC_IDR_PER_USDC = "16300";
+  createApproverAccount.mockResolvedValue({ publicKey: "GAPPROVER", txHash: "a".repeat(64) });
+  deployMultiRelease.mockResolvedValue({ contractId: "CESCROW", txHash: "b".repeat(64) });
+});
+
+describe("POST /api/programs", () => {
+  it("creates the 2-of-3 approver, the escrow and the program row", async () => {
+    const res = await post(validBody());
+    expect(res.status).toBe(201);
+    const { program } = (await res.json()) as { program: Program };
+
+    expect(createApproverAccount).toHaveBeenCalledWith(stewards, 2, expect.any(Keypair));
+    expect(createApproverAccount.mock.calls[0][2].publicKey()).toBe(releaseSigner.publicKey());
+
+    const [init, signer] = deployMultiRelease.mock.calls[0];
+    expect(signer.publicKey()).toBe(releaseSigner.publicKey());
+    expect(init).toMatchObject({
+      title: "Masjid Al-Ikhlas roof repair",
+      approver: "GAPPROVER",
+      releaseSigner: releaseSigner.publicKey(),
+      milestones: [
+        { description: "Materials", amount: 1000, receiver: payout },
+        { description: "Labor", amount: 1000, receiver: payout },
+      ],
+    });
+    expect(init.engagementId).toBe(`interelij-${program.id}`);
+
+    expect(program).toMatchObject({
+      approverAccount: "GAPPROVER",
+      escrowContractId: "CESCROW",
+      deployTxHash: "b".repeat(64),
+      approvalsTarget: 2,
+      payoutAccount: payout,
+      stages: [
+        { title: "Materials", amountIdr: 16_300_000, amountUsdc: 1000 },
+        { title: "Labor", amountIdr: 16_300_000, amountUsdc: 1000 },
+      ],
+    });
+    expect(insertProgram).toHaveBeenCalledWith(program);
+  });
+
+  it.each([
+    ["stage amounts that do not add up to the target", { targetIdr: 1_000 }],
+    ["a creator who is not one of the stewards", { creator: Keypair.random().publicKey() }],
+    ["duplicate stewards", { stewards: [stewards[0], stewards[0], stewards[1]] }],
+    ["only two stewards", { stewards: stewards.slice(0, 2) }],
+    ["an invalid steward address", { stewards: [stewards[0], stewards[1], "not-an-address"] }],
+    ["three stages", { stages: [...validBody().stages, { title: "Paint", amountIdr: 1 }] }],
+    ["an unknown preset", { preset: "solo" }],
+  ])("rejects %s with 400 and touches nothing on chain", async (_, patch) => {
+    const res = await post({ ...validBody(), ...patch });
+    expect(res.status).toBe(400);
+    expect(createApproverAccount).not.toHaveBeenCalled();
+    expect(deployMultiRelease).not.toHaveBeenCalled();
+    expect(insertProgram).not.toHaveBeenCalled();
+  });
+
+  it("rejects a non-JSON body", async () => {
+    const res = await POST(new Request("http://test/api/programs", { method: "POST", body: "nope" }));
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects stages worth less than a cent of USDC", async () => {
+    const body = { ...validBody(), targetIdr: 100, stages: [{ title: "Tiny", amountIdr: 50 }, { title: "Tiny 2", amountIdr: 50 }] };
+    const res = await post(body);
+    expect(res.status).toBe(400);
+    expect(createApproverAccount).not.toHaveBeenCalled();
+  });
+
+  it("returns 502 and saves nothing when Trustless Work fails", async () => {
+    deployMultiRelease.mockRejectedValue(new TrustlessWorkError("Trustless Work POST /deployer/multi-release: boom", 500, {}));
+    const res = await post(validBody());
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "Trustless Work POST /deployer/multi-release: boom" });
+    expect(insertProgram).not.toHaveBeenCalled();
+  });
+
+  it("returns 500 without leaking internals when Stellar submission fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    createApproverAccount.mockRejectedValue(new Error("tx_insufficient_balance secret stuff"));
+    const res = await post(validBody());
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(await res.json())).not.toContain("secret");
+  });
+});

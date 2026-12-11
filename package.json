@@ -12,6 +12,7 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "contracts:build": "cd contracts && stellar contract build",
     "contracts:test": "cd contracts && cargo test",
-    "contracts:lint": "cd contracts && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings"
+    "contracts:lint": "cd contracts && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings",
+    "test": "pnpm -r --if-present test"
   }
 }

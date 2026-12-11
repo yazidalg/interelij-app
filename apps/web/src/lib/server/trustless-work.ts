@@ -1,0 +1,79 @@
+import "server-only";
+import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
+import { publicConfig } from "@/lib/config";
+import { serverEnv } from "./env";
+
+// Trustless Work V2 REST client (multi-release). Quirks found in spike 03 (docs/SPIKES.md):
+// `trustline` is an object with the issuer G-address, list queries use `key[]=`, milestoneIndex is 0-based.
+
+export class TrustlessWorkError extends Error {
+  constructor(message: string, readonly status: number, readonly body: unknown) {
+    super(message);
+  }
+}
+
+async function tw<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  const res = await fetch(serverEnv("TRUSTLESS_WORK_API_URL") + path, {
+    method,
+    headers: { "x-api-key": serverEnv("TRUSTLESS_WORK_API_KEY"), "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = (json as { message?: string }).message ?? res.statusText;
+    throw new TrustlessWorkError(`Trustless Work ${method} ${path}: ${msg}`, res.status, json);
+  }
+  return json as T;
+}
+
+export type MultiReleaseInit = {
+  engagementId: string;
+  title: string;
+  description: string;
+  approver: string;
+  releaseSigner: string;
+  milestones: { description: string; amount: number; receiver: string }[];
+};
+
+/** Deploys a multi-release escrow, signed and paid by `signer`. Returns the contract id and tx hash. */
+export async function deployMultiRelease(init: MultiReleaseInit, signer: Keypair) {
+  const { unsignedTransaction } = await tw<{ unsignedTransaction: string }>("POST", "/deployer/multi-release", {
+    signer: signer.publicKey(),
+    engagementId: init.engagementId,
+    title: init.title,
+    description: init.description,
+    platformFee: 0,
+    roles: {
+      approver: init.approver,
+      serviceProvider: init.releaseSigner,
+      platformAddress: init.releaseSigner,
+      releaseSigner: init.releaseSigner,
+      disputeResolver: init.releaseSigner,
+    },
+    milestones: init.milestones,
+    trustline: { symbol: "USDC", address: publicConfig.usdcIssuer },
+  });
+  const tx = TransactionBuilder.fromXdr(unsignedTransaction, publicConfig.networkPassphrase);
+  tx.sign(signer);
+  const sent = await tw<{ status: string; contractId?: string }>("POST", "/helper/send-transaction", { signedXdr: tx.toXdr() });
+  if (!sent.contractId) throw new TrustlessWorkError("Trustless Work did not return a contract id", 502, sent);
+  return { contractId: sent.contractId, txHash: Buffer.from(tx.hash()).toString("hex") };
+}
+
+export type EscrowMilestone = {
+  description: string;
+  amount: number;
+  receiver: string;
+  status?: string;
+  flags?: { approved?: boolean; released?: boolean; disputed?: boolean; resolved?: boolean };
+};
+export type EscrowView = { contractId: string; balance: number; milestones: EscrowMilestone[]; roles: Record<string, string> };
+
+export async function getEscrow(contractId: string): Promise<EscrowView | null> {
+  const list = await tw<EscrowView[]>(
+    "GET",
+    `/helper/get-escrow-by-contract-ids?contractIds[]=${encodeURIComponent(contractId)}&validateOnChain=true`,
+  );
+  return list[0] ?? null;
+}
