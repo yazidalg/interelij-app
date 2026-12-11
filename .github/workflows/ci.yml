@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -28,6 +29,8 @@ jobs:
       - run: pnpm build
         env:
           NEXT_TELEMETRY_DISABLED: 1
+      - name: Test signer is not in the production bundle
+        run: "! grep -rlq '__e2eStewardSign' apps/web/.next/static"
 
   contracts:
     name: Contracts (fmt, clippy, test, wasm)
@@ -50,3 +53,52 @@ jobs:
       # soroban-sdk 28 refuses a plain `cargo build` for wasm; it must go through stellar-cli 25.2+.
       - uses: stellar/stellar-cli@v27.1.0
       - run: stellar contract build
+
+  e2e:
+    name: E2E (local build, desktop + mobile)
+    # Real testnet, Supabase and the demo faucet (~22 test USDC per run), so not on every pull request.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: e2e
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write apps/web/.env.local from the E2E_ENV_LOCAL secret
+        id: env
+        env:
+          E2E_ENV_LOCAL: ${{ secrets.E2E_ENV_LOCAL }}
+        run: |
+          if [ -z "$E2E_ENV_LOCAL" ]; then
+            echo "E2E_ENV_LOCAL secret not set: skipping e2e (gh secret set E2E_ENV_LOCAL < apps/web/.env.local)"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s\n' "$E2E_ENV_LOCAL" > apps/web/.env.local
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.env.outputs.run == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.env.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.env.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.env.outputs.run == 'true'
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Run e2e
+        if: steps.env.outputs.run == 'true'
+        run: pnpm --filter web e2e
+        env:
+          CI: "1"
+          NEXT_TELEMETRY_DISABLED: 1
+      - if: always() && steps.env.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots-and-report
+          path: |
+            apps/web/e2e/screenshots
+            apps/web/playwright-report
+          retention-days: 14
