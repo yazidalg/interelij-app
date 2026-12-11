@@ -3,8 +3,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { SmartAccountKit } from "smart-account-kit";
 import { publicConfig } from "@/lib/config";
+import { friendlyError } from "@/lib/errors";
 
-// Donor login: a passkey smart wallet (Smart Account Kit). Fees go through the SDF relayer proxy on OZ Channels.
+// Donor login: a passkey smart wallet (Smart Account Kit). Network fees are paid by our relay (/api/relay).
 
 type DonorWallet = {
   contractId: string | null;
@@ -27,13 +28,12 @@ async function loadKit(): Promise<SmartAccountKit> {
     networkPassphrase: publicConfig.networkPassphrase,
     accountWasmHash: sa.wasmHash,
     webauthnVerifierAddress: sa.webauthnVerifier,
-    relayerUrl: sa.relayerUrl,
+    // Our own fee-sponsoring relay (src/app/api/relay); the kit needs an absolute URL.
+    relayerUrl: new URL(sa.relayerUrl || "/api/relay", window.location.origin).href,
     rpName: sa.rpName,
     storage: new IndexedDBStorage(),
   });
 }
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function DonorWalletProvider({ children }: { children: ReactNode }) {
   const kitRef = useRef<Promise<SmartAccountKit> | null>(null);
@@ -57,7 +57,7 @@ export function DonorWalletProvider({ children }: { children: ReactNode }) {
     try {
       return await fn(await kit());
     } catch (e) {
-      setError(message(e));
+      setError(friendlyError(e));
       throw e;
     } finally {
       setStatus("idle");
@@ -87,7 +87,7 @@ export function DonorWalletProvider({ children }: { children: ReactNode }) {
     sendUsdc: (to, amount) =>
       run(async (k) => {
         const r = await k.transfer(publicConfig.usdcContractId, to, amount);
-        if (!r.success) throw new Error(r.error.message);
+        if (!r.success) throw new Error(friendlyError(new Error(r.error.message)));
         return r.hash;
       }),
   };
