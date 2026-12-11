@@ -3,6 +3,9 @@ import { DEMO_FAUCET_USDC } from "@/lib/config";
 import { optionalEnv } from "@/lib/server/env";
 import { sendUsdc } from "@/lib/server/stellar";
 
+// Waits on Stellar transactions (submit + poll); several in a row on some paths.
+export const maxDuration = 60;
+
 // Demo only (testnet): tops up a fresh donor wallet with test USDC so the donate step can be shown.
 const COOLDOWN_MS = 10 * 60_000;
 const lastSent = new Map<string, number>();

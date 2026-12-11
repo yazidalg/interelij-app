@@ -1,0 +1,24 @@
+#!/bin/sh
+# Copies apps/web/.env.local into the linked Vercel project's Production environment.
+# Usage (from apps/web, after `vercel link`):  sh scripts/vercel-env.sh https://<your-app>.vercel.app
+# NEXT_PUBLIC_APP_URL and NEXT_PUBLIC_WEBAUTHN_RP_ID are set from the URL (passkeys and the SEP-10 sign-in
+# are bound to the domain). Prints variable names only, never values. Re-running replaces existing values.
+set -e
+URL="${1:?usage: sh scripts/vercel-env.sh https://<your-app>.vercel.app}"
+HOST=$(printf '%s' "$URL" | sed -E 's#^https?://##; s#/.*$##')
+cd "$(dirname "$0")/.."
+
+grep -E '^[A-Z0-9_]+=' .env.local | while IFS= read -r line; do
+  name=${line%%=*}
+  value=${line#*=}
+  value=$(printf '%s' "$value" | sed -E 's/^"(.*)"$/\1/')
+  case "$name" in
+    NEXT_PUBLIC_APP_URL) value="$URL" ;;
+    NEXT_PUBLIC_WEBAUTHN_RP_ID) value="$HOST" ;;
+  esac
+  [ -z "$value" ] && continue
+  vercel env rm "$name" production -y >/dev/null 2>&1 || true
+  printf '%s' "$value" | vercel env add "$name" production >/dev/null
+  echo "set $name"
+done
+echo "done: redeploy (vercel --prod) so the build picks up NEXT_PUBLIC_* values"

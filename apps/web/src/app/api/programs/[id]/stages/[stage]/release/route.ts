@@ -2,6 +2,9 @@ import { requireSession } from "@/lib/server/auth";
 import { releaseStage } from "@/lib/server/release";
 import { StageError, assertSteward, loadProgramStage } from "@/lib/server/stages";
 
+// Waits on Stellar transactions (submit + poll); several in a row on some paths.
+export const maxDuration = 60;
+
 /** Retries the release and payout for an approved stage (normally they run right after the approval lands). */
 export async function POST(request: Request, ctx: RouteContext<"/api/programs/[id]/stages/[stage]/release">) {
   const { id, stage } = await ctx.params;

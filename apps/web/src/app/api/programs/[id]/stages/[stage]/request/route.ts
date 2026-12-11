@@ -1,6 +1,9 @@
 import { requireSession } from "@/lib/server/auth";
 import { StageError, requestStage } from "@/lib/server/stages";
 
+// Waits on Stellar transactions (submit + poll); several in a row on some paths.
+export const maxDuration = 60;
+
 export async function POST(request: Request, ctx: RouteContext<"/api/programs/[id]/stages/[stage]/request">) {
   const { id, stage } = await ctx.params;
   const form = await request.formData().catch(() => null);

@@ -3,6 +3,9 @@ import { requireSession } from "@/lib/server/auth";
 import { releaseStage } from "@/lib/server/release";
 import { StageError } from "@/lib/server/stages";
 
+// Waits on Stellar transactions (submit + poll); several in a row on some paths.
+export const maxDuration = 60;
+
 /** Adds a steward's Freighter signature; submits the approval once enough stewards have signed. */
 export async function POST(request: Request, ctx: RouteContext<"/api/programs/[id]/stages/[stage]/approval/sign">) {
   const { id, stage } = await ctx.params;

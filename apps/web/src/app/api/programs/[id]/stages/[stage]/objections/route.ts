@@ -4,6 +4,9 @@ import { StageError, loadProgramStage } from "@/lib/server/stages";
 import { getStore } from "@/lib/server/store";
 import { FIELD_P } from "@/lib/zk";
 
+// Waits on Stellar transactions (submit + poll); several in a row on some paths.
+export const maxDuration = 60;
+
 const field = z.string().regex(/^\d{1,78}$/).refine((v) => BigInt(v) < FIELD_P, "not a field element");
 const bodySchema = z.object({
   proof: z.object({ a: z.string().regex(/^[0-9a-f]{128}$/), b: z.string().regex(/^[0-9a-f]{256}$/), c: z.string().regex(/^[0-9a-f]{128}$/) }),

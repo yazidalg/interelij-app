@@ -6,6 +6,9 @@ import { DonationVerifyError, verifyUsdcDeposit } from "@/lib/server/stellar";
 import { getStore } from "@/lib/server/store";
 import { FIELD_P } from "@/lib/zk";
 
+// Waits on Stellar transactions (submit + poll); several in a row on some paths.
+export const maxDuration = 60;
+
 const bodySchema = z.object({
   txHash: z.string().regex(/^[0-9a-f]{64}$/i, "txHash must be a 64-char hex hash"),
   commitment: z

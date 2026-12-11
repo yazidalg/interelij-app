@@ -5,6 +5,9 @@ import { StageError } from "@/lib/server/stages";
 import { getStore } from "@/lib/server/store";
 import { TrustlessWorkError } from "@/lib/server/trustless-work";
 
+// Waits on Stellar transactions (submit + poll); several in a row on some paths.
+export const maxDuration = 60;
+
 export async function GET() {
   return Response.json({ programs: await getStore().listPrograms() });
 }
