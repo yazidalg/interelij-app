@@ -89,6 +89,8 @@ export type PayoutRecord = {
   exchangeRate: number;
   depositTxHash: string | null;
   updatedAt: string;
+  /** Reflector USDC/USD read just before the payout. Null if the oracle could not be read. Never an IDR rate. */
+  oracle: { usdcUsd: number; timestamp: string; contractId: string; stale: boolean } | null;
 };
 
 /** Approve-milestone XDR collecting steward signatures before it is submitted (2 of 3). */

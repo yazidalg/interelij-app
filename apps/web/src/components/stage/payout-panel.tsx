@@ -37,6 +37,21 @@ export function PayoutPanel({ programId, index, payout }: { programId: string; i
         Status: <span className="font-medium">{payout.status}</span>
         {!done && "…"}
       </p>
+      <p>
+        {payout.oracle ? (
+          <>
+            USDC/USD oracle: {payout.oracle.usdcUsd.toFixed(4)}{" "}
+            <a className="underline" href={expert.contract(payout.oracle.contractId)} target="_blank" rel="noreferrer">
+              (Reflector
+            </a>
+            , {new Date(payout.oracle.timestamp).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })})
+            {payout.oracle.stale && <span className="text-destructive"> stale reading</span>}
+          </>
+        ) : (
+          "USDC/USD oracle: unavailable at payout time"
+        )}
+      </p>
+      <p className="text-muted-foreground">Reflector has no rupiah feed on testnet, so the rupiah rate above is the payout provider&apos;s quote, not an oracle rate.</p>
       {payout.depositTxHash && (
         <p>
           <a className="underline" href={expert.tx(payout.depositTxHash)} target="_blank" rel="noreferrer">

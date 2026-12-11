@@ -51,6 +51,7 @@ type ApprovalRow = {
 type PayoutRow = {
   program_id: string; stage: number; mock: boolean; order_id: string; status: string; fiat_amount: number; fiat_currency: string;
   settlement_usdc: number; exchange_rate: number; deposit_tx_hash: string | null; updated_at: string;
+  oracle_usdc_usd: number | null; oracle_timestamp: string | null; oracle_contract: string | null; oracle_stale: boolean | null;
 };
 type ObjectionRow = {
   program_id: string; stage: number; nullifier_hash: string; tx_hash: string; count_after: number; created_at: string;
@@ -88,11 +89,20 @@ const toPayoutRow = (s: StageState, p: PayoutRecord): PayoutRow => ({
   program_id: s.programId, stage: s.stage, mock: p.mock, order_id: p.orderId, status: p.status, fiat_amount: p.fiatAmount,
   fiat_currency: p.fiatCurrency, settlement_usdc: p.settlementUsdc, exchange_rate: p.exchangeRate,
   deposit_tx_hash: p.depositTxHash, updated_at: p.updatedAt,
+  oracle_usdc_usd: p.oracle?.usdcUsd ?? null, oracle_timestamp: p.oracle?.timestamp ?? null,
+  oracle_contract: p.oracle?.contractId ?? null, oracle_stale: p.oracle?.stale ?? null,
 });
 const fromPayoutRow = (r: PayoutRow): PayoutRecord => ({
   mock: r.mock, orderId: r.order_id, status: r.status, fiatAmount: Number(r.fiat_amount), fiatCurrency: r.fiat_currency,
   settlementUsdc: Number(r.settlement_usdc), exchangeRate: Number(r.exchange_rate), depositTxHash: r.deposit_tx_hash,
   updatedAt: r.updated_at,
+  oracle:
+    r.oracle_usdc_usd === null
+      ? null
+      : {
+          usdcUsd: Number(r.oracle_usdc_usd), timestamp: new Date(r.oracle_timestamp!).toISOString(),
+          contractId: r.oracle_contract!, stale: !!r.oracle_stale,
+        },
 });
 const fromStageRows = (r: StageRow, approval: ApprovalRow | undefined, payout: PayoutRow | undefined): StageState => ({
   programId: r.program_id, stage: r.stage, status: r.status, requestedBy: r.requested_by, requestedAt: r.requested_at,

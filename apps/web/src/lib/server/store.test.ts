@@ -73,7 +73,8 @@ describe.each(stores)("%s", (_, make) => {
       ...st, status: "released", approveTxHash: "f".repeat(64), approvedAt: st.requestedAt, releaseTxHash: "1".repeat(64),
       releasedAt: st.requestedAt,
       payout: { mock: true, orderId: "mock_1", status: "processing", fiatAmount: 80_768, fiatCurrency: "IDR",
-        settlementUsdc: 4.98, exchangeRate: 16_218.5, depositTxHash: "2".repeat(64), updatedAt: st.requestedAt },
+        settlementUsdc: 4.98, exchangeRate: 16_218.5, depositTxHash: "2".repeat(64), updatedAt: st.requestedAt,
+        oracle: { usdcUsd: 1.00030612, timestamp: "2026-12-11T08:05:00.000Z", contractId: "CREFLECTOR", stale: false } },
     };
     await s.saveStage(released);
     expect(await s.getStage(p.id, 0)).toEqual(released);

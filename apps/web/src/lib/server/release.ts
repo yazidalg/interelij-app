@@ -4,6 +4,7 @@ import { publicConfig } from "@/lib/config";
 import type { PayoutRecord, StageState } from "@/lib/program";
 import { optionalEnv, serverEnv } from "./env";
 import { getGaianClient, type GaianClient } from "./gaian";
+import { readUsdcUsd } from "./reflector";
 import { StageError, loadProgramStage } from "./stages";
 import { submitSignedXdr } from "./stellar";
 import { getStore } from "./store";
@@ -43,6 +44,12 @@ export async function releaseStage(programId: string, stage: number, gaian: Gaia
  */
 async function startPayout(gaian: GaianClient, amountIdr: number, receivedUsdc: number): Promise<PayoutRecord> {
   const payout = Keypair.fromSecret(serverEnv("PAYOUT_ACCOUNT_SECRET"));
+  // Oracle check before paying: record Reflector's USDC/USD next to the payout. A missing reading is recorded
+  // as null rather than blocking the payout (there is no IDR oracle to guard the rupiah rate anyway).
+  const oracle = await readUsdcUsd().catch((e) => {
+    console.error("Reflector read failed", e);
+    return null;
+  });
   const ask = (fiatAmount: number) => gaian.quote({ qrString: payoutQr(), fiatAmount, country: "ID", fromAddress: payout.publicKey() });
   let quote = await ask(amountIdr);
   if (quote.settlementUsdc > receivedUsdc) quote = await ask(Math.floor(receivedUsdc * quote.exchangeRate * 0.999));
@@ -63,6 +70,7 @@ async function startPayout(gaian: GaianClient, amountIdr: number, receivedUsdc: 
     exchangeRate: quote.exchangeRate,
     depositTxHash,
     updatedAt: new Date().toISOString(),
+    oracle,
   };
 }
 

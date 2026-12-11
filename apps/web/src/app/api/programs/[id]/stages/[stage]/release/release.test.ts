@@ -5,6 +5,7 @@ import type { GaianClient } from "@/lib/server/gaian";
 
 const releaseMilestone = vi.fn();
 const submitSignedXdr = vi.fn();
+const readUsdcUsd = vi.fn();
 const payoutKp = Keypair.random();
 const stewards = [Keypair.random().publicKey(), Keypair.random().publicKey(), Keypair.random().publicKey()];
 const program = {
@@ -34,6 +35,7 @@ const gaian = {
 vi.mock("@/lib/server/trustless-work", () => ({ releaseMilestone }));
 vi.mock("@/lib/server/stellar", () => ({ submitSignedXdr }));
 vi.mock("@/lib/server/gaian", () => ({ getGaianClient: () => gaian }));
+vi.mock("@/lib/server/reflector", () => ({ readUsdcUsd }));
 vi.mock("@/lib/server/files", () => ({}));
 vi.mock("@/lib/server/registry", () => ({}));
 vi.mock("@/lib/server/store", () => ({
@@ -66,6 +68,7 @@ beforeEach(() => {
   }));
   gaian.placeOrder.mockImplementation(async (quoteId: string) => ({ orderId: `ord_${quoteId}`, encodedTransaction: orderTx(), depositAddress: "GD", settlementUsdc: 4.98 }));
   gaian.status.mockResolvedValue({ status: "completed", terminal: true, ok: true });
+  readUsdcUsd.mockResolvedValue({ usdcUsd: 1.0003, timestamp: "2026-12-11T08:05:00.000Z", contractId: "CREFLECTOR", stale: false });
 });
 
 describe("release + payout", () => {
@@ -88,6 +91,16 @@ describe("release + payout", () => {
     expect(signed.signatures).toHaveLength(1);
     expect(gaian.verify).toHaveBeenCalledWith(`ord_q_${second.fiatAmount}`, "d".repeat(64));
     expect(stage.payout).toMatchObject({ mock: true, status: "processing", depositTxHash: "d".repeat(64), fiatCurrency: "IDR" });
+    expect(stage.payout?.oracle).toEqual({ usdcUsd: 1.0003, timestamp: "2026-12-11T08:05:00.000Z", contractId: "CREFLECTOR", stale: false });
+    expect(readUsdcUsd.mock.invocationCallOrder[0]).toBeLessThan(gaian.placeOrder.mock.invocationCallOrder[0]);
+  });
+
+  it("records a null oracle reading instead of blocking the payout when Reflector is unreachable", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    readUsdcUsd.mockRejectedValue(new Error("rpc down"));
+    const { stage } = await (await post()).json();
+    expect(stage.payout.oracle).toBeNull();
+    expect(stage.payout.depositTxHash).toBe("d".repeat(64));
   });
 
   it("does not release twice; a retry only finishes a missing payout", async () => {
