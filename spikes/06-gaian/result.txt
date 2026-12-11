@@ -1,0 +1,7 @@
+exchange-rate ID: 500 {"message":"code=500, message=Internal server error"}
+create user: 500 {"message":"code=500, message=Internal server error"}
+FAIL
+control (bogus key, no signature): {"message":"code=500, message=Internal server error"}
+ 500
+health: {"requestId":"c00d2836-5149-4872-abf3-1535704d89b8","data":{"status":"healthy"}}
+run at: 2026-12-11T06:16:38Z

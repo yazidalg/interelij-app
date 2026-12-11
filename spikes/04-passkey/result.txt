@@ -1,0 +1,9 @@
+probe: deploy TW multi-release escrow with approver = C-address, then request the approve-milestone XDR
+deployed with C approver: CCX3X4VMJUG36A6DNINU2IYWMIPDWLG7LPIO4OFL3HJHDRTIR6P44FXG
+approve XDR error: /escrow/multi-release/approve-milestone {"statusCode":400,"message":"invalid version byte. expected 48, got 16"}
+  -> the TW API uses `approver` as the transaction source account, so it only accepts G-addresses.
+     A Smart Account Kit wallet is a C-address that authorizes via Soroban auth entries, not envelope signatures.
+  -> spike 03's 2-of-3 approver is a classic multisig G-account; its signers must be ed25519 G-keys, which passkeys are not.
+not attempted inside the 45 min box: hand-building the approve_milestone invocation with a C-address auth entry
+  (bypasses the TW API XDR builder and loses the 2-of-3 multisig design).
+FAIL

@@ -1,0 +1,12 @@
+approver multisig: GA6P6KRPFCRUWAJXHK5FZLRWEBO7CQ6RO4R3A6N2Y66ATJHS5HHQJYBY signers: GAHIBX,GA5FJO,GBHL2A
+funder USDC: 15
+deploy: {"status":"SUCCESS","message":"The transaction has been successfully sent to the Stellar network.","contractId":"CABUIJOBYP5VSEONSQEOY7VMRDZIGS2QOL4LIBNVSO5WVBEQBDUS5P2D"}
+escrow: CABUIJOBYP5VSEONSQEOY7VMRDZIGS2QOL4LIBNVSO5WVBEQBDUS5P2D https://stellar.expert/explorer/testnet/contract/CABUIJOBYP5VSEONSQEOY7VMRDZIGS2QOL4LIBNVSO5WVBEQBDUS5P2D
+fund: {"status":"SUCCESS","message":"The transaction has been successfully sent to the Stellar network."}
+approve with 1 of 3: REJECTED POST /helper/send-transaction 400: {"statusCode":400,"message":"Transaction rejected by Stellar: tx_bad_auth","timestamp":"2026-12-11T06:01:49.029Z","path":"/helper/send-transaction"}
+approve with 2 of 3: {"status":"SUCCESS","message":"The transaction has been successfully sent to the Stellar network."}
+release: {"status":"SUCCESS","message":"The transaction has been successfully sent to the Stellar network."}
+payout USDC 1.994 -> 3.988 (+1.9940000)
+milestones on chain: [{"d":"Stage 1: materials","amount":2,"flags":{"disputed":false,"released":true,"resolved":false,"approved":true}},{"d":"Stage 2: labor","amount":3,"flags":{"disputed":false,"released":false,"resolved":false,"approved":false}}]
+escrow balance: 3
+PASS
