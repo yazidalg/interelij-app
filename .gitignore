@@ -15,7 +15,7 @@ next-env.d.ts
 .vercel/
 
 # rust / soroban
-contracts/target/
+target/
 contracts/**/test_snapshots/
 .soroban/
 .stellar/
@@ -26,6 +26,14 @@ circuits/build/
 *.zkey
 *.r1cs
 *.wtns
+
+# local dev data (file-backed store, uploaded invoices)
+apps/web/.data/
+
+# spikes: keep sources, drop build output, vendored clones and generated keys
+spikes/**/build/
+spikes/vendor/
+accounts.json
 
 # misc
 .DS_Store
