@@ -68,8 +68,11 @@ export type Donation = {
   txHash: string;
   amountUsdc: number;
   createdAt: string;
-  /** Poseidon commitment registered in the registry contract. Null until the ZK step lands. */
+  /** Poseidon(secret, nullifier) as a decimal string, registered in the registry contract by the backend. */
   commitment: string | null;
+  /** Leaf position in the program's Merkle tree, and the registration tx. */
+  leafIndex: number | null;
+  commitmentTxHash: string | null;
 };
 
 export const formatIdr = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;

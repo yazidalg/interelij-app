@@ -5,7 +5,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useDonorWallet } from "@/components/wallet/donor-wallet";
 import { DEMO_FAUCET_USDC, expert, shortId } from "@/lib/config";
+import { saveNote } from "@/lib/notes";
 import { formatUsdc, type Donation } from "@/lib/program";
+import { commitmentOf, encodeNote, randomFieldElement, type DepositNote } from "@/lib/zk";
 
 type Props = { programId: string; escrowContractId: string };
 
@@ -16,7 +18,7 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
   const [step, setStep] = useState<"idle" | "faucet" | "sending" | "recording">("idle");
   const [error, setError] = useState<string | null>(null);
   const [faucetTx, setFaucetTx] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<Donation | null>(null);
+  const [receipt, setReceipt] = useState<{ donation: Donation; note: DepositNote } | null>(null);
 
   if (!wallet.contractId) {
     return (
@@ -54,16 +56,20 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
   async function donate() {
     setError(null);
     try {
+      // The secret never leaves this browser; only Poseidon(secret, nullifier) goes to the server and chain.
+      const note: DepositNote = { programId, secret: randomFieldElement(), nullifier: randomFieldElement() };
+      saveNote(note);
       setStep("sending");
       const txHash = await wallet.sendUsdc(escrowContractId, amount);
-      // TODO(zk, next prompt): before or with this transfer, generate secret + nullifier in the browser,
-      // compute commitment = Poseidon(secret, nullifier), register it in the registry contract, send it
-      // to the donations route, and show the secret backup next to the receipt code.
       setStep("recording");
-      const res = await fetch(`/api/programs/${programId}/donations`, { method: "POST", body: JSON.stringify({ txHash }) });
+      const res = await fetch(`/api/programs/${programId}/donations`, {
+        method: "POST",
+        body: JSON.stringify({ txHash, commitment: commitmentOf(note).toString() }),
+      });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error);
-      setReceipt(json.donation);
+      saveNote(note, json.donation.receiptCode);
+      setReceipt({ donation: json.donation, note });
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -73,17 +79,27 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
   }
 
   if (receipt) {
+    const { donation, note } = receipt;
     return (
       <section className="flex flex-col gap-3 rounded-xl border p-5">
         <h2 className="font-medium">Thank you</h2>
         <p className="text-sm text-muted-foreground">Your receipt code. Keep it to look up your donation later.</p>
-        <p className="font-mono text-4xl font-semibold tracking-widest">{receipt.receiptCode}</p>
+        <p className="font-mono text-4xl font-semibold tracking-widest">{donation.receiptCode}</p>
         <p className="text-sm">
-          {formatUsdc(receipt.amountUsdc)} sent to the escrow.{" "}
-          <a className="underline" href={expert.tx(receipt.txHash)} target="_blank" rel="noreferrer">
+          {formatUsdc(donation.amountUsdc)} sent to the escrow.{" "}
+          <a className="underline" href={expert.tx(donation.txHash)} target="_blank" rel="noreferrer">
             View transaction
           </a>
+          {donation.commitmentTxHash && (
+            <>
+              {" · "}
+              <a className="underline" href={expert.tx(donation.commitmentTxHash)} target="_blank" rel="noreferrer">
+                Anonymous commitment registered
+              </a>
+            </>
+          )}
         </p>
+        <SecretBackup note={note} receiptCode={donation.receiptCode} />
         <Button variant="outline" onClick={() => setReceipt(null)}>
           Donate again
         </Button>
@@ -131,5 +147,38 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
       )}
       {error && <p className="text-sm text-destructive">{error}</p>}
     </section>
+  );
+}
+
+function SecretBackup({ note, receiptCode }: { note: DepositNote; receiptCode: string }) {
+  const secret = encodeNote(note);
+  const [copied, setCopied] = useState(false);
+  const download = () => {
+    const blob = new Blob([`intereliJ donation ${receiptCode}\n${secret}\n`], { type: "text/plain" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `interelij-${receiptCode}.txt` });
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 p-4">
+      <h3 className="font-medium">Save your secret</h3>
+      <p className="text-sm">
+        This secret lets you object to a stage anonymously. It never leaves your device and we cannot recover it.
+        Anyone who has it can object once per stage in your place, so keep it private.
+      </p>
+      <code className="break-all rounded bg-background p-2 text-xs">{secret}</code>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => navigator.clipboard.writeText(secret).then(() => setCopied(true))}
+        >
+          {copied ? "Copied" : "Copy secret"}
+        </Button>
+        <Button variant="outline" size="sm" onClick={download}>
+          Download as file
+        </Button>
+      </div>
+    </div>
   );
 }

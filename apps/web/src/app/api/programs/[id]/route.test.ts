@@ -12,7 +12,7 @@ const program = {
   ],
 } as Program;
 const donations: Donation[] = [
-  { receiptCode: "IJ-7K3F", programId: "prog1", txHash: "e".repeat(64), amountUsdc: 3, createdAt: "2026-12-11T00:00:00Z", commitment: null },
+  { receiptCode: "IJ-7K3F", programId: "prog1", txHash: "e".repeat(64), amountUsdc: 3, createdAt: "2026-12-11T00:00:00Z", commitment: null, leafIndex: null, commitmentTxHash: null },
 ];
 
 vi.mock("@/lib/server/trustless-work", () => ({ getEscrow }));

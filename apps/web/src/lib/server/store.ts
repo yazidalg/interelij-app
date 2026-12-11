@@ -11,6 +11,7 @@ export interface Store {
   listPrograms(): Promise<Program[]>;
   /** Inserts unless a donation with the same txHash exists; returns the stored row either way. */
   insertDonation(d: Donation): Promise<Donation>;
+  getDonationByTx(txHash: string): Promise<Donation | null>;
   listDonations(programId: string): Promise<Donation[]>;
 }
 
@@ -24,6 +25,7 @@ type ProgramRow = {
 };
 type DonationRow = {
   receipt_code: string; program_id: string; tx_hash: string; amount_usdc: number; created_at: string; commitment: string | null;
+  leaf_index: number | null; commitment_tx_hash: string | null;
 };
 
 const toProgramRow = (p: Program): ProgramRow => ({
@@ -42,11 +44,11 @@ const fromProgramRow = (r: ProgramRow): Program => ({
 });
 const toDonationRow = (d: Donation): DonationRow => ({
   receipt_code: d.receiptCode, program_id: d.programId, tx_hash: d.txHash, amount_usdc: d.amountUsdc,
-  created_at: d.createdAt, commitment: d.commitment,
+  created_at: d.createdAt, commitment: d.commitment, leaf_index: d.leafIndex, commitment_tx_hash: d.commitmentTxHash,
 });
 const fromDonationRow = (r: DonationRow): Donation => ({
   receiptCode: r.receipt_code, programId: r.program_id, txHash: r.tx_hash, amountUsdc: Number(r.amount_usdc),
-  createdAt: r.created_at, commitment: r.commitment,
+  createdAt: r.created_at, commitment: r.commitment, leafIndex: r.leaf_index, commitmentTxHash: r.commitment_tx_hash,
 });
 
 class SupabaseStore implements Store {
@@ -71,6 +73,11 @@ class SupabaseStore implements Store {
     const { data, error: readError } = await this.db.from("donations").select("*").eq("tx_hash", d.txHash).single();
     if (readError) throw new Error(`Supabase read donation: ${readError.message}`);
     return fromDonationRow(data as DonationRow);
+  }
+  async getDonationByTx(txHash: string) {
+    const { data, error } = await this.db.from("donations").select("*").eq("tx_hash", txHash).maybeSingle();
+    if (error) throw new Error(`Supabase get donation: ${error.message}`);
+    return data ? fromDonationRow(data as DonationRow) : null;
   }
   async listDonations(programId: string) {
     const { data, error } = await this.db
@@ -115,6 +122,9 @@ class FileStore implements Store {
     d.donations.push(don);
     await this.write(d);
     return don;
+  }
+  async getDonationByTx(txHash: string) {
+    return (await this.read()).donations.find((x) => x.txHash === txHash) ?? null;
   }
   async listDonations(programId: string) {
     return (await this.read()).donations

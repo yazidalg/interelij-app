@@ -6,6 +6,7 @@ export const publicConfig = {
   expertUrl: process.env.NEXT_PUBLIC_STELLAR_EXPERT_URL ?? "https://stellar.expert/explorer/testnet",
   usdcIssuer: process.env.NEXT_PUBLIC_USDC_ISSUER ?? "",
   usdcContractId: process.env.NEXT_PUBLIC_USDC_CONTRACT_ID ?? "",
+  registryContractId: process.env.NEXT_PUBLIC_REGISTRY_CONTRACT_ID ?? "",
   idrPerUsdc: Number(process.env.NEXT_PUBLIC_IDR_PER_USDC ?? 16300),
   smartAccount: {
     wasmHash: process.env.NEXT_PUBLIC_SMART_ACCOUNT_WASM_HASH ?? "",
