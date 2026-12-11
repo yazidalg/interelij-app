@@ -33,8 +33,18 @@ cp apps/web/.env.example apps/web/.env.local   # then fill in values
 pnpm dev          # http://localhost:3000
 pnpm lint
 pnpm typecheck
+pnpm test         # vitest: route handlers and Stellar event parsing
 pnpm build
 ```
+
+Without Supabase env the app stores programs and donations in `apps/web/.data/store.json`. To use Supabase, run `apps/web/supabase/migrations/*.sql` and set the Supabase vars.
+
+### Demo so far (Dec 8 to 9 scope)
+
+1. `/login`: donors create a passkey wallet; stewards connect Freighter (set to Testnet).
+2. `/programs/new` (as a steward): fill the form, add two more steward G-addresses, create. The server creates the 2-of-3 approver account and the Trustless Work escrow.
+3. On the program page (as a donor): "Get 10 test USDC", then "Donate". You get a receipt code like `IJ-7K3F`.
+4. The program page shows escrow balance, stages and Stellar Expert links.
 
 Add shadcn components from `apps/web`: `pnpm dlx shadcn@latest add <component>`.
 
