@@ -1,7 +1,8 @@
 import "server-only";
-import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Address, Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { publicConfig } from "@/lib/config";
 import { serverEnv } from "./env";
+import { fromUnits, readContract } from "./stellar";
 
 // Trustless Work V2 REST client (multi-release). Quirks found in spike 03 (docs/SPIKES.md):
 // `trustline` is an object with the issuer G-address, list queries use `key[]=`, milestoneIndex is 0-based.
@@ -112,12 +113,21 @@ export type EscrowMilestone = {
   status?: string;
   flags?: { approved?: boolean; released?: boolean; disputed?: boolean; resolved?: boolean };
 };
-export type EscrowView = { contractId: string; balance: number; milestones: EscrowMilestone[]; roles: Record<string, string> };
+export type EscrowView = { contractId: string; balance: number; milestones: EscrowMilestone[] };
 
-export async function getEscrow(contractId: string): Promise<EscrowView | null> {
-  const list = await tw<EscrowView[]>(
-    "GET",
-    `/helper/get-escrow-by-contract-ids?contractIds[]=${encodeURIComponent(contractId)}&validateOnChain=true`,
-  );
-  return list[0] ?? null;
+/**
+ * Reads the escrow straight from its contract (`get_escrow`) and its USDC balance from the SAC. TW's helper
+ * view lags for transactions not sent through TW (our multisig approvals go via Stellar RPC).
+ */
+export async function getEscrow(contractId: string): Promise<EscrowView> {
+  type Raw = { milestones: { description: string; amount: bigint; receiver: string; status: string; flags: EscrowMilestone["flags"] }[] };
+  const [raw, balance] = await Promise.all([
+    readContract(contractId, "get_escrow", []) as Promise<Raw>,
+    readContract(publicConfig.usdcContractId, "balance", [new Address(contractId).toScVal()]) as Promise<bigint>,
+  ]);
+  return {
+    contractId,
+    balance: fromUnits(balance),
+    milestones: raw.milestones.map((m) => ({ ...m, amount: fromUnits(m.amount) })),
+  };
 }

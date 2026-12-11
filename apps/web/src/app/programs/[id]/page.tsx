@@ -71,6 +71,8 @@ async function Program({ params }: { params: PageProps<"/programs/[id]">["params
               stage={s}
               view={view.stages[i]}
               stewards={p.stewards}
+              approvalsTarget={p.approvalsTarget}
+              payoutAccount={p.payoutAccount}
               canRequest={i === 0 || view.stages[i - 1].state?.status === "released"}
             />
           ))}

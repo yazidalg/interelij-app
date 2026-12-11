@@ -5,6 +5,7 @@ import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { expert, shortId } from "@/lib/config";
 import { formatIdr, formatUsdc, type Stage } from "@/lib/program";
 import type { StageView } from "@/lib/server/program-view";
+import { ApprovePanel } from "./approve-panel";
 import { ObjectPanel } from "./object-panel";
 import { RequestStageForm } from "./request-stage-form";
 
@@ -14,6 +15,8 @@ export type StageCardProps = {
   stage: Stage;
   view: StageView;
   stewards: string[];
+  approvalsTarget: number;
+  payoutAccount: string;
   /** Earlier stage released (or this is stage 1), so this one may be requested. */
   canRequest: boolean;
   /** Slots for the objection, approval and payout panels. */
@@ -34,7 +37,7 @@ const TxLink = ({ hash, children }: { hash: string; children: ReactNode }) => (
   </a>
 );
 
-export function StageCard({ programId, index, stage, view, stewards, canRequest, children }: StageCardProps) {
+export function StageCard({ programId, index, stage, view, stewards, approvalsTarget, payoutAccount, canRequest, children }: StageCardProps) {
   const steward = useStewardWallet();
   const isSteward = !!steward.address && stewards.includes(steward.address);
   const { state, objections } = view;
@@ -88,6 +91,19 @@ export function StageCard({ programId, index, stage, view, stewards, canRequest,
 
       {!state && canRequest && isSteward && <RequestStageForm programId={programId} index={index} steward={steward.address!} />}
       {state?.status === "requested" && objections?.windowOpen && <ObjectPanel programId={programId} stage={index} />}
+      {state?.status === "requested" && isSteward && (
+        <ApprovePanel
+          programId={programId}
+          index={index}
+          stage={stage}
+          steward={steward.address!}
+          approvalsTarget={approvalsTarget}
+          payoutAccount={payoutAccount}
+          invoiceUrl={state.invoice.url}
+          pending={state.approval}
+          held={!!objections?.held}
+        />
+      )}
       {children}
     </li>
   );

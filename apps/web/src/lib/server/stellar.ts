@@ -129,6 +129,27 @@ export async function readContract(contractId: string, method: string, args: xdr
   return sim.result ? scValToNative(sim.result.retval) : undefined;
 }
 
+/** Stellar rejected a signed transaction; `code` is the result code, e.g. txBadSeq, txTooLate, txBadAuth. */
+export class TxRejectedError extends Error {
+  constructor(readonly code: string) {
+    super(`Transaction rejected by Stellar: ${code}`);
+  }
+}
+
+/** Submits an already signed transaction (e.g. a multisig approval) and waits for it. Returns the hash. */
+export async function submitSignedXdr(signedXdr: string): Promise<string> {
+  const server = soroban();
+  const tx = TransactionBuilder.fromXdr(signedXdr, publicConfig.networkPassphrase);
+  const sent = await server.sendTransaction(tx);
+  if (sent.status === "ERROR") {
+    const raw = JSON.stringify(sent.errorResult?.toXdrObject() ?? {}, (_, v) => (typeof v === "bigint" ? String(v) : v));
+    throw new TxRejectedError(raw.match(/tx[A-Z][A-Za-z]+/)?.[0] ?? "unknown");
+  }
+  const final = await server.pollTransaction(sent.hash, { attempts: 30 });
+  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new TxRejectedError(`txFailed (${final.status})`);
+  return sent.hash;
+}
+
 /** Demo faucet: sends testnet USDC via the SAC, so C-address smart wallets can receive it without a trustline. */
 export async function sendUsdc(from: Keypair, to: string, amount: number): Promise<string> {
   const { hash } = await invokeContract(from, publicConfig.usdcContractId, "transfer", [
