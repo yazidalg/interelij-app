@@ -5,10 +5,13 @@
   "description": "Circom 2 circuits for anonymous donor objections (Groth16 via snarkjs)",
   "scripts": {
     "compile": "sh scripts/compile.sh",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "fixture": "node scripts/fixture.mjs"
   },
   "devDependencies": {
+    "circom2": "0.2.23",
     "circomlib": "^2.0.5",
+    "circomlibjs": "0.1.7",
     "snarkjs": "^0.7.5"
   }
 }

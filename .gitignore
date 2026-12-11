@@ -31,3 +31,6 @@ circuits/build/
 .DS_Store
 *.log
 coverage/
+
+# browser proving keys for the objection circuit are served by the app
+!apps/web/public/zk/*.zkey
