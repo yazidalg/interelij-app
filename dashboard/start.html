@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>intereliJ</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Urbanist:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="start">
+  <main id="start"></main>
+  <script src="seed.js"></script>
+  <script src="store.js"></script>
+  <script src="core.js"></script>
+  <script>
+    (function () {
+      const { t, icon, ring } = window.IJ;
+      const el = document.getElementById('start');
+      const photo = 'https://commons.wikimedia.org/wiki/Special:FilePath/AmalBeachTarakan.jpg?width=2000';
+      function render() {
+        el.innerHTML = `
+          <div class="start-bg" style="background-image:url('${photo}')"></div>
+          <header class="start-top"><a class="brand" href="start.html">${ring}intereliJ</a>${window.IJ.langSwitch()}</header>
+          <section class="start-card">
+            <p class="eyebrow">${t('Giving for houses of worship', 'Donasi untuk rumah ibadah')}</p>
+            <h1>${t('Every rupiah can be traced, without revealing who gave it.', 'Setiap rupiah amal bisa dilacak, tanpa membuka siapa pemberinya.')}</h1>
+            <div class="doors">
+              <a class="door" href="app.html">
+                <span class="door-ic">${icon('donations')}</span>
+                <span><b>${t('I want to give', 'Saya ingin berdonasi')}</b><span>${t('Find houses of worship in your home town and follow where your money goes.', 'Temukan rumah ibadah di kampung halamanmu dan ikuti ke mana uangmu pergi.')}</span></span>
+                ${icon('right')}
+              </a>
+              <a class="door" href="index.html">
+                <span class="door-ic">${icon('board')}</span>
+                <span><b>${t('I’m on a board', 'Saya pengurus rumah ibadah')}</b><span>${t('Open programs, approve releases together and post reports for donors.', 'Buka program, setujui pencairan bersama, dan kirim laporan untuk donatur.')}</span></span>
+                ${icon('right')}
+              </a>
+            </div>
+            <p class="hint">${t('New house of worship?', 'Rumah ibadah baru?')} <a href="https://interelij.vercel.app/" target="_blank" rel="noopener">${t('See how intereliJ works', 'Lihat cara kerja intereliJ')}</a></p>
+          </section>
+          <p class="start-credit">${t('Photo: Amal Beach, Tarakan · Wikimedia Commons', 'Foto: Pantai Amal, Tarakan · Wikimedia Commons')} · <a href="https://commons.wikimedia.org/wiki/File:AmalBeachTarakan.jpg" target="_blank" rel="noopener">${t('file page', 'halaman file')}</a></p>`;
+      }
+      window.addEventListener('ij:lang', render);
+      render();
+    })();
+  </script>
+</body>
+</html>
