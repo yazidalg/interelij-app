@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import type { BrowserContext, Page, TestInfo } from "@playwright/test";
@@ -84,9 +84,14 @@ export async function cleanupE2EPrograms() {
   for (const { id } of rows as { id: string }[]) await cleanupProgram(id);
 }
 
+/** e2e/screenshots/<project> for the local build, live-<project> for E2E_BASE_URL runs. */
+export const screenshotFolder = (info: TestInfo) => `${process.env.E2E_BASE_URL ? "live-" : ""}${info.project.name}`;
+
 /** Numbered full-page screenshot: e2e/screenshots/<project>/<NN>-<name>.png */
 export function shooter(page: Page, info: TestInfo) {
-  const dir = path.join(SCREENSHOTS, info.project.name);
+  const dir = path.join(SCREENSHOTS, screenshotFolder(info));
+  // Start clean so a run never mixes with an older one's files.
+  rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   let n = 0;
   return async (name: string) => {

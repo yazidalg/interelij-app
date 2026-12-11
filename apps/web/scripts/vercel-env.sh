@@ -17,7 +17,8 @@ grep -E '^[A-Z0-9_]+=' .env.local | while IFS= read -r line; do
     NEXT_PUBLIC_WEBAUTHN_RP_ID) value="$HOST" ;;
   esac
   [ -z "$value" ] && continue
-  vercel env rm "$name" production -y >/dev/null 2>&1 || true
+  # Removing needs the name typed back; without it the old value silently stays.
+  vercel env rm "$name" production --confirm-name "$name" >/dev/null 2>&1 || true
   printf '%s' "$value" | vercel env add "$name" production >/dev/null
   echo "set $name"
 done

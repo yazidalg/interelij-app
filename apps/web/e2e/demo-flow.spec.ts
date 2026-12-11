@@ -10,6 +10,7 @@ import {
   cleanupE2EPrograms,
   cleanupProgram,
   installStewardBridge,
+  screenshotFolder,
   seedProgram,
   shooter,
   type Seed,
@@ -50,7 +51,7 @@ test.beforeAll(async ({ browser }, info) => {
 });
 
 test.afterAll(async ({}, info) => {
-  const dir = path.join(WEB_DIR, "e2e", "screenshots", info.project.name);
+  const dir = path.join(WEB_DIR, "e2e", "screenshots", screenshotFolder(info));
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, "metrics.json"), JSON.stringify({ project: info.project.name, live: LIVE, programId: seed?.program.id, ...metrics }, null, 2));
   await context?.close();
