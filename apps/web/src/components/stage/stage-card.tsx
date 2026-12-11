@@ -25,8 +25,8 @@ export type StageCardProps = {
 };
 
 const LABEL: Record<string, string> = {
-  funding: "Waiting for request",
-  requested: "Requested, objection window open",
+  funding: "Not requested",
+  requested: "Objections open",
   approved: "Approved, releasing",
   released: "Released",
   disputed: "On hold",
@@ -46,12 +46,12 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
 
   return (
     <li className="flex flex-col gap-3 rounded-xl border p-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between sm:gap-4">
+        <div className="min-w-0">
           <p className="font-medium">
             {index + 1}. {stage.title}
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="whitespace-nowrap text-sm text-muted-foreground">
             {formatIdr(stage.amountIdr)} · {formatUsdc(stage.amountUsdc)}
           </p>
         </div>
@@ -82,11 +82,15 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
             {objections.objections} verified objection{objections.objections === 1 ? "" : "s"} from {objections.donors} donor
             {objections.donors === 1 ? "" : "s"}
           </p>
-          <p>
-            {objections.held
-              ? "On hold: objections reached a third of donors, so stewards cannot approve this stage."
-              : `Approval is blocked if objections reach a third of donors (${Math.max(1, Math.ceil(objections.donors / 3))}).`}
-          </p>
+          {state.status === "requested" ? (
+            <p>
+              {objections.held
+                ? "On hold: objections reached a third of donors, so stewards cannot approve this stage."
+                : `Approval is blocked if objections reach a third of donors (${Math.max(1, Math.ceil(objections.donors / 3))}).`}
+            </p>
+          ) : (
+            <p className="text-muted-foreground">Objections closed when the stage was approved.</p>
+          )}
         </div>
       )}
 

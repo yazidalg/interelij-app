@@ -139,7 +139,10 @@ export class SupabaseStore implements Store {
   constructor(private db: SupabaseClient) {}
 
   async insertProgram(p: Program) {
-    check("insert program", await this.db.from("programs").insert(toProgramRow(p)));
+    const res = await this.db.from("programs").insert(toProgramRow(p));
+    // A retried insert whose first response was lost: the row is already there.
+    if (res.error?.code === "23505" && (await this.getProgram(p.id))) return;
+    check("insert program", res);
   }
   async getProgram(id: string) {
     const row = check("get program", await this.db.from("programs").select("*").eq("id", id).maybeSingle());
@@ -295,11 +298,24 @@ export class MemoryStore implements Store {
   }
 }
 
+/** fetch that retries network failures (not HTTP errors) a few times: writes here follow Stellar txs that
+ *  already happened, so giving up on a dropped connection would leave chain and database out of step. */
+export const retryingFetch: typeof fetch = async (input, init) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetch(input, init);
+    } catch (e) {
+      if (attempt >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 400 * attempt));
+    }
+  }
+};
+
 /** Service-role client. Server only: it bypasses RLS. */
 export function supabaseAdmin(): SupabaseClient | null {
   const url = optionalEnv("NEXT_PUBLIC_SUPABASE_URL");
   const key = optionalEnv("SUPABASE_SERVICE_ROLE_KEY");
-  return url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
+  return url && key ? createClient(url, key, { auth: { persistSession: false }, global: { fetch: retryingFetch } }) : null;
 }
 
 let store: Store | undefined;

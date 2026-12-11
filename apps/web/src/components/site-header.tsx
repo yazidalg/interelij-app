@@ -8,26 +8,31 @@ import { shortId } from "@/lib/config";
 export function SiteHeader() {
   const donor = useDonorWallet();
   const steward = useStewardWallet();
-  const who = steward.address
-    ? `Steward ${shortId(steward.address)}`
-    : donor.contractId
-      ? `Donor ${shortId(donor.contractId)}`
-      : null;
+  const role = steward.address ? "Steward" : donor.contractId ? "Donor" : null;
+  const id = steward.address ?? donor.contractId;
   return (
     <header className="border-b">
-      <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-4 py-3">
+      <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="font-semibold tracking-tight">
           intereliJ
         </Link>
-        <nav className="flex items-center gap-4 text-sm">
+        <nav className="flex min-w-0 items-center gap-3 whitespace-nowrap text-sm sm:gap-4">
           <Link href="/lookup" className="text-muted-foreground hover:text-foreground">
             Look up
           </Link>
           <Link href="/programs/new" className="text-muted-foreground hover:text-foreground">
-            New program
+            <span className="sm:hidden">New</span>
+            <span className="hidden sm:inline">New program</span>
           </Link>
-          <Link href="/login" className="text-muted-foreground hover:text-foreground">
-            {who ?? "Log in"}
+          <Link href="/login" className="truncate text-muted-foreground hover:text-foreground">
+            {role ? (
+              <>
+                <span className="hidden sm:inline">{role} </span>
+                <span className="font-mono">{shortId(id!)}</span>
+              </>
+            ) : (
+              "Log in"
+            )}
           </Link>
         </nav>
       </div>

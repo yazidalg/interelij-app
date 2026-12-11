@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { expert } from "@/lib/config";
+import { friendlyError, postJson } from "@/lib/errors";
 import { formatIdr, formatUsdc, type PayoutRecord } from "@/lib/program";
 
 const TERMINAL = ["completed", "success", "failed", "refunded", "expired", "cancelled"];
@@ -24,8 +25,8 @@ export function PayoutPanel({ programId, index, payout }: { programId: string; i
 
   return (
     <div className="flex flex-col gap-1 rounded-lg border p-3 text-sm">
-      <p className="flex items-center gap-2 font-medium">
-        Rupiah payout
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+        <span className="whitespace-nowrap">Rupiah payout</span>
         {payout.mock && (
           <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
             MOCK: Gaian sandbox unavailable
@@ -77,13 +78,16 @@ export function RetryRelease({ programId, index }: { programId: string; index: n
         onClick={async () => {
           setBusy(true);
           setError(null);
-          const res = await fetch(`/api/programs/${programId}/stages/${index}/release`, { method: "POST" });
-          if (!res.ok) setError((await res.json()).error);
+          try {
+            await postJson(`/api/programs/${programId}/stages/${index}/release`);
+          } catch (e) {
+            setError(friendlyError(e));
+          }
           setBusy(false);
           router.refresh();
         }}
       >
-        {busy ? "Releasing…" : "Retry release"}
+        {busy ? "Releasing on Stellar and paying out…" : "Retry release"}
       </Button>
       {error && <p className="text-destructive">{error}</p>}
     </div>

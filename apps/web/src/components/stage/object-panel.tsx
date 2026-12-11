@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { expert } from "@/lib/config";
+import { ApiError, api, friendlyError, postJson } from "@/lib/errors";
 import { notesForProgram } from "@/lib/notes";
 import { ObjectionInputError, proveObjection, type Snarkjs } from "@/lib/objection";
 import { decodeNote, encodeNote } from "@/lib/zk";
@@ -28,8 +29,8 @@ type Step = "idle" | "loading" | "proving" | "submitting";
 const STEP_LABEL: Record<Step, string> = {
   idle: "Prove and object",
   loading: "Loading the donor list…",
-  proving: "Building the proof in your browser…",
-  submitting: "Submitting to Stellar…",
+  proving: "Building the proof in your browser (a few seconds)…",
+  submitting: "Verifying the proof on Stellar…",
 };
 
 export function ObjectPanel({ programId, stage }: { programId: string; stage: number }) {
@@ -40,6 +41,7 @@ export function ObjectPanel({ programId, stage }: { programId: string; stage: nu
   const [step, setStep] = useState<Step>("idle");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ txHash: string; count: number } | null>(null);
+  const [proofMs, setProofMs] = useState<number | null>(null);
 
   async function object() {
     setError(null);
@@ -48,20 +50,21 @@ export function ObjectPanel({ programId, stage }: { programId: string; stage: nu
     if (note.programId !== programId) return setError("This secret belongs to a different program.");
     try {
       setStep("loading");
-      const [snarkjs, res] = await Promise.all([loadSnarkjs(), fetch(`/api/programs/${programId}/leaves`)]);
-      const tree = await res.json();
-      if (!res.ok) throw new Error(tree.error);
+      const [snarkjs, tree] = await Promise.all([
+        loadSnarkjs(),
+        api<{ leaves: string[]; root: string }>(`/api/programs/${programId}/leaves`),
+      ]);
       setStep("proving");
+      const t0 = performance.now();
       const payload = await proveObjection(snarkjs, note, tree.leaves.map(BigInt), stage);
+      setProofMs(Math.round(performance.now() - t0));
       if (payload.root !== tree.root) throw new Error("The donor list is still syncing with Stellar. Try again in a moment.");
       setStep("submitting");
-      const sub = await fetch(`/api/programs/${programId}/stages/${stage}/objections`, { method: "POST", body: JSON.stringify(payload) });
-      const json = await sub.json();
-      if (!sub.ok) throw new Error(json.error);
-      setDone(json);
+      setDone(await postJson<{ txHash: string; count: number }>(`/api/programs/${programId}/stages/${stage}/objections`, payload));
       router.refresh();
     } catch (e) {
-      setError(e instanceof ObjectionInputError || e instanceof Error ? e.message : String(e));
+      if (e instanceof ApiError && e.status === 422) setError(`Your proof was rejected: ${e.message} Check that the secret belongs to this program.`);
+      else setError(e instanceof ObjectionInputError ? e.message : friendlyError(e));
     } finally {
       setStep("idle");
     }
@@ -73,6 +76,7 @@ export function ObjectPanel({ programId, stage }: { programId: string; stage: nu
         <p className="font-medium">Objection verified on Stellar.</p>
         <p>
           Nobody, including us, can tell which donor sent it. It is objection number {done.count} for this stage.{" "}
+          {proofMs !== null && <span data-testid="proof-time">Proof built in your browser in {(proofMs / 1000).toFixed(1)} s. </span>}
           <a className="underline" href={expert.tx(done.txHash)} target="_blank" rel="noreferrer">
             View transaction
           </a>
@@ -113,15 +117,24 @@ export function ObjectPanel({ programId, stage }: { programId: string; stage: nu
         </div>
       )}
       <textarea
-        className="rounded-lg border bg-background px-3 py-2 font-mono text-xs"
+        className="rounded-lg border bg-background px-3 py-2 font-mono text-base sm:text-xs"
         rows={3}
         placeholder="Paste your secret: ijsecret-…"
         value={secret}
         onChange={(e) => setSecret(e.target.value)}
         disabled={busy}
       />
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button onClick={object} disabled={busy || !secret.trim()}>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {proofMs !== null && step !== "proving" && !done && (
+        <p className="text-sm text-muted-foreground" data-testid="proof-time">
+          Proof built in your browser in {(proofMs / 1000).toFixed(1)} s.
+        </p>
+      )}
+      <Button size="lg" onClick={object} disabled={busy || !secret.trim()}>
         {STEP_LABEL[step]}
       </Button>
     </div>

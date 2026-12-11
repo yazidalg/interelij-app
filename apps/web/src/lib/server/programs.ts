@@ -7,6 +7,9 @@ import { createApproverAccount } from "./stellar";
 import { getStore } from "./store";
 import { deployMultiRelease } from "./trustless-work";
 
+/** On-chain setup succeeded but the database write did not. */
+export class ProgramSaveError extends Error {}
+
 const newProgramId = () => {
   const a = "abcdefghjkmnpqrstuvwxyz23456789";
   return Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => a[b % a.length]).join("");
@@ -59,6 +62,14 @@ export async function createProgram(input: CreateProgramInput): Promise<Program>
     deployTxHash: escrow.txHash,
     payoutAccount,
   };
-  await getStore().insertProgram(program);
+  try {
+    await getStore().insertProgram(program);
+  } catch (e) {
+    // The escrow exists on chain at this point; say so instead of implying nothing happened.
+    console.error("program saved on chain but not in the database", { id, escrow: escrow.contractId }, e);
+    throw new ProgramSaveError(
+      `The escrow was created on Stellar (${escrow.contractId}) but saving the program failed. Do not create it again; contact support with this escrow id.`,
+    );
+  }
   return program;
 }

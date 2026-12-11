@@ -2,7 +2,10 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sendUsdc = vi.fn();
-vi.mock("@/lib/server/stellar", () => ({ sendUsdc }));
+vi.mock("@/lib/server/stellar", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/stellar")>()),
+  sendUsdc,
+}));
 
 const { POST } = await import("./route");
 const { DEMO_FAUCET_USDC } = await import("@/lib/config");
@@ -44,6 +47,15 @@ describe("POST /api/faucet", () => {
   it.each([[{}], [{ address: "hello" }], [{ address: 42 }]])("rejects %j with 400", async (body) => {
     expect((await post(body)).status).toBe(400);
     expect(sendUsdc).not.toHaveBeenCalled();
+  });
+
+  it("says plainly when the faucet itself has run out of USDC", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { ContractError } = await import("@/lib/server/stellar");
+    sendUsdc.mockRejectedValueOnce(new ContractError(10, "Contract error #10"));
+    const res = await post({ address: Keypair.random().publicKey() });
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toBe("The demo faucet is out of test USDC right now. Please try again later.");
   });
 
   it("returns 503 when the faucet is not configured", async () => {

@@ -1,7 +1,7 @@
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { DEMO_FAUCET_USDC } from "@/lib/config";
 import { optionalEnv } from "@/lib/server/env";
-import { sendUsdc } from "@/lib/server/stellar";
+import { ContractError, sendUsdc } from "@/lib/server/stellar";
 
 // Waits on Stellar transactions (submit + poll); several in a row on some paths.
 export const maxDuration = 60;
@@ -29,6 +29,11 @@ export async function POST(request: Request) {
     return Response.json({ txHash, amountUsdc: DEMO_FAUCET_USDC });
   } catch (e) {
     lastSent.delete(address);
+    // USDC Stellar Asset Contract error #10: the faucet's own balance is too low.
+    if (e instanceof ContractError && e.code === 10) {
+      console.error("demo faucet is out of USDC: run pnpm --filter web faucet:refill");
+      return Response.json({ error: "The demo faucet is out of test USDC right now. Please try again later." }, { status: 503 });
+    }
     console.error("faucet failed", e);
     return Response.json({ error: "Faucet transfer failed. G-addresses need a USDC trustline." }, { status: 502 });
   }

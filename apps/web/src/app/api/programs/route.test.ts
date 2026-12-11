@@ -143,6 +143,16 @@ describe("POST /api/programs", () => {
     expect(insertProgram).not.toHaveBeenCalled();
   });
 
+  it("says the escrow exists on chain when only the database save fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    insertProgram.mockRejectedValueOnce(new Error("Supabase insert program: TypeError: fetch failed"));
+    const res = await post(validBody());
+    expect(res.status).toBe(500);
+    const { error } = await res.json();
+    expect(error).toContain("The escrow was created on Stellar (CESCROW)");
+    expect(error).toContain("Do not create it again");
+  });
+
   it("returns 500 without leaking internals when Stellar submission fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     createApproverAccount.mockRejectedValue(new Error("tx_insufficient_balance secret stuff"));

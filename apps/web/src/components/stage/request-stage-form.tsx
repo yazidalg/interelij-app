@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { api, friendlyError } from "@/lib/errors";
 
 export function RequestStageForm({ programId, index }: { programId: string; index: number }) {
   const router = useRouter();
@@ -15,12 +16,10 @@ export function RequestStageForm({ programId, index }: { programId: string; inde
     setError(null);
     const form = new FormData(e.currentTarget);
     try {
-      const res = await fetch(`/api/programs/${programId}/stages/${index}/request`, { method: "POST", body: form });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error);
+      await api(`/api/programs/${programId}/stages/${index}/request`, { method: "POST", body: form });
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(friendlyError(err));
     } finally {
       setBusy(false);
     }
@@ -32,11 +31,24 @@ export function RequestStageForm({ programId, index }: { programId: string; inde
       <p className="text-sm text-muted-foreground">
         Upload the invoice. Donors can then object anonymously before the stewards approve.
       </p>
-      <input name="invoice" type="file" accept="application/pdf,image/png,image/jpeg" required className="text-sm" />
-      <textarea name="note" rows={2} placeholder="What the invoice covers" className="rounded-lg border bg-background px-3 py-2 text-sm" />
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button type="submit" disabled={busy}>
-        {busy ? "Opening the objection window…" : "Request stage"}
+      <label className="flex flex-col gap-1 text-sm font-medium">
+        Invoice (PDF, PNG or JPEG, up to 5 MB)
+        <input
+          name="invoice"
+          type="file"
+          accept="application/pdf,image/png,image/jpeg"
+          required
+          className="w-full text-sm font-normal file:mr-3 file:rounded-lg file:border file:bg-background file:px-3 file:py-2 file:text-sm file:font-medium"
+        />
+      </label>
+      <textarea name="note" rows={2} placeholder="What the invoice covers" className="rounded-lg border bg-background px-3 py-2 text-base sm:text-sm" />
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <Button type="submit" size="lg" disabled={busy}>
+        {busy ? "Uploading and opening objections on Stellar…" : "Request stage"}
       </Button>
     </form>
   );

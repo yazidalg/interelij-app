@@ -101,3 +101,23 @@ describe.each(stores)("%s", (_, make) => {
     expect(await s.listObjections(p.id)).toEqual([o]);
   });
 });
+
+describe("retryingFetch", () => {
+  it("retries a dropped connection but not an HTTP error", async () => {
+    const { retryingFetch } = await import("./store");
+    const real = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      if (calls === 1) throw new TypeError("fetch failed");
+      return new Response("nope", { status: 500 });
+    }) as typeof fetch;
+    try {
+      const res = await retryingFetch("https://x");
+      expect(res.status).toBe(500);
+      expect(calls).toBe(2);
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
+});

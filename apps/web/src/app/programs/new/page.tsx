@@ -6,9 +6,11 @@ import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { publicConfig } from "@/lib/config";
+import { ApiError, friendlyError, postJson } from "@/lib/errors";
 import { PRESETS, WORSHIP_TYPES, formatIdr, formatUsdc, idrToUsdc, type CreateProgramInput } from "@/lib/program";
 
-const input = "w-full rounded-lg border bg-background px-3 py-2 text-sm";
+// 16px on phones: iOS zooms into smaller inputs on focus.
+const input = "w-full rounded-lg border bg-background px-3 py-2 text-base sm:text-sm";
 const label = "flex flex-col gap-1 text-sm font-medium";
 
 export default function NewProgramPage() {
@@ -63,15 +65,10 @@ export default function NewProgramPage() {
       creator: steward.address!,
     };
     try {
-      const res = await fetch("/api/programs", { method: "POST", body: JSON.stringify(body) });
-      const json = await res.json();
-      if (!res.ok) {
-        const issue = json.issues?.[0];
-        throw new Error(issue ? `${issue.path.join(".")}: ${issue.message}` : json.error);
-      }
+      const json = await postJson<{ program: { id: string } }>("/api/programs", body);
       router.push(`/programs/${json.program.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(err instanceof ApiError && err.status === 401 ? "Your sign-in expired. Sign in with Freighter again." : friendlyError(err));
       setSubmitting(false);
     }
   }
