@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { DonatePanel } from "@/components/donate-panel";
 import { expert, shortId } from "@/lib/config";
@@ -24,6 +25,7 @@ const ExternalLink = ({ href, children }: { href: string; children: ReactNode })
 
 async function Program({ params }: { params: PageProps<"/programs/[id]">["params"] }) {
   const { id } = await params;
+  await connection();
   const view = await getProgramView(id);
   if (!view) notFound();
   const { program: p, escrow, donations } = view;

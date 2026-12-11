@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { formatIdr } from "@/lib/program";
@@ -33,6 +34,8 @@ export default function Home() {
 }
 
 async function ProgramList() {
+  // Request-time data: never read the database while prerendering at build time.
+  await connection();
   const programs = await getStore().listPrograms();
   if (programs.length === 0) return <p className="text-sm text-muted-foreground">No programs yet.</p>;
   return (

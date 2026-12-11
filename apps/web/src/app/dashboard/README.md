@@ -73,6 +73,7 @@ Cost: each `getProgramView` makes several Stellar RPC reads (escrow, balance, 4 
   }
   ```
 
+- Call `await connection()` (from `next/server`) before reading the store in that async component, so it is never run while prerendering at build time (the build has no database). See `ProgramList` in `src/app/page.tsx`.
 - Put dashboard-only components in `_components/` inside this folder (the underscore keeps them out of routing). Put data aggregation in `src/lib/server/dashboard.ts` so it can be unit-tested.
 - Privacy: never show receipt codes, commitments, leaf indexes or donor wallet addresses on the dashboard. Counts only.
 - Honesty: payouts with `payout.mock === true` are simulated (Gaian sandbox down). Label them, like `PayoutPanel` does. Reflector has no IDR feed, so do not present any rupiah rate as an oracle rate.
