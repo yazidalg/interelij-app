@@ -4,7 +4,7 @@ A shared vault for cross-border religious community funds, on Stellar. Diaspora 
 
 Built for the Stellar "Build Your Bridge" hackathon. **Testnet only.** Spec: [`docs/SPEC.md`](docs/SPEC.md). Spike results: [`docs/SPIKES.md`](docs/SPIKES.md).
 
-**Live demo: https://interelij.vercel.app** (Stellar testnet). Demo program: [Masjid Al-Ikhlas renovation](https://interelij.vercel.app/programs/rju56dze).
+**Live: https://interelij.com** (landing page, separate repo `interelij-landing-page`) and **https://app.interelij.com** (this app, Stellar testnet). Demo program: [Masjid Al-Ikhlas renovation](https://app.interelij.com/programs/rju56dze).
 
 ## How it works
 
@@ -71,7 +71,7 @@ pnpm --filter web seed                        # sample program + 5 donors on tes
 
 Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test` (web routes and libraries), `pnpm build`, `pnpm contracts:test`.
 
-End to end (Playwright, real testnet): `pnpm --filter web e2e` builds a local e2e version and runs the whole demo path on desktop (1440) and iPhone (390) viewports, with a virtual passkey and a test-only steward signer; screenshots land in `apps/web/e2e/screenshots`. `E2E_BASE_URL=https://interelij.vercel.app pnpm --filter web e2e` runs the donor, objection and lookup steps against the live site. If the demo faucet runs low: `pnpm --filter web faucet:refill`.
+End to end (Playwright, real testnet): `pnpm --filter web e2e` builds a local e2e version and runs the whole demo path on desktop (1440) and iPhone (390) viewports, with a virtual passkey and a test-only steward signer; screenshots land in `apps/web/e2e/screenshots`. `E2E_BASE_URL=https://app.interelij.com pnpm --filter web e2e` runs the donor, objection and lookup steps against the live site. If the demo faucet runs low: `pnpm --filter web faucet:refill`.
 
 ### Demo path
 
@@ -83,7 +83,7 @@ End to end (Playwright, real testnet): `pnpm --filter web e2e` builds a local e2
 
 ### Deploy (Vercel)
 
-From `apps/web`: `vercel link`, then `sh scripts/vercel-env.sh https://<app>.vercel.app` (copies `.env.local` to Production and prints names only; it sets `NEXT_PUBLIC_APP_URL` and the passkey RP ID from the URL, since passkeys and steward sign-in are bound to the domain), then `vercel --prod`. Apply the Supabase migrations first: `npx supabase link --project-ref <ref> --workdir apps/web` and `npx supabase db push --linked --workdir apps/web`. The build needs no database; pages read it at request time.
+The app is its own Vercel project (`interelij-app`, domain `app.interelij.com`; `apps/web/vercel.json` sets the Next.js framework). The landing page deploys separately to the `interelij` project on `interelij.com`. From `apps/web`: `vercel link --project interelij-app`, then `sh scripts/vercel-env.sh https://app.interelij.com` (copies `.env.local` to Production and prints names only; it sets `NEXT_PUBLIC_APP_URL` and the passkey RP ID from the URL, since passkeys and steward sign-in are bound to the domain), then `vercel --prod`. Apply the Supabase migrations first: `npx supabase link --project-ref <ref> --workdir apps/web` and `npx supabase db push --linked --workdir apps/web`. The build needs no database; pages read it at request time.
 
 ## Limitations (honest list)
 
