@@ -1,0 +1,47 @@
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { Keypair } from "@stellar/stellar-sdk";
+import { expect, test } from "@playwright/test";
+import { WEB_DIR, installStewardBridge, screenshotFolder } from "./helpers";
+
+// Visual pass over the themed pages (no chain writes): login, lookup with a real receipt, new program
+// (onboarding, then the form after signing in with a throwaway steward key through the test signer).
+const LIVE = !!process.env.E2E_BASE_URL;
+const seedFile = path.join(WEB_DIR, ".data", "seed.json");
+const demoCode: string | undefined = existsSync(seedFile) ? JSON.parse(readFileSync(seedFile, "utf8")).donors?.[0]?.receiptCode : undefined;
+
+test("login, lookup and new program pages in the dashboard theme", async ({ page, context }, info) => {
+  const dir = path.join(WEB_DIR, "e2e", "screenshots", `pages-${screenshotFolder(info)}`);
+  mkdirSync(dir, { recursive: true });
+  const shot = (name: string) => page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
+
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Log in", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in with Freighter" })).toBeVisible();
+  await shot("login");
+
+  if (demoCode) {
+    await page.goto(`/lookup?code=${demoCode}`);
+    await expect(page.getByText(demoCode, { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Where the funds are" })).toBeVisible();
+  } else {
+    await page.goto("/lookup");
+  }
+  await expect(page.getByRole("heading", { name: "Look up a donation" })).toBeVisible();
+  await shot("lookup");
+
+  await page.goto("/programs/new");
+  await expect(page.getByRole("button", { name: "Sign in with Freighter" })).toBeVisible();
+  await shot("new-program-onboarding");
+
+  if (!LIVE) {
+    const steward = Keypair.random();
+    await installStewardBridge(context, () => steward);
+    await page.getByRole("button", { name: "Sign in with Freighter" }).click();
+    await expect(page.getByRole("group", { name: "House of worship" })).toBeVisible();
+    await page.getByLabel("Rupiah target").fill("326000");
+    await page.getByLabel("Rupiah", { exact: true }).first().fill("163000");
+    await shot("new-program-form");
+    await page.request.post("/api/auth/logout");
+  }
+});

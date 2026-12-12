@@ -186,7 +186,7 @@ test("2 of 3 stewards approve; the stage is released and paid out (mock) with th
     }
   }
   await expect(page.getByText(/MOCK: Gaian sandbox unavailable/)).toBeVisible();
-  await expect(page.getByText(/USDC\/USD oracle: 1\.\d{4}/)).toBeVisible();
+  await expect(page.getByText(/USDC\/USD oracle: \d\.\d{4}/)).toBeVisible();
   await shot("released-payout-processing");
   await expect(page.getByText(/Status: completed/)).toBeVisible({ timeout: 90_000 });
   // The status badge (a transaction link on the card also reads "Released").

@@ -9,9 +9,9 @@ import { publicConfig } from "@/lib/config";
 import { ApiError, friendlyError, postJson } from "@/lib/errors";
 import { PRESETS, WORSHIP_TYPES, formatIdr, formatUsdc, idrToUsdc, type CreateProgramInput } from "@/lib/program";
 
-// 16px on phones: iOS zooms into smaller inputs on focus.
-const input = "w-full rounded-lg border bg-background px-3 py-2 text-base sm:text-sm";
-const label = "flex flex-col gap-1 text-sm font-medium";
+// Theme classes (src/styles/ij-theme.css); inputs are 16px on phones so iOS does not zoom on focus.
+const input = "input";
+const label = "field";
 
 export default function NewProgramPage() {
   const steward = useStewardWallet();
@@ -65,11 +65,17 @@ export default function NewProgramPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight">New program</h1>
-      <form onSubmit={submit} className="flex flex-col gap-6">
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2 font-medium">House of worship</legend>
+    <main className="page">
+      <header className="head">
+        <div>
+          <p className="eyebrow">New program · Collective trust 2 of 3</p>
+          <h1>Register a house of worship</h1>
+          <p className="lead">Describe the work, split the rupiah target into two stages, and name your two co-stewards.</p>
+        </div>
+      </header>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <fieldset className="card">
+          <legend>House of worship</legend>
           <label className={label}>
             Name
             <input className={input} required minLength={3} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Masjid Al-Ikhlas" />
@@ -96,8 +102,8 @@ export default function NewProgramPage() {
           </label>
         </fieldset>
 
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2 font-medium">Target and stages</legend>
+        <fieldset className="card">
+          <legend>Target and stages</legend>
           <label className={label}>
             Rupiah target
             <input className={input} type="number" min={1} required value={form.targetIdr || ""} onChange={(e) => set("targetIdr", Number(e.target.value))} />
@@ -121,31 +127,31 @@ export default function NewProgramPage() {
             </label>
           </div>
           {form.targetIdr > 0 && (
-            <p className="text-sm text-muted-foreground">
+            <p className="card-note">
               {formatIdr(form.targetIdr)} is about {formatUsdc(idrToUsdc(form.targetIdr, rate))} at an indicative rate of{" "}
               {formatIdr(rate)} per USDC. Funds are held in USDC; rupiah is paid out at the real rate at release time.
             </p>
           )}
         </fieldset>
 
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2 font-medium">Stewards</legend>
+        <fieldset className="card">
+          <legend>Stewards</legend>
           <label className={label}>
             Preset
             <select className={input} value="collective-2-of-3" disabled>
               <option value="collective-2-of-3">{PRESETS["collective-2-of-3"].label}</option>
             </select>
           </label>
-          <p className="text-sm text-muted-foreground">Each stage is released only after 2 of these 3 stewards approve.</p>
+          <p className="card-note">Each stage is released only after 2 of these 3 stewards approve.</p>
           <label className={label}>
             Steward 1 (you)
-            <input className={`${input} font-mono`} readOnly value={steward.address} />
+            <input className={`${input} mono`} readOnly value={steward.address} />
           </label>
           {form.otherStewards.map((s, i) => (
             <label key={i} className={label}>
               Steward {i + 2}
               <input
-                className={`${input} font-mono`}
+                className={`${input} mono`}
                 required
                 placeholder="G…"
                 value={s}
@@ -155,7 +161,11 @@ export default function NewProgramPage() {
           ))}
         </fieldset>
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && (
+          <p role="alert" className="err">
+            {error}
+          </p>
+        )}
         <Button type="submit" size="lg" disabled={submitting}>
           {submitting ? "Creating the steward account and escrow on Stellar…" : "Create program"}
         </Button>

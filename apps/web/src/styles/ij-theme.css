@@ -1,5 +1,7 @@
-/* Public dashboard styles, ported from the team's prototype (dashboard/styles.css at the repo root) and
-   scoped under .ij-dash so the rest of the app keeps its own look. Tokens match the landing page. */
+/* intereliJ theme, ported from the team's prototype (dashboard/styles.css at the repo root). Applied by
+   <IjTheme> (src/components/ij-theme.tsx) to the dashboard, lookup, login and new program pages. Tokens match
+   the landing page. Inside .ij-dash the shadcn variables are remapped, so existing Buttons and Tailwind
+   utilities (bg-primary, text-muted-foreground, border...) take the theme without rewriting them. */
 .ij-dash {
   --bg: #f7f9f8;
   --ink: #06525c;
@@ -13,6 +15,26 @@
   --r-btn: 10px;
   --r-lg: 20px;
   --ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* shadcn tokens -> theme (globals.css inlines them, so these scoped values win inside .ij-dash) */
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --card-foreground: var(--ink);
+  --popover: var(--card);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--bg);
+  --secondary: var(--surface);
+  --secondary-foreground: var(--ink);
+  --muted-foreground: var(--muted);
+  --accent: var(--surface);
+  --accent-foreground: var(--ink);
+  --destructive: #a1331f;
+  --border: var(--line);
+  --input: color-mix(in oklab, var(--ink) 22%, transparent);
+  --ring: var(--ink);
+  --radius: 0.625rem;
+  --font-geist-mono: var(--font-dm-mono);
 
   flex: 1;
   background: var(--bg);
@@ -105,6 +127,28 @@
 .ij-dash .board h3 { font-size: 16px; font-weight: 600; }
 .ij-dash .person { display: flex; align-items: center; gap: 12px; }
 .ij-dash .avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #dce3d6; color: var(--ink); font: 500 13px var(--font-dm-mono), monospace; flex: none; }
+
+/* Generic pages (lookup, login, new program) */
+.ij-dash .page { max-width: 760px; margin: 0 auto; padding: 0 20px 64px; display: flex; flex-direction: column; gap: 16px; }
+.ij-dash .page .head { padding-bottom: 12px; }
+.ij-dash .card { padding: 22px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); display: flex; flex-direction: column; gap: 12px; }
+.ij-dash .card > h2 { font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+.ij-dash .card-note { font-size: 14px; color: var(--muted); }
+.ij-dash .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; }
+.ij-dash .input {
+  width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--input); border-radius: var(--r-btn);
+  background: var(--card); color: var(--ink); font: 400 16px var(--font-urbanist), system-ui, sans-serif;
+}
+.ij-dash .input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+.ij-dash .input.mono { font-family: var(--font-dm-mono), monospace; font-size: 15px; }
+.ij-dash .steps { list-style: decimal; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; }
+.ij-dash .err { font-size: 14px; color: var(--destructive); }
+.ij-dash fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.ij-dash legend { font-size: 19px; font-weight: 600; letter-spacing: -.01em; margin-bottom: 4px; padding: 0; }
+/* A legend normally sits on the fieldset's border; float it so it reads as the card's title instead. */
+.ij-dash fieldset.card > legend { float: left; width: 100%; }
+.ij-dash fieldset.card > legend + * { clear: both; }
+@media (min-width: 641px) { .ij-dash .input { font-size: 15px; } }
 
 .ij-dash .foot { margin: 56px 0 0; padding: 20px 0 40px; border-top: 1px solid var(--line-soft); font-size: 13px; color: var(--muted); }
 

@@ -23,11 +23,17 @@ type LookupResult = {
 };
 
 const STATUS: Record<string, string> = {
-  waiting: "Waiting for a steward to request it",
+  waiting: "Not requested yet",
   requested: "Requested, donors can object",
   approved: "Approved by stewards",
   released: "Released",
   disputed: "On hold",
+};
+const PILL: Record<string, string> = {
+  released: "pill-released",
+  approved: "pill-pending",
+  requested: "pill-pending",
+  waiting: "pill-locked",
 };
 
 const TxLink = ({ hash, children }: { hash: string; children: ReactNode }) => (
@@ -75,32 +81,44 @@ export function LookupClient() {
   const r = state.result;
   return (
     <>
-      <form onSubmit={submit} className="flex gap-2">
-        <input
-          className="w-full rounded-lg border bg-background px-3 py-2 font-mono uppercase"
-          placeholder="IJ-7K3F"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          autoComplete="off"
-          spellCheck={false}
-        />
-        <Button type="submit" size="lg" disabled={state.loading}>
-          {state.loading ? "Looking up…" : "Look up"}
-        </Button>
+      <form onSubmit={submit} className="card">
+        <label className="field" htmlFor="receipt-code">
+          Receipt code
+        </label>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            id="receipt-code"
+            className="input mono uppercase"
+            placeholder="IJ-7K3F"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <Button type="submit" size="lg" disabled={state.loading}>
+            {state.loading ? "Looking up…" : "Look up"}
+          </Button>
+        </div>
+        {state.error && (
+          <p role="alert" className="err">
+            {state.error}
+          </p>
+        )}
       </form>
-
-      {state.error && <p className="text-sm text-destructive">{state.error}</p>}
 
       {r && (
         <>
-          <section className="flex flex-col gap-2 rounded-xl border p-5">
-            <p className="font-mono text-2xl font-semibold tracking-widest">{r.donation.receiptCode}</p>
+          <section className="card">
+            <p className="eyebrow" style={{ marginBottom: 0 }}>
+              Receipt
+            </p>
+            <p className="mono text-3xl font-medium tracking-widest">{r.donation.receiptCode}</p>
             <p>
               {formatUsdc(r.donation.amountUsdc)} on {new Date(r.donation.createdAt).toLocaleDateString("id-ID", { dateStyle: "long" })} to{" "}
-              <Link className="font-medium underline" href={`/programs/${r.program.id}`}>
+              <Link className="font-semibold underline" href={`/programs/${r.program.id}`}>
                 {r.program.name}
               </Link>
-              <span className="text-muted-foreground capitalize">
+              <span className="subtle capitalize">
                 {" "}
                 ({r.program.worshipType}, {r.program.city})
               </span>
@@ -112,42 +130,46 @@ export function LookupClient() {
                 Escrow contract
               </a>
             </p>
-            {r.escrow && <p className="text-sm text-muted-foreground">The escrow holds {formatUsdc(r.escrow.balanceUsdc)} right now.</p>}
+            {r.escrow && <p className="card-note">The escrow holds {formatUsdc(r.escrow.balanceUsdc)} right now.</p>}
           </section>
 
-          <section className="flex flex-col gap-2">
-            <h2 className="font-medium">Where the funds are</h2>
-            <ol className="flex flex-col gap-2">
-              {r.stages.map((s, i) => (
-                <li key={i} className="flex flex-col gap-1 rounded-xl border p-4 text-sm">
-                  <div className="flex items-start justify-between gap-4">
-                    <p className="font-medium">
-                      {i + 1}. {s.title}
-                    </p>
-                    <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs">{STATUS[s.status] ?? s.status}</span>
-                  </div>
-                  <p className="text-muted-foreground">
-                    {formatIdr(s.amountIdr)} · {formatUsdc(s.amountUsdc)}
-                  </p>
-                  {s.objections && s.status !== "waiting" && (
-                    <p className={s.objections.held ? "text-destructive" : undefined}>
-                      {s.objections.objections} verified objection{s.objections.objections === 1 ? "" : "s"} from {s.objections.donors} donor
-                      {s.objections.donors === 1 ? "" : "s"}
-                      {s.objections.held && ": on hold"}
-                    </p>
-                  )}
-                  {s.releaseTxHash && <TxLink hash={s.releaseTxHash}>Released to the payout account</TxLink>}
-                  {s.payout && (
-                    <p>
-                      {formatIdr(s.payout.fiatAmount)} paid out in rupiah, {s.payout.status}
-                      {s.payout.mock && " (simulated: payout provider sandbox unavailable)"}
-                    </p>
-                  )}
-                </li>
-              ))}
+          <section className="card">
+            <h2>Where the funds are</h2>
+            <ol className="stages" style={{ marginTop: 0 }}>
+              {r.stages.map((s, i) => {
+                const held = s.status === "disputed" || !!s.objections?.held;
+                return (
+                  <li key={i} className={`stage${s.status === "released" ? " is-done" : ""}`}>
+                    <span className="stage-no">{i + 1}</span>
+                    <span className="stage-name">
+                      {s.title}
+                      {s.objections && s.status !== "waiting" && (
+                        <span className="subtle">
+                          {s.objections.objections} verified objection{s.objections.objections === 1 ? "" : "s"} from {s.objections.donors} donor
+                          {s.objections.donors === 1 ? "" : "s"}
+                          {s.objections.held && ": on hold"}
+                        </span>
+                      )}
+                      {s.releaseTxHash && (
+                        <span className="subtle">
+                          <TxLink hash={s.releaseTxHash}>Released to the payout account</TxLink>
+                        </span>
+                      )}
+                      {s.payout && (
+                        <span className="subtle">
+                          {formatIdr(s.payout.fiatAmount)} paid out in rupiah, {s.payout.status}
+                          {s.payout.mock && " (simulated: payout provider sandbox unavailable)"}
+                        </span>
+                      )}
+                    </span>
+                    <span className="stage-amt mono">{formatIdr(s.amountIdr)}</span>
+                    <span className={`pill ${held ? "pill-held" : PILL[s.status] ?? "pill-locked"}`}>{held ? "On hold" : (STATUS[s.status] ?? s.status)}</span>
+                  </li>
+                );
+              })}
             </ol>
           </section>
-          <p className="text-sm text-muted-foreground">
+          <p className="card-note">
             Want to object to a stage? Use the secret you saved with this receipt on the{" "}
             <Link className="underline" href={`/programs/${r.program.id}`}>
               program page
