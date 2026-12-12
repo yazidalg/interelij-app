@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
+import { StewardOnboarding } from "@/components/steward-onboarding";
 import { Button } from "@/components/ui/button";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { publicConfig } from "@/lib/config";
@@ -30,17 +30,8 @@ export default function NewProgramPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  if (!steward.address) {
-    return (
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-10">
-        <h1 className="text-2xl font-semibold tracking-tight">New program</h1>
-        <p className="text-muted-foreground">Only stewards can create a program. Connect Freighter first.</p>
-        <Link href="/login" className="underline">
-          Go to log in
-        </Link>
-      </main>
-    );
-  }
+  // Signed out (e.g. arriving from the landing page): explain and sign in here; the form follows.
+  if (!steward.address) return <StewardOnboarding />;
 
   const stage2Idr = Math.max(form.targetIdr - form.stage1Idr, 0);
   const rate = publicConfig.idrPerUsdc;

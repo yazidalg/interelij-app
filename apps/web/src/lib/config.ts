@@ -8,6 +8,8 @@ export const publicConfig = {
   usdcContractId: process.env.NEXT_PUBLIC_USDC_CONTRACT_ID ?? "",
   registryContractId: process.env.NEXT_PUBLIC_REGISTRY_CONTRACT_ID ?? "",
   idrPerUsdc: Number(process.env.NEXT_PUBLIC_IDR_PER_USDC ?? 16300),
+  /** The marketing site (separate repo and Vercel project). Empty: the logo stays inside the app. */
+  landingUrl: process.env.NEXT_PUBLIC_LANDING_URL ?? "",
   smartAccount: {
     wasmHash: process.env.NEXT_PUBLIC_SMART_ACCOUNT_WASM_HASH ?? "",
     webauthnVerifier: process.env.NEXT_PUBLIC_WEBAUTHN_VERIFIER_CONTRACT_ID ?? "",
