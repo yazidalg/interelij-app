@@ -6,7 +6,7 @@ import "@/styles/ij-theme.css";
 const urbanist = Urbanist({ subsets: ["latin"], variable: "--font-urbanist" });
 const dmMono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-dm-mono" });
 
-/** Wraps a route in the intereliJ theme (src/styles/ij-theme.css). Use it from the route's layout.tsx. */
+/** The intereliJ theme (src/styles/ij-theme.css). The root layout wraps every page in it. */
 export function IjTheme({ children }: { children: ReactNode }) {
   return <div className={`ij-dash ${urbanist.variable} ${dmMono.variable}`}>{children}</div>;
 }

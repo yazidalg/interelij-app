@@ -190,6 +190,6 @@ test("2 of 3 stewards approve; the stage is released and paid out (mock) with th
   await shot("released-payout-processing");
   await expect(page.getByText(/Status: completed/)).toBeVisible({ timeout: 90_000 });
   // The status badge (a transaction link on the card also reads "Released").
-  await expect(page.locator("span.rounded-full", { hasText: /^Released$/ })).toBeVisible();
+  await expect(page.locator("span.pill", { hasText: /^Released$/ })).toBeVisible();
   await shot("payout-completed");
 });

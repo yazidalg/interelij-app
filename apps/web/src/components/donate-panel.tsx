@@ -53,8 +53,8 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
   if (!wallet.contractId) {
     const working = wallet.status === "working";
     return (
-      <section className="flex flex-col gap-3 rounded-xl border p-5">
-        <h2 className="font-medium">Donate</h2>
+      <section className="card">
+        <h2>Donate</h2>
         <p className="text-sm text-muted-foreground">Log in with a passkey to donate. Network fees are sponsored.</p>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button size="lg" onClick={wallet.create} disabled={wallet.status !== "idle"}>
@@ -118,8 +118,8 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
   if (receipt) {
     const { donation, note } = receipt;
     return (
-      <section className="flex flex-col gap-3 rounded-xl border p-5">
-        <h2 className="font-medium">Thank you</h2>
+      <section className="card">
+        <h2>Thank you</h2>
         <p className="text-sm text-muted-foreground">
           Your receipt code. Keep it to{" "}
           <Link className="underline" href={`/lookup?code=${donation.receiptCode}`}>
@@ -155,8 +155,8 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
   const busy = step !== "idle";
   const tooMuch = balance !== null && amount > balance;
   return (
-    <section className="flex flex-col gap-3 rounded-xl border p-5">
-      <h2 className="font-medium">Donate</h2>
+    <section className="card">
+      <h2>Donate</h2>
       <p className="text-sm text-muted-foreground">
         From passkey wallet{" "}
         <a className="font-mono underline" href={expert.contract(contractId)} target="_blank" rel="noreferrer">
@@ -167,10 +167,10 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
       <p className="text-sm" data-testid="wallet-balance">
         Wallet balance: {balance === null ? "…" : formatUsdc(balance)}
       </p>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="field">
         Amount (USDC)
         <input
-          className="w-full rounded-lg border bg-background px-3 py-2 text-base"
+          className="input"
           type="number"
           inputMode="decimal"
           min={0.01}

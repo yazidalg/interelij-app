@@ -32,6 +32,14 @@ const LABEL: Record<string, string> = {
   disputed: "On hold",
 };
 
+// Same pills as the dashboard and /lookup.
+const PILL: Record<string, string> = {
+  released: "pill-released",
+  requested: "pill-pending",
+  approved: "pill-pending",
+  disputed: "pill-held",
+};
+
 const TxLink = ({ hash, children }: { hash: string; children: ReactNode }) => (
   <a className="underline" href={expert.tx(hash)} target="_blank" rel="noreferrer">
     {children}
@@ -45,7 +53,7 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
   const label = view.status === "funding" && state ? state.status : view.status;
 
   return (
-    <li className="flex flex-col gap-3 rounded-xl border p-4">
+    <li className="flex flex-col gap-3 rounded-[14px] border bg-[var(--bg)] p-4">
       <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <p className="font-medium">
@@ -55,7 +63,7 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
             {formatIdr(stage.amountIdr)} · {formatUsdc(stage.amountUsdc)}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs">{LABEL[label] ?? label}</span>
+        <span className={`pill shrink-0 ${PILL[label] ?? "pill-locked"}`}>{LABEL[label] ?? label}</span>
       </div>
 
       {state && (
@@ -77,7 +85,7 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
       )}
 
       {state && objections && (
-        <div className={`rounded-lg p-3 text-sm ${objections.held ? "bg-destructive/10 text-destructive" : "bg-muted"}`}>
+        <div className={`rounded-lg p-3 text-sm ${objections.held ? "pill-held" : "bg-card"}`}>
           <p className="font-medium">
             {objections.objections} verified objection{objections.objections === 1 ? "" : "s"} from {objections.donors} donor
             {objections.donors === 1 ? "" : "s"}

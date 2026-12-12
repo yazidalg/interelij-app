@@ -1,11 +1,11 @@
 /* intereliJ theme, ported from the team's prototype (dashboard/styles.css at the repo root). Applied by
-   <IjTheme> (src/components/ij-theme.tsx) to the dashboard, lookup, login and new program pages. Tokens match
+   <IjTheme> (src/components/ij-theme.tsx) in the root layout, so every page and the site header use it. Tokens match
    the landing page. Inside .ij-dash the shadcn variables are remapped, so existing Buttons and Tailwind
    utilities (bg-primary, text-muted-foreground, border...) take the theme without rewriting them. */
 .ij-dash {
   --bg: #f7f9f8;
   --ink: #06525c;
-  --muted: #2f737d;
+  --ink-soft: #2f737d; /* named apart from shadcn's muted, which is a light fill (bg-muted) */
   --surface: #ebf0ee;
   --card: #fff;
   --warn-bg: #fbf3df;
@@ -26,7 +26,8 @@
   --primary-foreground: var(--bg);
   --secondary: var(--surface);
   --secondary-foreground: var(--ink);
-  --muted-foreground: var(--muted);
+  --muted: var(--surface);
+  --muted-foreground: var(--ink-soft);
   --accent: var(--surface);
   --accent-foreground: var(--ink);
   --destructive: #a1331f;
@@ -34,6 +35,7 @@
   --input: color-mix(in oklab, var(--ink) 22%, transparent);
   --ring: var(--ink);
   --radius: 0.625rem;
+  --font-geist-sans: var(--font-urbanist);
   --font-geist-mono: var(--font-dm-mono);
 
   flex: 1;
@@ -43,20 +45,19 @@
   font-feature-settings: "ss01";
 }
 .ij-dash .mono { font-family: var(--font-dm-mono), ui-monospace, Menlo, monospace; letter-spacing: -.01em; }
-.ij-dash .subtle { color: var(--muted); }
-.ij-dash a { color: inherit; }
+.ij-dash .subtle { color: var(--ink-soft); }
 .ij-dash .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
 
 /* Head */
 .ij-dash .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 40px 0 28px; }
-.ij-dash .eyebrow { font: 500 12.5px/1 var(--font-dm-mono), monospace; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+.ij-dash .eyebrow { font: 500 12.5px/1 var(--font-dm-mono), monospace; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
 .ij-dash h1 { font-size: clamp(30px, 4.4vw, 48px); font-weight: 500; line-height: 1.08; letter-spacing: -.035em; max-width: 18ch; }
-.ij-dash .lead { margin-top: 12px; color: var(--muted); font-size: 16px; max-width: 62ch; }
+.ij-dash .lead { margin-top: 12px; color: var(--ink-soft); font-size: 16px; max-width: 62ch; }
 
 .ij-dash .lang { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--r-btn); background: var(--surface); flex: none; }
 .ij-dash .lang button {
   height: 32px; min-width: 38px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent;
-  color: var(--muted); font: 500 13px var(--font-dm-mono), monospace; cursor: pointer;
+  color: var(--ink-soft); font: 500 13px var(--font-dm-mono), monospace; cursor: pointer;
 }
 .ij-dash .lang button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px color-mix(in oklab, var(--ink) 18%, transparent); }
 
@@ -65,21 +66,21 @@
 .ij-dash .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; padding: 0; }
 .ij-dash .total { padding: 18px 20px 16px; }
 .ij-dash .total b { display: block; font-size: 22px; font-weight: 500; }
-.ij-dash .total span { font-size: 13px; color: var(--muted); }
-.ij-dash .rule { padding: 12px 20px 16px; font-size: 13.5px; color: var(--muted); border-top: 1px solid var(--line-soft); }
+.ij-dash .total span { font-size: 13px; color: var(--ink-soft); }
+.ij-dash .rule { padding: 12px 20px 16px; font-size: 13.5px; color: var(--ink-soft); border-top: 1px solid var(--line-soft); }
 
 /* Sections */
 .ij-dash .sec { padding: 52px 0 0; display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 80px; }
 .ij-dash .sec > h2 { text-align: center; font-size: clamp(28px, 3.4vw, 40px); font-weight: 500; letter-spacing: -.03em; }
 .ij-dash .sec > .lead { text-align: center; margin: 0 auto 10px; max-width: 64ch; }
-.ij-dash .empty { padding: 24px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r-lg); }
+.ij-dash .empty { padding: 24px; text-align: center; color: var(--ink-soft); border: 1px dashed var(--line); border-radius: var(--r-lg); }
 
 /* Program cards */
 .ij-dash .progs { display: grid; gap: 16px; }
 .ij-dash .prog { padding: 22px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .ij-dash .prog-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .ij-dash .prog-head h3 { font-size: 21px; font-weight: 600; letter-spacing: -.01em; }
-.ij-dash .prog-head p { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.ij-dash .prog-head p { font-size: 14px; color: var(--ink-soft); margin-top: 2px; }
 .ij-dash .progress { margin: 16px 0 4px; display: grid; gap: 8px; font-size: 14.5px; }
 .ij-dash .bar { display: block; height: 6px; border-radius: 3px; background: var(--surface); overflow: hidden; }
 .ij-dash .bar span { display: block; height: 100%; background: var(--ink); border-radius: 3px; }
@@ -96,7 +97,7 @@
 .ij-dash .pill { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 99px; font-size: 13px; font-weight: 500; white-space: nowrap; }
 .ij-dash .pill-released { background: var(--ink); color: var(--bg); }
 .ij-dash .pill-pending { background: color-mix(in oklab, var(--ink) 10%, #fff); color: var(--ink); }
-.ij-dash .pill-locked { box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+.ij-dash .pill-locked { box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-soft); }
 .ij-dash .pill-held { background: var(--warn-bg); color: var(--warn-ink); }
 .ij-dash .pill-mock { background: var(--warn-bg); color: var(--warn-ink); height: 20px; font-size: 11.5px; }
 
@@ -115,11 +116,11 @@
 /* Payouts table */
 .ij-dash .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .ij-dash table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.ij-dash th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--muted); padding: 14px 14px 10px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+.ij-dash th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--ink-soft); padding: 14px 14px 10px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
 .ij-dash td { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
 .ij-dash tr:last-child td { border-bottom: 0; }
 .ij-dash .num { text-align: right; white-space: nowrap; }
-.ij-dash .usdc { display: block; font-size: 12px; color: var(--muted); }
+.ij-dash .usdc { display: block; font-size: 12px; color: var(--ink-soft); }
 
 /* Stewards */
 .ij-dash .boards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
@@ -133,7 +134,16 @@
 .ij-dash .page .head { padding-bottom: 12px; }
 .ij-dash .card { padding: 22px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); display: flex; flex-direction: column; gap: 12px; }
 .ij-dash .card > h2 { font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
-.ij-dash .card-note { font-size: 14px; color: var(--muted); }
+.ij-dash .card-note { font-size: 14px; color: var(--ink-soft); }
+.ij-dash .card > h3 { font-size: 16px; font-weight: 600; margin-top: 4px; }
+.ij-dash .big { font: 500 28px/1.1 var(--font-dm-mono), monospace; letter-spacing: -.02em; }
+.ij-dash .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14px; }
+.ij-dash .facts dt { color: var(--ink-soft); }
+.ij-dash .facts a, .ij-dash .card a.mono { text-decoration: underline; text-underline-offset: 2px; }
+.ij-dash .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.ij-dash .list { display: flex; flex-direction: column; gap: 12px; }
+.ij-dash a.prog { display: block; text-decoration: none; transition: border-color .2s var(--ease); }
+.ij-dash a.prog:hover { border-color: color-mix(in oklab, var(--ink) 40%, transparent); }
 .ij-dash .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; }
 .ij-dash .input {
   width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--input); border-radius: var(--r-btn);
@@ -150,7 +160,7 @@
 .ij-dash fieldset.card > legend + * { clear: both; }
 @media (min-width: 641px) { .ij-dash .input { font-size: 15px; } }
 
-.ij-dash .foot { margin: 56px 0 0; padding: 20px 0 40px; border-top: 1px solid var(--line-soft); font-size: 13px; color: var(--muted); }
+.ij-dash .foot { margin: 56px 0 0; padding: 20px 0 40px; border-top: 1px solid var(--line-soft); font-size: 13px; color: var(--ink-soft); }
 
 @media (max-width: 640px) {
   .ij-dash .head { flex-direction: column-reverse; padding-top: 28px; }

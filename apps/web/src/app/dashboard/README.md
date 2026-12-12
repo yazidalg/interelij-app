@@ -17,8 +17,8 @@ Left out on purpose, because there is no real data for them yet: photos, maps, d
 | File | What |
 |---|---|
 | `page.tsx` | Server component: loads every program's `ProgramView` at request time (`connection()`), inside `<Suspense>` |
-| `layout.tsx` | Urbanist + DM Mono (the prototype's and landing page's type) and the `.ij-dash` scope |
-| `dashboard.css` | Styles ported from the prototype, scoped under `.ij-dash` |
+| `src/components/ij-theme.tsx` | Urbanist + DM Mono and the `.ij-dash` scope; the root layout wraps every page in it |
+| `src/styles/ij-theme.css` | Styles ported from the prototype, scoped under `.ij-dash`, shared by all pages |
 | `_components/dashboard-view.tsx` | Client view: language switch, sections, copy link |
 | `src/lib/dashboard.ts` | `buildDashboard(views)`: every total and status, pure and unit-tested (`dashboard.test.ts`) |
 

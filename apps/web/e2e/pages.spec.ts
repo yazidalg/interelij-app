@@ -4,16 +4,27 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { expect, test } from "@playwright/test";
 import { WEB_DIR, installStewardBridge, screenshotFolder } from "./helpers";
 
-// Visual pass over the themed pages (no chain writes): login, lookup with a real receipt, new program
-// (onboarding, then the form after signing in with a throwaway steward key through the test signer).
+// Visual pass over the themed pages (no chain writes): home, a program page, login, lookup with a real
+// receipt, new program (onboarding, then the form after signing in with a throwaway steward key).
 const LIVE = !!process.env.E2E_BASE_URL;
 const seedFile = path.join(WEB_DIR, ".data", "seed.json");
 const demoCode: string | undefined = existsSync(seedFile) ? JSON.parse(readFileSync(seedFile, "utf8")).donors?.[0]?.receiptCode : undefined;
 
-test("login, lookup and new program pages in the dashboard theme", async ({ page, context }, info) => {
+test("home, program, login, lookup and new program pages in the dashboard theme", async ({ page, context }, info) => {
   const dir = path.join(WEB_DIR, "e2e", "screenshots", `pages-${screenshotFolder(info)}`);
   mkdirSync(dir, { recursive: true });
   const shot = (name: string) => page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "A shared vault for community funds" })).toBeVisible();
+  await shot("home");
+  const first = page.locator("a.prog").first();
+  if (await first.count()) {
+    await first.click();
+    await expect(page.getByRole("heading", { name: "In escrow" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Verify on Stellar" })).toBeVisible();
+    await shot("program");
+  }
 
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Log in", level: 1 })).toBeVisible();
