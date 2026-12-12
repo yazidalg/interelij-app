@@ -13,6 +13,8 @@ grep -E '^[A-Z0-9_]+=' .env.local | while IFS= read -r line; do
   value=${line#*=}
   value=$(printf '%s' "$value" | sed -E 's/^"(.*)"$/\1/')
   case "$name" in
+    # Local-only: the Supabase CLI's database password and the e2e signer flag never go to Vercel.
+    SUPABASE_DB_PASSWORD | NEXT_PUBLIC_E2E_TEST_SIGNER) continue ;;
     NEXT_PUBLIC_APP_URL) value="$URL" ;;
     NEXT_PUBLIC_WEBAUTHN_RP_ID) value="$HOST" ;;
   esac
