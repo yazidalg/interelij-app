@@ -23,11 +23,9 @@ export function SiteHeader() {
           </Link>
         )}
         <nav className="flex min-w-0 items-center gap-3 whitespace-nowrap text-sm sm:gap-4">
-          {publicConfig.landingUrl && (
-            <Link href="/" className="text-muted-foreground hover:text-foreground">
-              Programs
-            </Link>
-          )}
+          <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
+            Dashboard
+          </Link>
           <Link href="/lookup" className="text-muted-foreground hover:text-foreground">
             Look up
           </Link>
