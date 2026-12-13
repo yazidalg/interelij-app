@@ -4,8 +4,9 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { expect, test } from "@playwright/test";
 import { WEB_DIR, installStewardBridge, screenshotFolder } from "./helpers";
 
-// Visual pass over the themed pages (no chain writes): home, a program page, login, lookup with a real
-// receipt, new program (onboarding, then the form after signing in with a throwaway steward key).
+// Visual pass over the themed pages (no chain writes): start page, donor app (home, explore), a program page,
+// steward board sign-in, login, lookup with a real receipt, new program (onboarding, then the form after signing
+// in with a throwaway steward key).
 const LIVE = !!process.env.E2E_BASE_URL;
 const seedFile = path.join(WEB_DIR, ".data", "seed.json");
 const demoCode: string | undefined = existsSync(seedFile) ? JSON.parse(readFileSync(seedFile, "utf8")).donors?.[0]?.receiptCode : undefined;
@@ -16,9 +17,25 @@ test("home, program, login, lookup and new program pages in the dashboard theme"
   const shot = (name: string) => page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "A shared vault for community funds" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Every rupiah can be traced, without revealing who gave it." })).toBeVisible();
   await shot("home");
-  const first = page.locator("a.prog").first();
+
+  await page.getByRole("link", { name: /I want to give/ }).click();
+  await expect(page.getByRole("heading", { name: /Where is home/ })).toBeVisible({ timeout: 30_000 });
+  await page.getByLabel("Search your town").fill("Tarak");
+  await page.getByRole("button", { name: /Kota Tarakan/ }).click();
+  await expect(page.getByRole("heading", { name: /Your home town/ })).toBeVisible();
+  await shot("give-home");
+  await page.goto("/give/explore");
+  await expect(page.getByRole("heading", { name: "Every house of worship, every faith" })).toBeVisible({ timeout: 30_000 });
+  await shot("give-explore");
+
+  await page.goto("/board");
+  await expect(page.getByRole("heading", { name: "Sign in to your board" })).toBeVisible({ timeout: 30_000 });
+  await shot("board-sign-in");
+
+  await page.goto("/give/explore");
+  const first = page.locator("article.hrow h3 a").first();
   if (await first.count()) {
     await first.click();
     await expect(page.getByRole("heading", { name: "In escrow" })).toBeVisible({ timeout: 30_000 });

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { IjTheme } from "@/components/ij-theme";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
@@ -15,7 +16,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <Providers>
           <IjTheme>
-            <SiteHeader />
+            {/* The header reads the path (it hides on pages with their own shell), so it streams in. */}
+            <Suspense fallback={null}>
+              <SiteHeader />
+            </Suspense>
             {children}
           </IjTheme>
         </Providers>

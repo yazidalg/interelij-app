@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { normalizeReceiptCode } from "@/lib/receipt";
 import { getProgramView } from "@/lib/server/program-view";
 import { getStore } from "@/lib/server/store";
+import { stagePhase } from "@/lib/stage-phase";
 
 // Receipt lookup. Codes are short (30^4), so limit guesses per client to slow enumeration. In-memory, per
 // server instance: enough for the demo, not a real rate limiter.
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
         title: s.title,
         amountIdr: s.amountIdr,
         amountUsdc: s.amountUsdc,
-        status: v.state?.status ?? (v.status === "funding" ? "waiting" : v.status),
+        status: stagePhase(v),
         objections: v.objections ? { objections: v.objections.objections, donors: v.objections.donors, held: v.objections.held } : null,
         releaseTxHash: v.state?.releaseTxHash ?? null,
         payout: v.state?.payout ? { fiatAmount: v.state.payout.fiatAmount, status: v.state.payout.status, mock: v.state.payout.mock } : null,

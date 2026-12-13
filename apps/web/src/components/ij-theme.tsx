@@ -1,6 +1,8 @@
 import { DM_Mono, Urbanist } from "next/font/google";
 import type { ReactNode } from "react";
 import "@/styles/ij-theme.css";
+import "@/styles/proto.css";
+import "@/styles/proto-app.css";
 
 // The prototype's (and landing page's) type: Urbanist for text, DM Mono for numbers.
 const urbanist = Urbanist({ subsets: ["latin"], variable: "--font-urbanist" });

@@ -5,6 +5,7 @@ import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { expert, shortId } from "@/lib/config";
 import { formatIdr, formatUsdc, type Stage } from "@/lib/program";
 import type { StageView } from "@/lib/server/program-view";
+import { PHASE, stagePhase } from "@/lib/stage-phase";
 import { ApprovePanel } from "./approve-panel";
 import { ObjectPanel } from "./object-panel";
 import { PayoutPanel, RetryRelease } from "./payout-panel";
@@ -24,22 +25,6 @@ export type StageCardProps = {
   children?: ReactNode;
 };
 
-const LABEL: Record<string, string> = {
-  funding: "Not requested",
-  requested: "Objections open",
-  approved: "Approved, releasing",
-  released: "Released",
-  disputed: "On hold",
-};
-
-// Same pills as the dashboard and /lookup.
-const PILL: Record<string, string> = {
-  released: "pill-released",
-  requested: "pill-pending",
-  approved: "pill-pending",
-  disputed: "pill-held",
-};
-
 const TxLink = ({ hash, children }: { hash: string; children: ReactNode }) => (
   <a className="underline" href={expert.tx(hash)} target="_blank" rel="noreferrer">
     {children}
@@ -50,10 +35,10 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
   const steward = useStewardWallet();
   const isSteward = !!steward.address && stewards.includes(steward.address);
   const { state, objections } = view;
-  const label = view.status === "funding" && state ? state.status : view.status;
+  const phase = PHASE[stagePhase(view)];
 
   return (
-    <li className="flex flex-col gap-3 rounded-[14px] border bg-[var(--bg)] p-4">
+    <li id={`stage-${index + 1}`} className="flex scroll-mt-20 flex-col gap-3 rounded-[14px] border bg-[var(--bg)] p-4 target:border-[var(--ink)]">
       <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <p className="font-medium">
@@ -63,7 +48,7 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
             {formatIdr(stage.amountIdr)} · {formatUsdc(stage.amountUsdc)}
           </p>
         </div>
-        <span className={`pill shrink-0 ${PILL[label] ?? "pill-locked"}`}>{LABEL[label] ?? label}</span>
+        <span className={`pill shrink-0 ${phase.pill}`}>{phase.en}</span>
       </div>
 
       {state && (

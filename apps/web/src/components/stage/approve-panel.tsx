@@ -38,7 +38,7 @@ export function ApprovePanel({ programId, index, stage, steward, approvalsTarget
   async function signOnce(rebuild: boolean): Promise<"done" | "expired"> {
     setBusy("Preparing the approval…");
     const started = await postJson<{ approval: { xdr: string } }>(base, { rebuild });
-    setBusy("Confirm in Freighter…");
+    setBusy("Confirm in Freighter (on a phone, open the Freighter app)…");
     const signedXdr = await stewardSigner.signTransaction(started.approval.xdr, steward);
     setBusy("Recording your signature; at 2 of 3 this submits, releases and pays out (up to a minute)…");
     let res: { submitted: boolean; releaseError?: string };

@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { useDonorWallet } from "@/components/wallet/donor-wallet";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
+import { WalletConnectPopup, WalletConnectStatus } from "@/components/wallet/walletconnect-notice";
 import { expert } from "@/lib/config";
 
 export default function LoginPage() {
@@ -16,7 +17,7 @@ export default function LoginPage() {
         <div>
           <p className="eyebrow">Sign in · Stellar testnet</p>
           <h1>Log in</h1>
-          <p className="lead">Donors use a passkey on this device. Stewards sign with the Freighter wallet.</p>
+          <p className="lead">Donors use a passkey on this device. Stewards sign with the Freighter wallet: the browser extension on a computer, or the Freighter app on a phone.</p>
         </div>
       </header>
 
@@ -55,6 +56,7 @@ export default function LoginPage() {
       <section className="card">
         <h2>Steward: Freighter</h2>
         <p className="card-note">Stewards approve stages together, 2 of 3. Approvals are signed with the Freighter wallet on Testnet.</p>
+        <WalletConnectStatus />
         {steward.address ? (
           <>
             <p className="text-sm">
@@ -69,7 +71,7 @@ export default function LoginPage() {
           </>
         ) : (
           <Button size="lg" onClick={steward.connect} disabled={steward.connecting}>
-            {steward.connecting ? "Check Freighter to sign in…" : "Sign in with Freighter"}
+            {steward.connecting ? "Check Freighter (extension or phone app) to sign in…" : "Sign in with Freighter"}
           </Button>
         )}
         {steward.error && (
@@ -78,6 +80,7 @@ export default function LoginPage() {
           </p>
         )}
       </section>
+      <WalletConnectPopup />
     </main>
   );
 }

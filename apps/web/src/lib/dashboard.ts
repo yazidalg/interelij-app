@@ -1,8 +1,9 @@
 // Public dashboard data, computed from program views (see src/app/dashboard/README.md for each total).
 // Pure and serializable, so it is unit-tested and can be handed to the client component as props.
 import type { ProgramView } from "@/lib/server/program-view";
+import { stagePhase, type StagePhase } from "@/lib/stage-phase";
 
-export type DashStageStatus = "released" | "approved" | "objections" | "held" | "locked";
+export type DashStageStatus = StagePhase;
 
 export type DashStage = {
   title: string;
@@ -11,10 +12,17 @@ export type DashStage = {
   status: DashStageStatus;
   /** Steward signatures collected on the pending approval. */
   signers: number;
+  /** Who signed it (steward G-addresses, already public on the program). */
+  signerAddresses: string[];
   objections: number;
   donors: number;
   releaseTxHash: string | null;
   invoiceUrl: string | null;
+  /** Request details (steward address, note, time) once the stage is requested. */
+  requestedBy: string | null;
+  requestedAt: string | null;
+  note: string;
+  releasedAt: string | null;
 };
 
 export type DashProgram = {
@@ -32,6 +40,10 @@ export type DashProgram = {
   stewards: string[];
   approverAccount: string;
   escrowContractId: string;
+  payoutAccount: string;
+  createdAt: string;
+  /** On-chain donations: amount, time and tx only (receipt codes stay private). */
+  donationList: { amountUsdc: number; createdAt: string; txHash: string }[];
   stages: DashStage[];
 };
 
@@ -67,13 +79,6 @@ export type DashboardData = {
 const PAID = ["completed", "success"];
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-function stageStatus(v: ProgramView["stages"][number]): DashStageStatus {
-  if (v.status === "released" || v.state?.status === "released") return "released";
-  if (v.status === "approved" || v.state?.status === "approved") return "approved";
-  if (v.status === "disputed" || v.objections?.held) return v.state ? "held" : "locked";
-  return v.state?.status === "requested" ? "objections" : "locked";
-}
-
 export function buildDashboard(views: ProgramView[]): DashboardData {
   const programs: DashProgram[] = views.map(({ program: p, escrow, stages, donations }) => {
     const dashStages = p.stages.map((s, i): DashStage => {
@@ -82,12 +87,17 @@ export function buildDashboard(views: ProgramView[]): DashboardData {
         title: s.title,
         amountIdr: s.amountIdr,
         amountUsdc: s.amountUsdc,
-        status: stageStatus(v),
+        status: stagePhase(v),
         signers: v.state?.approval?.signers.length ?? 0,
+        signerAddresses: v.state?.approval?.signers ?? [],
         objections: v.objections?.objections ?? 0,
         donors: v.objections?.donors ?? 0,
         releaseTxHash: v.state?.releaseTxHash ?? null,
         invoiceUrl: v.state?.invoice.url ?? null,
+        requestedBy: v.state?.requestedBy ?? null,
+        requestedAt: v.state?.requestedAt ?? null,
+        note: v.state?.note ?? "",
+        releasedAt: v.state?.releasedAt ?? null,
       };
     });
     const released = dashStages.reduce((sum, s) => sum + (s.status === "released" ? s.amountUsdc : 0), 0);
@@ -105,6 +115,9 @@ export function buildDashboard(views: ProgramView[]): DashboardData {
       stewards: p.stewards,
       approverAccount: p.approverAccount,
       escrowContractId: p.escrowContractId,
+      payoutAccount: p.payoutAccount,
+      createdAt: p.createdAt,
+      donationList: donations.map((d) => ({ amountUsdc: d.amountUsdc, createdAt: d.createdAt, txHash: d.txHash })),
       stages: dashStages,
     };
   });

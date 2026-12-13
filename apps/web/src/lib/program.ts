@@ -1,7 +1,21 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { z } from "zod";
 
-export const WORSHIP_TYPES = ["mosque", "church", "temple", "vihara", "other"] as const;
+// "temple" is a pura (Hindu temple); klenteng and synagogue need migration 20261214000001_more_faiths.sql.
+export const WORSHIP_TYPES = ["mosque", "church", "temple", "vihara", "klenteng", "synagogue", "other"] as const;
+export type WorshipType = (typeof WORSHIP_TYPES)[number];
+
+/** Display names, as in the prototype: the Indonesian name is used in both languages, with an English gloss. */
+export const FAITHS: Record<WorshipType, { label: string; en: string; id: string }> = {
+  mosque: { label: "Masjid", en: "Mosque, musala", id: "Islam" },
+  church: { label: "Gereja", en: "Church", id: "Kristen, Katolik" },
+  temple: { label: "Pura", en: "Hindu temple", id: "Hindu" },
+  vihara: { label: "Vihara", en: "Buddhist temple", id: "Buddha" },
+  klenteng: { label: "Klenteng", en: "Chinese temple", id: "Konghucu, Tao" },
+  synagogue: { label: "Sinagoga", en: "Synagogue", id: "Yahudi" },
+  other: { label: "Rumah ibadah", en: "House of worship", id: "Rumah ibadah" },
+};
+export const faith = (w: string) => FAITHS[w as WorshipType] ?? FAITHS.other;
 
 export const PRESETS = {
   "collective-2-of-3": { label: "Collective trust 2 of 3", stewards: 3, approvalsTarget: 2 },
@@ -44,7 +58,7 @@ export type Program = {
   id: string;
   createdAt: string;
   name: string;
-  worshipType: (typeof WORSHIP_TYPES)[number];
+  worshipType: WorshipType;
   city: string;
   description: string;
   targetIdr: number;

@@ -53,7 +53,7 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
   if (!wallet.contractId) {
     const working = wallet.status === "working";
     return (
-      <section className="card">
+      <section id="donate" className="card scroll-mt-20">
         <h2>Donate</h2>
         <p className="text-sm text-muted-foreground">Log in with a passkey to donate. Network fees are sponsored.</p>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -118,7 +118,7 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
   if (receipt) {
     const { donation, note } = receipt;
     return (
-      <section className="card">
+      <section id="donate" className="card scroll-mt-20">
         <h2>Thank you</h2>
         <p className="text-sm text-muted-foreground">
           Your receipt code. Keep it to{" "}
@@ -155,7 +155,7 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
   const busy = step !== "idle";
   const tooMuch = balance !== null && amount > balance;
   return (
-    <section className="card">
+    <section id="donate" className="card scroll-mt-20">
       <h2>Donate</h2>
       <p className="text-sm text-muted-foreground">
         From passkey wallet{" "}

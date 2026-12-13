@@ -1,0 +1,32 @@
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { buildDashboard } from "@/lib/dashboard";
+import { buildFeed } from "@/lib/feed";
+import { currentSteward, loadObjections, loadViews } from "@/lib/server/overview";
+import { BoardProvider } from "./_components/board-context";
+import { BoardGate, BoardShell } from "./_components/board-shell";
+
+// Steward board (the prototype's index.html): only the signed-in steward's programs, with the real action panels.
+
+export const metadata = { title: "Board · intereliJ" };
+
+export default function BoardLayout({ children }: LayoutProps<"/board">) {
+  return (
+    <Suspense fallback={<p className="muted-p" style={{ padding: "96px 20px", textAlign: "center" }}>Reading your programs on Stellar…</p>}>
+      <Board>{children}</Board>
+    </Suspense>
+  );
+}
+
+async function Board({ children }: { children: React.ReactNode }) {
+  await connection();
+  const me = await currentSteward();
+  if (!me) return <BoardGate />;
+  const views = (await loadViews()).filter((v) => v.program.stewards.includes(me));
+  const objections = await loadObjections(views.map((v) => v.program.id));
+  return (
+    <BoardProvider value={{ me, views, data: buildDashboard(views), feed: buildFeed(views), objections }}>
+      <BoardShell>{children}</BoardShell>
+    </BoardProvider>
+  );
+}

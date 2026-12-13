@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { publicConfig } from "@/lib/config";
 import { ApiError, friendlyError, postJson } from "@/lib/errors";
-import { PRESETS, WORSHIP_TYPES, formatIdr, formatUsdc, idrToUsdc, type CreateProgramInput } from "@/lib/program";
+import { FAITHS, PRESETS, WORSHIP_TYPES, formatIdr, formatUsdc, idrToUsdc, type CreateProgramInput } from "@/lib/program";
 
 // Theme classes (src/styles/ij-theme.css); inputs are 16px on phones so iOS does not zoom on focus.
 const input = "input";
@@ -86,7 +86,7 @@ export default function NewProgramPage() {
               <select className={input} value={form.worshipType} onChange={(e) => set("worshipType", e.target.value as typeof form.worshipType)}>
                 {WORSHIP_TYPES.map((t) => (
                   <option key={t} value={t}>
-                    {t[0].toUpperCase() + t.slice(1)}
+                    {FAITHS[t].label} ({FAITHS[t].en})
                   </option>
                 ))}
               </select>

@@ -1,0 +1,26 @@
+/* App additions to the prototype styles (proto.css is generated; edit here instead). */
+
+/* Phone sign-in status (login page, steward pages) */
+.ij-dash .wc-warn { padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; }
+.ij-dash .wc-popup {
+  position: fixed; z-index: 80; right: 16px; bottom: 16px; max-width: 380px; padding: 16px; display: flex; flex-direction: column; gap: 8px;
+  background: var(--warn-bg); color: var(--warn-ink); border-radius: 14px; font-size: 14px;
+  box-shadow: 0 10px 30px color-mix(in oklab, #000 18%, transparent);
+}
+.ij-dash .wc-popup-h { font-weight: 600; font-size: 15px; }
+.ij-dash .wc-popup .btn { align-self: flex-start; }
+@media (max-width: 860px) { .ij-dash .wc-popup { left: 16px; right: 16px; bottom: 84px; max-width: none; } }
+
+/* Signed-in steward notice on the public dashboard */
+.ij-dash .notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; padding: 14px 16px; border-radius: 14px; background: color-mix(in oklab, var(--ink) 8%, #fff); font-size: 14.5px; }
+
+/* The app keeps the prototype shells inside the root layout's flex column */
+.ij-dash .ij-proto { flex: 1; min-height: 100vh; }
+.ij-dash .ij-proto.start { position: relative; }
+.ij-dash .ij-proto .stage-name a { color: inherit; text-decoration: none; }
+.ij-dash .ij-proto .stage-name a:hover { text-decoration: underline; }
+.ij-dash .ij-proto .addr { font-family: var(--font-mono); font-size: 13px; }
+.ij-dash .ij-proto .gate { max-width: 520px; margin: 48px auto; display: flex; flex-direction: column; gap: 14px; }
+.ij-dash .ij-proto .program-embed { display: flex; flex-direction: column; gap: 12px; }
+.ij-dash .ij-proto .program-embed ol { list-style: none; padding: 0; }
+.ij-dash .ij-proto .map-box .leaflet-container, .ij-dash .ij-proto .map-box.leaflet-container { font: inherit; }

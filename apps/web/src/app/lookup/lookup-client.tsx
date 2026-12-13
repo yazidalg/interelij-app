@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { expert } from "@/lib/config";
 import { formatIdr, formatUsdc } from "@/lib/program";
+import { PHASE, type StagePhase } from "@/lib/stage-phase";
 
 type LookupResult = {
   donation: { receiptCode: string; amountUsdc: number; createdAt: string; txHash: string; commitmentTxHash: string | null };
@@ -15,25 +16,11 @@ type LookupResult = {
     title: string;
     amountIdr: number;
     amountUsdc: number;
-    status: string;
+    status: StagePhase;
     objections: { objections: number; donors: number; held: boolean } | null;
     releaseTxHash: string | null;
     payout: { fiatAmount: number; status: string; mock: boolean } | null;
   }[];
-};
-
-const STATUS: Record<string, string> = {
-  waiting: "Not requested yet",
-  requested: "Requested, donors can object",
-  approved: "Approved by stewards",
-  released: "Released",
-  disputed: "On hold",
-};
-const PILL: Record<string, string> = {
-  released: "pill-released",
-  approved: "pill-pending",
-  requested: "pill-pending",
-  waiting: "pill-locked",
 };
 
 const TxLink = ({ hash, children }: { hash: string; children: ReactNode }) => (
@@ -137,7 +124,6 @@ export function LookupClient() {
             <h2>Where the funds are</h2>
             <ol className="stages" style={{ marginTop: 0 }}>
               {r.stages.map((s, i) => {
-                const held = s.status === "disputed" || !!s.objections?.held;
                 return (
                   <li key={i} className={`stage${s.status === "released" ? " is-done" : ""}`}>
                     <span className="stage-no">{i + 1}</span>
@@ -163,7 +149,7 @@ export function LookupClient() {
                       )}
                     </span>
                     <span className="stage-amt mono">{formatIdr(s.amountIdr)}</span>
-                    <span className={`pill ${held ? "pill-held" : PILL[s.status] ?? "pill-locked"}`}>{held ? "On hold" : (STATUS[s.status] ?? s.status)}</span>
+                    <span className={`pill ${PHASE[s.status].pill}`}>{PHASE[s.status].en}</span>
                   </li>
                 );
               })}

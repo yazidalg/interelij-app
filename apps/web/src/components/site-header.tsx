@@ -1,15 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useDonorWallet } from "@/components/wallet/donor-wallet";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { publicConfig, shortId } from "@/lib/config";
 
+// The start page, the donor app (/give) and the steward board (/board) have their own headers, as in the prototype.
+const OWN_SHELL = (path: string) => path === "/" || path.startsWith("/give") || path.startsWith("/board");
+
 export function SiteHeader() {
+  const path = usePathname();
   const donor = useDonorWallet();
   const steward = useStewardWallet();
   const role = steward.address ? "Steward" : donor.contractId ? "Donor" : null;
   const id = steward.address ?? donor.contractId;
+  if (OWN_SHELL(path)) return null;
   return (
     <header className="border-b">
       <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-3">
@@ -23,6 +29,12 @@ export function SiteHeader() {
           </Link>
         )}
         <nav className="flex min-w-0 items-center gap-3 whitespace-nowrap text-sm sm:gap-4">
+          <Link href="/give" className="text-muted-foreground hover:text-foreground">
+            Give
+          </Link>
+          <Link href="/board" className="hidden text-muted-foreground hover:text-foreground sm:inline">
+            Board
+          </Link>
           <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
             Dashboard
           </Link>

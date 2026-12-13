@@ -54,7 +54,7 @@ describe("buildDashboard", () => {
 
   it("maps each stage to one public status", () => {
     expect(d.programs[0].stages.map((s) => s.status)).toEqual(["released", "objections"]);
-    expect(d.programs[1].stages.map((s) => s.status)).toEqual(["held", "locked"]);
+    expect(d.programs[1].stages.map((s) => s.status)).toEqual(["held", "waiting"]);
     expect(d.programs[0].stages[1].signers).toBe(1);
   });
 
