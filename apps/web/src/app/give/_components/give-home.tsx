@@ -9,6 +9,7 @@ import type { FeedEvent } from "@/lib/feed";
 import { useLang, type T } from "@/lib/i18n";
 import { DIASPORA, km, placeOf, townShort } from "@/lib/places";
 import { formatUsdc } from "@/lib/program";
+import { BridgeGlobe } from "./bridge-globe";
 import { NewsItem, isNews } from "./news-item";
 import { ProgramMap } from "./program-map";
 import { ProgramRow } from "./program-row";
@@ -54,6 +55,8 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
   const news = feed.filter((e) => isNews(e) && (supported.size === 0 || supported.has(e.programId))).slice(0, 4);
   const living = DIASPORA.find((c) => c.name === profile.livingIn);
   const photo = !ht || townShort(ht.name) === "Tarakan" ? TARAKAN : null;
+  // Dots on the globe: the towns of registered programs, one per town.
+  const globePlaces = [...new Map(data.programs.flatMap((p) => (placeOf(p.city) ? [[p.city, placeOf(p.city)!] as const] : []))).values()];
 
   return (
     <>
@@ -217,9 +220,8 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
           )}
         </div>
         <div className="bridge-globe">
-          <div className="bridge-empty">
-            <Ring />
-          </div>
+          <BridgeGlobe places={globePlaces} home={ht} from={living ?? null} t={t} />
+          <p className="globe-hint">{t("Drag to turn the globe", "Geser untuk memutar globe")}</p>
         </div>
       </section>
 

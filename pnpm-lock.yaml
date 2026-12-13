@@ -31,6 +31,9 @@ importers:
       cn:
         specifier: ^0.5.2
         version: 0.5.2
+      cobe:
+        specifier: ^2.2.0
+        version: 2.2.0
       leaflet:
         specifier: 1.9.4
         version: 1.9.4
@@ -2602,6 +2605,9 @@ packages:
     resolution: {integrity: sha512-wm10E6iuJ37rALOw3D+3cfaXXZSLNMh2uxpQn3dNICqfJM59yXqgbA9/9Iiz155j5kYNLdK6WreNdW3NQtx3OQ==}
     engines: {node: '>=22'}
     hasBin: true
+
+  cobe@2.2.0:
+    resolution: {integrity: sha512-iPjl9oGj+ZE1zYp6trRoqK01Tr8d7xLDFnG0dGYFxmnodOzM/Yblmb0pFqnSoYvc507Q30i+mnNCD6uXqjF2QQ==}
 
   code-block-writer@13.0.3:
     resolution: {integrity: sha512-Oofo0pq3IKnsFtuHqSF7TqBfr71aeyZDVJ0HpmqB7FBM2qEigL0iPONSCZSO9pE9dZTAxANe5XHG9Uy0YMv8cg==}
@@ -8873,6 +8879,8 @@ snapshots:
   cn@0.2.6: {}
 
   cn@0.5.2: {}
+
+  cobe@2.2.0: {}
 
   code-block-writer@13.0.3: {}
 
