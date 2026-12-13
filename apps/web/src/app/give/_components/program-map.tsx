@@ -18,7 +18,7 @@ export function located(programs: DashProgram[]) {
   return programs.flatMap((p, i) => {
     const at = placeOf(p.city);
     // Spread programs in the same city a little so every pin stays clickable.
-    return at ? [{ p, lat: at.lat + (i % 3) * 0.004, lng: at.lng + Math.floor(i / 3) * 0.004 }] : [];
+    return at ? [{ p, lat: at.lat + ((i % 3) - 1) * 0.012, lng: at.lng + ((Math.floor(i / 3) % 3) - 1) * 0.012 }] : [];
   });
 }
 

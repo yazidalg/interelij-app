@@ -5,6 +5,7 @@ import type { Program } from "@/lib/program";
 const createApproverAccount = vi.fn();
 const deployMultiRelease = vi.fn();
 const insertProgram = vi.fn();
+let existing: Program[] = [];
 
 vi.mock("@/lib/server/stellar", () => ({ createApproverAccount }));
 vi.mock("@/lib/server/trustless-work", async (importOriginal) => ({
@@ -12,7 +13,7 @@ vi.mock("@/lib/server/trustless-work", async (importOriginal) => ({
   deployMultiRelease,
 }));
 vi.mock("@/lib/server/store", () => ({
-  getStore: () => ({ insertProgram, listPrograms: async () => [] }),
+  getStore: () => ({ insertProgram, listPrograms: async () => existing }),
 }));
 
 const { POST } = await import("./route");
@@ -49,6 +50,7 @@ const post = (body: unknown, as: string | null = stewards[0]) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  existing = [];
   process.env.RELEASE_SIGNER_SECRET = releaseSigner.secret();
   process.env.PAYOUT_ACCOUNT_PUBLIC_KEY = payout;
   process.env.NEXT_PUBLIC_IDR_PER_USDC = "16300";
@@ -105,6 +107,24 @@ describe("POST /api/programs", () => {
     expect(createApproverAccount).not.toHaveBeenCalled();
     expect(deployMultiRelease).not.toHaveBeenCalled();
     expect(insertProgram).not.toHaveBeenCalled();
+  });
+
+  it("lets a board add another program for its own house of worship", async () => {
+    existing = [{ ...validBody(), name: "Masjid Al-Ikhlas ablutions", city: " bandung " } as unknown as Program];
+    expect((await post(validBody())).status).toBe(201);
+  });
+
+  it.each([
+    ["another faith", { worshipType: "church" }],
+    ["another city, same faith", { city: "Tarakan" }],
+    ["another board in the same house", { stewards: [stewards[0], ...[0, 1].map(() => Keypair.random().publicKey())] }],
+  ])("refuses a steward who already serves %s (409) before touching the chain", async (_, other) => {
+    existing = [{ ...validBody(), ...other, name: "Gereja Toraja" } as unknown as Program];
+    const res = await post(validBody());
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toContain("already serves another house of worship (Gereja Toraja)");
+    expect(createApproverAccount).not.toHaveBeenCalled();
+    expect(deployMultiRelease).not.toHaveBeenCalled();
   });
 
   it("rejects a non-JSON body", async () => {

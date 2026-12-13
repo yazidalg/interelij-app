@@ -9,6 +9,8 @@ import type { Place } from "@/lib/places";
 
 export type DonorProfile = {
   name: string;
+  /** Profile photo as a small JPEG data URL (downscaled on this device, never uploaded). */
+  photo: string;
   religion: string;
   hometown: Place | null;
   livingIn: string;
@@ -18,7 +20,7 @@ export type DonorProfile = {
 
 const KEY = "ij-donor";
 const EVENT = "ij:donor";
-const BLANK: DonorProfile = { name: "", religion: "", hometown: null, livingIn: "", follows: [], codes: [] };
+const BLANK: DonorProfile = { name: "", photo: "", religion: "", hometown: null, livingIn: "", follows: [], codes: [] };
 
 let cache: { raw: string | null; value: DonorProfile } = { raw: null, value: BLANK };
 
@@ -70,6 +72,28 @@ const subscribe = (cb: () => void) => {
 };
 
 export const useDonorProfile = () => useSyncExternalStore(subscribe, read, () => BLANK);
+
+/** Reads an image file and downscales it to a square JPEG data URL small enough for localStorage. */
+export function readPhoto(file: File, size = 256): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) return reject(new Error("type"));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height);
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      c.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("read"));
+    };
+    img.src = url;
+  });
+}
 
 export const RELIGIONS: [string, string, string][] = [
   ["", "Prefer not to say", "Tidak ingin mengisi"],

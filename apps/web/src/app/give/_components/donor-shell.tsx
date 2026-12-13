@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Icon, Ring, type IconName } from "@/components/proto/icon";
 import { useDonorProfile } from "@/lib/donor-profile";
 import { LangSwitch, useLang } from "@/lib/i18n";
@@ -29,9 +29,19 @@ export function DonorShell({ children }: { children: ReactNode }) {
   const { lang, t } = useLang();
   const profile = useDonorProfile();
   const home = path === "/give";
+  const top = useRef<HTMLElement>(null);
+  // The home header floats over the hero and turns solid once the page scrolls (prototype: .dtop-over.is-scrolled).
+  useEffect(() => {
+    const el = top.current;
+    if (!el || !home) return;
+    const on = () => el.classList.toggle("is-scrolled", window.scrollY > 40);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, [home]);
   return (
     <div className="ij-proto donor" lang={lang}>
-      <header className={`dtop${home ? " dtop-over" : ""}`}>
+      <header ref={top} className={`dtop${home ? " dtop-over" : ""}`}>
         <div className="dtop-in">
           <Link className="brand" href="/give">
             <Ring />
@@ -47,7 +57,14 @@ export function DonorShell({ children }: { children: ReactNode }) {
           <div className="top-actions">
             <LangSwitch t={t} lang={lang} />
             <Link className={`me-chip${path === "/give/profile" ? " is-on" : ""}`} href="/give/profile" aria-label={t("Profile", "Profil")}>
-              {profile.name ? initials(profile.name) : <Icon name="user" />}
+              {profile.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- a local data URL, nothing to optimise
+                <img className="me-photo" src={profile.photo} alt="" />
+              ) : profile.name ? (
+                initials(profile.name)
+              ) : (
+                <Icon name="user" />
+              )}
             </Link>
           </div>
         </div>

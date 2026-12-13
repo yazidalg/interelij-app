@@ -6,7 +6,7 @@ import { Icon, Ring } from "@/components/proto/icon";
 import { useDonorWallet } from "@/components/wallet/donor-wallet";
 import { shortId } from "@/lib/config";
 import type { DashboardData } from "@/lib/dashboard";
-import { RELIGIONS, forgetProfile, greeting, saveProfile, useDonorProfile } from "@/lib/donor-profile";
+import { RELIGIONS, forgetProfile, greeting, readPhoto, saveProfile, useDonorProfile } from "@/lib/donor-profile";
 import type { FeedEvent } from "@/lib/feed";
 import { useLang } from "@/lib/i18n";
 import { DIASPORA, km, placeOf } from "@/lib/places";
@@ -47,6 +47,18 @@ export function GiveExplore({ data }: { data: DashboardData }) {
           <span className="sr">{t("Search", "Cari")}</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Name or city", "Nama atau kota")} autoComplete="off" />
         </label>
+        {/* Chips on wide screens, a dropdown on phones (proto-app.css). */}
+        <label className="sr" htmlFor="faith-select">
+          {t("Faith", "Agama")}
+        </label>
+        <select id="faith-select" className="field select faith-select" value={only} onChange={(e) => setOnly(e.target.value as WorshipType | "")}>
+          <option value="">{t("All faiths", "Semua agama")}</option>
+          {WORSHIP_TYPES.filter((w) => w !== "other").map((w) => (
+            <option key={w} value={w}>
+              {FAITHS[w].label} · {t(FAITHS[w].en, FAITHS[w].id)}
+            </option>
+          ))}
+        </select>
         <div className="faith-chips" role="group" aria-label={t("Faith", "Agama")}>
           {(["", ...WORSHIP_TYPES.filter((w) => w !== "other")] as const).map((k) => (
             <button key={k || "all"} className={`chip-toggle${only === k ? " is-on" : ""}`} type="button" aria-pressed={only === k} onClick={() => setOnly(k)}>
@@ -294,6 +306,16 @@ export function GiveProfile() {
   const wallet = useDonorWallet();
   const p = useDonorProfile();
   const [saved, setSaved] = useState(false);
+  const [photoErr, setPhotoErr] = useState<string | null>(null);
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      saveProfile({ photo: await readPhoto(file) });
+      setPhotoErr(null);
+    } catch {
+      setPhotoErr(t("That file isn’t a photo we can read.", "File itu bukan foto yang bisa dibaca."));
+    }
+  };
   const save = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -312,6 +334,33 @@ export function GiveProfile() {
           )}
         </p>
       </div>
+      <section className="panel profile-photo">
+        <span className="avatar avatar-lg" aria-hidden="true">
+          {p.photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a local data URL, nothing to optimise
+            <img src={p.photo} alt="" />
+          ) : (
+            (p.name || "?").slice(0, 1).toUpperCase()
+          )}
+        </span>
+        <div>
+          <p className="lbl">{t("Profile photo", "Foto profil")}</p>
+          <p className="hint">{t("Kept on this device only. Never uploaded or shown to stewards.", "Hanya disimpan di perangkat ini. Tidak pernah diunggah atau ditampilkan ke pengurus.")}</p>
+          <div className="stage-actions">
+            <label className="btn btn-quiet btn-sm">
+              <Icon name="user" />
+              {p.photo ? t("Change photo", "Ganti foto") : t("Add photo", "Tambah foto")}
+              <input type="file" accept="image/*" hidden onChange={(e) => pickPhoto(e.target.files?.[0]).finally(() => (e.target.value = ""))} />
+            </label>
+            {p.photo && (
+              <button className="btn btn-quiet btn-sm" type="button" onClick={() => saveProfile({ photo: "" })}>
+                {t("Remove photo", "Hapus foto")}
+              </button>
+            )}
+          </div>
+          {photoErr && <p className="form-err">{photoErr}</p>}
+        </div>
+      </section>
       <form className="panel profile-form" onSubmit={save} key={`${p.name}|${p.religion}|${p.livingIn}`} onChange={() => setSaved(false)}>
         <label className="lbl" htmlFor="pf-n">
           {t("What should we call you?", "Mau dipanggil apa?")}

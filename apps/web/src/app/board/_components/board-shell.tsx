@@ -194,7 +194,7 @@ export function BoardGate() {
   }, [steward.address, router]);
   return (
     <div className="ij-proto" lang={lang}>
-      <header className="start-top" style={{ position: "static", padding: "16px 20px" }}>
+      <header className="gate-top">
         <Link className="brand" href="/">
           <Ring />
           intereliJ

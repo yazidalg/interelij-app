@@ -11,7 +11,6 @@ import { faith, formatIdr, formatUsdc } from "@/lib/program";
 export const isNews = (e: FeedEvent) => e.type !== "donation";
 
 export function NewsItem({ e, t, locale }: { e: FeedEvent; t: T; locale: string }) {
-  const stage = e.stage !== null ? ` · ${t("stage", "tahap")} ${e.stage + 1}` : "";
   let kind = "";
   let title = "";
   let body: React.ReactNode = null;
@@ -67,12 +66,7 @@ export function NewsItem({ e, t, locale }: { e: FeedEvent; t: T; locale: string 
         <Link href={`/programs/${e.programId}`}>{e.programName}</Link> · {faith(e.worshipType).label} · {fmtDate(e.at, locale)}
       </p>
       <p className="news-title">{title}</p>
-      {e.type !== "program" && (
-        <p className="news-ref subtle">
-          {e.programName}
-          {stage}
-        </p>
-      )}
+      {e.stage !== null && <p className="news-ref subtle">{`${t("Stage", "Tahap")} ${e.stage + 1}`}</p>}
       {body && <div className="news-body">{body}</div>}
     </li>
   );

@@ -9,14 +9,15 @@
 }
 .ij-dash .wc-popup-h { font-weight: 600; font-size: 15px; }
 .ij-dash .wc-popup .btn { align-self: flex-start; }
-@media (max-width: 860px) { .ij-dash .wc-popup { left: 16px; right: 16px; bottom: 84px; max-width: none; } }
+@media (max-width: 860px) { .ij-dash .wc-popup { left: 12px; right: 12px; bottom: 12px; max-width: none; } }
 
 /* Signed-in steward notice on the public dashboard */
 .ij-dash .notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; padding: 14px 16px; border-radius: 14px; background: color-mix(in oklab, var(--ink) 8%, #fff); font-size: 14.5px; }
 
 /* The app keeps the prototype shells inside the root layout's flex column */
 .ij-dash .ij-proto { flex: 1; min-height: 100vh; }
-.ij-dash .ij-proto.start { position: relative; }
+/* Keeps the prototype's z-index:-1 photo backdrops above the .ij-dash background */
+.ij-dash .ij-proto { isolation: isolate; }
 .ij-dash .ij-proto .stage-name a { color: inherit; text-decoration: none; }
 .ij-dash .ij-proto .stage-name a:hover { text-decoration: underline; }
 .ij-dash .ij-proto .addr { font-family: var(--font-mono); font-size: 13px; }
@@ -24,3 +25,31 @@
 .ij-dash .ij-proto .program-embed { display: flex; flex-direction: column; gap: 12px; }
 .ij-dash .ij-proto .program-embed ol { list-style: none; padding: 0; }
 .ij-dash .ij-proto .map-box .leaflet-container, .ij-dash .ij-proto .map-box.leaflet-container { font: inherit; }
+.ij-dash .ij-proto .gate-top { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; }
+.ij-dash .ij-proto .gate-top .brand { color: var(--ink); }
+.ij-dash .ij-proto .wcard .link-btn { color: var(--p-inv-ink); margin-top: 8px; position: relative; }
+
+/* Explore: faith chips on wide screens, a dropdown on phones */
+.ij-dash .ij-proto select.faith-select { display: none; }
+@media (max-width: 600px) {
+  .ij-dash .ij-proto select.faith-select { display: block; }
+  .ij-dash .ij-proto .explore-bar .faith-chips { display: none; }
+}
+/* ij-theme.css makes .field a flex column (a label wrapper there); prototype .field is the input itself */
+.ij-dash .ij-proto .field { display: block; width: 100%; }
+/* Chrome puts the text of an appearance:none select at the top unless the box sets its own vertical rhythm */
+.ij-dash .ij-proto select.field { height: 40px; padding-top: 9px; padding-bottom: 9px; line-height: 20px; }
+
+/* Donor profile photo (local only) */
+.ij-dash .ij-proto .profile-photo { display: flex; align-items: center; gap: 18px; }
+.ij-dash .ij-proto .profile-photo .avatar { width: 72px; height: 72px; font-size: 24px; overflow: hidden; flex: none; }
+.ij-dash .ij-proto .profile-photo .avatar img, .ij-dash .ij-proto .me-chip .me-photo { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.ij-dash .ij-proto .me-chip { overflow: hidden; }
+.ij-dash .ij-proto .panel.profile-photo { flex-direction: row; align-items: center; max-width: 560px; width: 100%; }
+.ij-dash .ij-proto .profile-photo .stage-actions { margin-top: 10px; }
+.ij-dash .ij-proto .profile-form ~ .panel { max-width: 560px; width: 100%; }
+/* The trust line is one sentence in the app (the prototype's was shorter): keep the lock icon inline with it */
+.ij-dash .ij-proto .hrow-trust { display: block; }
+.ij-dash .ij-proto .hrow-trust .inline-ic { display: inline-block; vertical-align: -3px; margin-right: 4px; }
+/* ij-theme.css caps page titles at 18ch; the prototype's own heads set their width */
+.ij-dash .ij-proto h1 { max-width: none; }

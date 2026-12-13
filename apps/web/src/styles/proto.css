@@ -47,11 +47,11 @@
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "ss01";
 }
-.ij-dash .ij-proto h1, .ij-dash .ij-proto h2, .ij-dash .ij-proto h3, .ij-dash .ij-proto p, .ij-dash .ij-proto dl, .ij-dash .ij-proto dd, .ij-dash .ij-proto ol, .ij-dash .ij-proto ul { margin: 0; }
-.ij-dash .ij-proto ol, .ij-dash .ij-proto ul { padding: 0; list-style: none; }
-.ij-dash .ij-proto a { color: inherit; }
-.ij-dash .ij-proto button { font: inherit; color: inherit; }
-.ij-dash .ij-proto svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+:where(.ij-dash .ij-proto) h1, :where(.ij-dash .ij-proto) h2, :where(.ij-dash .ij-proto) h3, :where(.ij-dash .ij-proto) p, :where(.ij-dash .ij-proto) dl, :where(.ij-dash .ij-proto) dd, :where(.ij-dash .ij-proto) ol, :where(.ij-dash .ij-proto) ul { margin: 0; }
+:where(.ij-dash .ij-proto) ol, :where(.ij-dash .ij-proto) ul { padding: 0; list-style: none; }
+:where(.ij-dash .ij-proto) a { color: inherit; }
+:where(.ij-dash .ij-proto) button { font: inherit; color: inherit; }
+:where(.ij-dash .ij-proto) svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 .ij-dash .ij-proto .mono { font-family: var(--font-mono); font-feature-settings: "zero" 0; letter-spacing: -.01em; }
 .ij-dash .ij-proto .subtle { color: var(--ink-soft); }

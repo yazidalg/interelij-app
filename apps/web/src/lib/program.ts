@@ -47,6 +47,26 @@ export const createProgramSchema = z
 
 export type CreateProgramInput = z.infer<typeof createProgramSchema>;
 
+/**
+ * One steward account, one house of worship (even under the same foundation, and never across faiths).
+ * A house is its faith, its city and its board of stewards: a board may run several programs for its own house,
+ * but an account already on another house's board cannot join this one. Returns the reason, or null.
+ */
+export function houseConflict(
+  input: Pick<CreateProgramInput, "worshipType" | "city" | "stewards">,
+  existing: Pick<Program, "name" | "worshipType" | "city" | "stewards">[],
+): string | null {
+  const city = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+  for (const p of existing) {
+    const shared = input.stewards.filter((s) => p.stewards.includes(s));
+    if (!shared.length) continue;
+    const sameBoard = p.stewards.length === input.stewards.length && p.stewards.every((s) => input.stewards.includes(s));
+    if (p.worshipType === input.worshipType && city(p.city) === city(input.city) && sameBoard) continue;
+    return `Steward ${shared[0].slice(0, 4)}…${shared[0].slice(-4)} already serves another house of worship (${p.name}). Each steward account serves one house of worship only; use a separate account for this one.`;
+  }
+  return null;
+}
+
 /** Rupiah to USDC at an indicative rate, rounded to cents (Trustless Work takes plain numbers). */
 export function idrToUsdc(idr: number, idrPerUsdc: number): number {
   return Math.round((idr / idrPerUsdc) * 100) / 100;

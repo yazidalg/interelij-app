@@ -1,13 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type SubmitEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { StewardOnboarding } from "@/components/steward-onboarding";
 import { Button } from "@/components/ui/button";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { publicConfig } from "@/lib/config";
 import { ApiError, friendlyError, postJson } from "@/lib/errors";
-import { FAITHS, PRESETS, WORSHIP_TYPES, formatIdr, formatUsdc, idrToUsdc, type CreateProgramInput } from "@/lib/program";
+import { FAITHS, PRESETS, WORSHIP_TYPES, formatIdr, formatUsdc, idrToUsdc, type CreateProgramInput, type Program } from "@/lib/program";
 
 // Theme classes (src/styles/ij-theme.css); inputs are 16px on phones so iOS does not zoom on focus.
 const input = "input";
@@ -29,6 +29,21 @@ export default function NewProgramPage() {
   });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // One steward account serves one house of worship: if this account already does, the new program is for that
+  // house, with the same faith, city and board (the server enforces it too).
+  const [programs, setPrograms] = useState<Program[] | null>(null);
+  useEffect(() => {
+    if (!steward.address) return;
+    let live = true;
+    fetch("/api/programs")
+      .then((r) => r.json())
+      .then((j: { programs: Program[] }) => live && setPrograms(j.programs))
+      .catch(() => live && setPrograms([]));
+    return () => {
+      live = false;
+    };
+  }, [steward.address]);
+  const house = programs?.find((p) => p.stewards.includes(steward.address ?? "")) ?? null;
 
   // Signed out (e.g. arriving from the landing page): explain and sign in here; the form follows.
   if (!steward.address) return <StewardOnboarding />;
@@ -36,6 +51,9 @@ export default function NewProgramPage() {
   const stage2Idr = Math.max(form.targetIdr - form.stage1Idr, 0);
   const rate = publicConfig.idrPerUsdc;
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const worshipType = house?.worshipType ?? form.worshipType;
+  const city = house?.city ?? form.city;
+  const otherStewards = house ? house.stewards.filter((s) => s !== steward.address) : form.otherStewards;
 
   async function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,8 +61,8 @@ export default function NewProgramPage() {
     setError(null);
     const body: CreateProgramInput = {
       name: form.name,
-      worshipType: form.worshipType,
-      city: form.city,
+      worshipType,
+      city,
       description: form.description,
       targetIdr: form.targetIdr,
       stages: [
@@ -52,7 +70,7 @@ export default function NewProgramPage() {
         { title: form.stage2Title, amountIdr: stage2Idr },
       ],
       preset: "collective-2-of-3",
-      stewards: [steward.address!, ...form.otherStewards.map((s) => s.trim())],
+      stewards: [steward.address!, ...otherStewards.map((s) => s.trim())],
       creator: steward.address!,
     };
     try {
@@ -76,6 +94,12 @@ export default function NewProgramPage() {
       <form onSubmit={submit} className="flex flex-col gap-4">
         <fieldset className="card">
           <legend>House of worship</legend>
+          {house && (
+            <p className="card-note" role="note">
+              Your account serves <b>{house.name}</b> ({FAITHS[house.worshipType].label}, {house.city}). Each steward account serves one house
+              of worship, so this new program is for the same house and board. To register another house of worship, use a separate account.
+            </p>
+          )}
           <label className={label}>
             Name
             <input className={input} required minLength={3} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Masjid Al-Ikhlas" />
@@ -83,7 +107,7 @@ export default function NewProgramPage() {
           <div className="grid grid-cols-2 gap-3">
             <label className={label}>
               Type
-              <select className={input} value={form.worshipType} onChange={(e) => set("worshipType", e.target.value as typeof form.worshipType)}>
+              <select className={input} value={worshipType} disabled={!!house} onChange={(e) => set("worshipType", e.target.value as typeof form.worshipType)}>
                 {WORSHIP_TYPES.map((t) => (
                   <option key={t} value={t}>
                     {FAITHS[t].label} ({FAITHS[t].en})
@@ -93,7 +117,7 @@ export default function NewProgramPage() {
             </label>
             <label className={label}>
               City
-              <input className={input} required minLength={2} value={form.city} onChange={(e) => set("city", e.target.value)} placeholder="Bandung" />
+              <input className={input} required minLength={2} value={city} readOnly={!!house} onChange={(e) => set("city", e.target.value)} placeholder="Bandung" />
             </label>
           </div>
           <label className={label}>
@@ -147,7 +171,7 @@ export default function NewProgramPage() {
             Steward 1 (you)
             <input className={`${input} mono`} readOnly value={steward.address} />
           </label>
-          {form.otherStewards.map((s, i) => (
+          {otherStewards.map((s, i) => (
             <label key={i} className={label}>
               Steward {i + 2}
               <input
@@ -155,6 +179,7 @@ export default function NewProgramPage() {
                 required
                 placeholder="G…"
                 value={s}
+                readOnly={!!house}
                 onChange={(e) => set("otherStewards", form.otherStewards.map((x, j) => (j === i ? e.target.value : x)))}
               />
             </label>

@@ -69,7 +69,7 @@ export const DIASPORA: { name: string; country: string; lat: number; lng: number
 ).map(([name, country, lat, lng]) => ({ name, country, lat, lng }));
 
 /** "Kota Tarakan" and "Kabupaten Bone" read as "Tarakan" and "Bone". */
-export const townShort = (n: string) => String(n || "").replace(/^Kotas+|^Kabupatens+/i, "").trim();
+export const townShort = (n: string) => String(n || "").replace(/^(Kota|Kabupaten)\s+/i, "").trim();
 
 const norm = (s: string) => townShort(s).toLowerCase().replace(/[^a-z]/g, "");
 

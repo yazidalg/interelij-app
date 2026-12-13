@@ -10,6 +10,9 @@ import { BoardGate, BoardShell } from "./_components/board-shell";
 
 export const metadata = { title: "Board · intereliJ" };
 
+// Signed-out visitors get the sign-in gate instead of the page, so pages cannot be validated for instant navigation.
+export const instant = false;
+
 export default function BoardLayout({ children }: LayoutProps<"/board">) {
   return (
     <Suspense fallback={<p className="muted-p" style={{ padding: "96px 20px", textAlign: "center" }}>Reading your programs on Stellar…</p>}>
