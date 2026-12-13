@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
+import { WalletConnectStatus } from "@/components/wallet/walletconnect-notice";
+import { useLang } from "@/lib/i18n";
 
 const FREIGHTER_URL = "https://www.freighter.app";
 
@@ -12,45 +14,57 @@ const FREIGHTER_URL = "https://www.freighter.app";
  */
 export function StewardOnboarding() {
   const steward = useStewardWallet();
+  const { t } = useLang();
   const missingFreighter = /not installed/i.test(steward.error ?? "");
 
   return (
     <main className="page">
       <header className="head">
         <div>
-          <p className="eyebrow">New program · Stellar testnet</p>
-          <h1>Register a house of worship</h1>
+          <p className="eyebrow">{t("New program · Stellar testnet", "Program baru · Stellar testnet")}</p>
+          <h1>{t("Register a house of worship", "Daftarkan rumah ibadah")}</h1>
           <p className="lead">
-          Create a program for your mosque, church, temple or vihara. Donations wait in an escrow on Stellar and
-          each stage is released only after 2 of your 3 stewards approve. This demo runs on Stellar testnet with
-          test money.
-        </p>
+            {t(
+              "Create a program for your mosque, church, pura, vihara, klenteng or synagogue. Donations wait in an escrow on Stellar and each stage is released only after 2 of your 3 stewards approve. This demo runs on Stellar testnet with test money.",
+              "Buat program untuk masjid, gereja, pura, vihara, klenteng atau sinagoga Anda. Donasi menunggu di escrow di Stellar dan tiap tahap baru cair setelah 2 dari 3 pengurus menyetujui. Demo ini berjalan di Stellar testnet dengan uang uji.",
+            )}
+          </p>
         </div>
       </header>
 
       <section className="card">
-        <h2>Before you start</h2>
+        <h2>{t("Before you start", "Sebelum mulai")}</h2>
         <ol className="steps">
           <li>
-            Install the{" "}
+            {t("Install the", "Pasang")}{" "}
             <a className="underline" href={FREIGHTER_URL} target="_blank" rel="noreferrer">
-              Freighter wallet
+              {t("Freighter wallet", "dompet Freighter")}
             </a>{" "}
-            browser extension and create an account. Stewards sign with it.
+            {t(
+              "(browser extension on a computer, or the app on a phone) and create an account. Stewards sign with it.",
+              "(ekstensi browser di komputer, atau aplikasi di HP) lalu buat akun. Pengurus menandatangani dengannya.",
+            )}
           </li>
-          <li>In Freighter, switch the network to Testnet.</li>
-          <li>Have the Stellar addresses (G…) of your two co-stewards ready.</li>
-          <li>Sign in below. The program form opens right after.</li>
+          <li>{t("In Freighter, switch the network to Testnet.", "Di Freighter, ganti jaringan ke Testnet.")}</li>
+          <li>{t("Have the Stellar addresses (G…) of your two co-stewards ready.", "Siapkan alamat Stellar (G…) dua pengurus lainnya.")}</li>
+          <li>
+            {t(
+              "One steward account serves one house of worship. Use a separate account for each house.",
+              "Satu akun pengurus hanya untuk satu rumah ibadah. Gunakan akun terpisah untuk tiap rumah ibadah.",
+            )}
+          </li>
+          <li>{t("Sign in below. The program form opens right after.", "Masuk di bawah. Form program langsung terbuka setelahnya.")}</li>
         </ol>
+        <WalletConnectStatus />
         <Button size="lg" onClick={steward.connect} disabled={steward.connecting}>
-          {steward.connecting ? "Check Freighter to sign in…" : "Sign in with Freighter"}
+          {steward.connecting ? t("Check Freighter to sign in…", "Cek Freighter untuk masuk…") : t("Sign in with Freighter", "Masuk dengan Freighter")}
         </Button>
         {steward.error && (
           <p role="alert" className="err">
             {steward.error}{" "}
             {missingFreighter && (
               <a className="underline" href={FREIGHTER_URL} target="_blank" rel="noreferrer">
-                Get Freighter
+                {t("Get Freighter", "Pasang Freighter")}
               </a>
             )}
           </p>
@@ -58,13 +72,13 @@ export function StewardOnboarding() {
       </section>
 
       <p className="card-note">
-        Just looking around?{" "}
+        {t("Just looking around?", "Hanya melihat-lihat?")}{" "}
         <Link className="underline" href="/dashboard">
-          Browse programs
+          {t("Browse programs", "Lihat program")}
         </Link>{" "}
-        to see escrow balances, stages and objections live, or{" "}
+        {t("to see escrow balances, stages and objections live, or", "untuk melihat saldo escrow, tahap dan keberatan secara langsung, atau")}{" "}
         <Link className="underline" href="/lookup">
-          look up a donation
+          {t("look up a donation", "cek donasi")}
         </Link>
         .
       </p>

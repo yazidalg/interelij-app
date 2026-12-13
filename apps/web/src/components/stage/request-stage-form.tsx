@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { api, friendlyError } from "@/lib/errors";
+import { useLang } from "@/lib/i18n";
 
 export function RequestStageForm({ programId, index }: { programId: string; index: number }) {
   const router = useRouter();
+  const { t } = useLang();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,12 +29,15 @@ export function RequestStageForm({ programId, index }: { programId: string; inde
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 rounded-lg border border-dashed p-3">
-      <p className="text-sm font-medium">Request this stage</p>
+      <p className="text-sm font-medium">{t("Request this stage", "Ajukan tahap ini")}</p>
       <p className="text-sm text-muted-foreground">
-        Upload the invoice. Donors can then object anonymously before the stewards approve.
+        {t(
+          "Upload the invoice. Donors can then object anonymously before the stewards approve.",
+          "Unggah nota. Donatur lalu bisa mengajukan keberatan anonim sebelum pengurus menyetujui.",
+        )}
       </p>
       <label className="flex flex-col gap-1 text-sm font-medium">
-        Invoice (PDF, PNG or JPEG, up to 5 MB)
+        {t("Invoice (PDF, PNG or JPEG, up to 5 MB)", "Nota (PDF, PNG atau JPEG, maks. 5 MB)")}
         <input
           name="invoice"
           type="file"
@@ -41,14 +46,14 @@ export function RequestStageForm({ programId, index }: { programId: string; inde
           className="w-full text-sm font-normal file:mr-3 file:rounded-lg file:border file:bg-background file:px-3 file:py-2 file:text-sm file:font-medium"
         />
       </label>
-      <textarea name="note" rows={2} placeholder="What the invoice covers" className="rounded-lg border bg-background px-3 py-2 text-base sm:text-sm" />
+      <textarea name="note" rows={2} placeholder={t("What the invoice covers", "Isi nota ini untuk apa")} className="rounded-lg border bg-background px-3 py-2 text-base sm:text-sm" />
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
       <Button type="submit" size="lg" disabled={busy}>
-        {busy ? "Uploading and opening objections on Stellar…" : "Request stage"}
+        {busy ? t("Uploading and opening objections on Stellar…", "Mengunggah dan membuka masa keberatan di Stellar…") : t("Request stage", "Ajukan tahap")}
       </Button>
     </form>
   );

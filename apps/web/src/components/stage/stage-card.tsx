@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { expert, shortId } from "@/lib/config";
+import { useLang } from "@/lib/i18n";
 import { formatIdr, formatUsdc, type Stage } from "@/lib/program";
 import type { StageView } from "@/lib/server/program-view";
 import { PHASE, stagePhase } from "@/lib/stage-phase";
@@ -33,6 +34,7 @@ const TxLink = ({ hash, children }: { hash: string; children: ReactNode }) => (
 
 export function StageCard({ programId, index, stage, view, stewards, approvalsTarget, payoutAccount, canRequest, children }: StageCardProps) {
   const steward = useStewardWallet();
+  const { t } = useLang();
   const isSteward = !!steward.address && stewards.includes(steward.address);
   const { state, objections } = view;
   const phase = PHASE[stagePhase(view)];
@@ -48,23 +50,23 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
             {formatIdr(stage.amountIdr)} · {formatUsdc(stage.amountUsdc)}
           </p>
         </div>
-        <span className={`pill shrink-0 ${phase.pill}`}>{phase.en}</span>
+        <span className={`pill shrink-0 ${phase.pill}`}>{t(phase.en, phase.id)}</span>
       </div>
 
       {state && (
         <div className="flex flex-col gap-1 text-sm">
           <p>
-            Requested by steward <span className="font-mono">{shortId(state.requestedBy)}</span>
+            {t("Requested by steward", "Diajukan oleh pengurus")} <span className="font-mono">{shortId(state.requestedBy)}</span>
             {state.note && <>: {state.note}</>}
           </p>
           <p className="flex flex-wrap gap-x-3">
             <a className="underline" href={state.invoice.url} target="_blank" rel="noreferrer">
-              Invoice ({state.invoice.name})
+              {t("Invoice", "Nota")} ({state.invoice.name})
             </a>
-            <TxLink hash={state.windowTxHash}>Objections opened</TxLink>
-            {state.evidenceTxHash && <TxLink hash={state.evidenceTxHash}>Invoice recorded on escrow</TxLink>}
-            {state.approveTxHash && <TxLink hash={state.approveTxHash}>Approved 2 of 3</TxLink>}
-            {state.releaseTxHash && <TxLink hash={state.releaseTxHash}>Released</TxLink>}
+            <TxLink hash={state.windowTxHash}>{t("Objections opened", "Masa keberatan dibuka")}</TxLink>
+            {state.evidenceTxHash && <TxLink hash={state.evidenceTxHash}>{t("Invoice recorded on escrow", "Nota tercatat di escrow")}</TxLink>}
+            {state.approveTxHash && <TxLink hash={state.approveTxHash}>{t("Approved 2 of 3", "Disetujui 2 dari 3")}</TxLink>}
+            {state.releaseTxHash && <TxLink hash={state.releaseTxHash}>{t("Released", "Dicairkan")}</TxLink>}
           </p>
         </div>
       )}
@@ -72,17 +74,25 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
       {state && objections && (
         <div className={`rounded-lg p-3 text-sm ${objections.held ? "pill-held" : "bg-card"}`}>
           <p className="font-medium">
-            {objections.objections} verified objection{objections.objections === 1 ? "" : "s"} from {objections.donors} donor
-            {objections.donors === 1 ? "" : "s"}
+            {t(
+              `${objections.objections} verified objection${objections.objections === 1 ? "" : "s"} from ${objections.donors} donor${objections.donors === 1 ? "" : "s"}`,
+              `${objections.objections} keberatan terverifikasi dari ${objections.donors} donatur`,
+            )}
           </p>
           {state.status === "requested" ? (
             <p>
               {objections.held
-                ? "On hold: objections reached a third of donors, so stewards cannot approve this stage."
-                : `Approval is blocked if objections reach a third of donors (${Math.max(1, Math.ceil(objections.donors / 3))}).`}
+                ? t(
+                    "On hold: objections reached a third of donors, so stewards cannot approve this stage.",
+                    "Ditahan: keberatan mencapai sepertiga donatur, jadi pengurus tidak bisa menyetujui tahap ini.",
+                  )
+                : t(
+                    `Approval is blocked if objections reach a third of donors (${Math.max(1, Math.ceil(objections.donors / 3))}).`,
+                    `Persetujuan diblokir jika keberatan mencapai sepertiga donatur (${Math.max(1, Math.ceil(objections.donors / 3))}).`,
+                  )}
             </p>
           ) : (
-            <p className="text-muted-foreground">Objections closed when the stage was approved.</p>
+            <p className="text-muted-foreground">{t("Objections closed when the stage was approved.", "Masa keberatan ditutup saat tahap disetujui.")}</p>
           )}
         </div>
       )}
