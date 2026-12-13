@@ -1,5 +1,5 @@
 import "server-only";
-import type { Donation, Program, StageState } from "@/lib/program";
+import type { Donation, Program, StageReport, StageState } from "@/lib/program";
 import { getStageObjections, type StageObjections } from "./registry";
 import { getStore } from "./store";
 import { getEscrow } from "./trustless-work";
@@ -13,6 +13,8 @@ export type StageView = {
   state: StageState | null;
   /** From the registry contract. Null when the read failed. */
   objections: StageObjections | null;
+  /** The steward's report after release (paid receipt, work photos), once posted. */
+  report: StageReport | null;
 };
 
 export type ProgramView = {
@@ -32,11 +34,12 @@ export async function getProgramView(id: string): Promise<ProgramView | null> {
   const store = getStore();
   const program = await store.getProgram(id);
   if (!program) return null;
-  const [escrow, donations, states, objections] = await Promise.all([
+  const [escrow, donations, states, objections, reports] = await Promise.all([
     getEscrow(program.escrowContractId).catch(logNull("escrow")),
     store.listDonations(id),
     store.listStages(id),
     Promise.all(program.stages.map((_, i) => getStageObjections(id, i).catch(logNull("objections")))),
+    store.listReports(id),
   ]);
   return {
     program,
@@ -45,7 +48,7 @@ export async function getProgramView(id: string): Promise<ProgramView | null> {
       const f = escrow?.milestones[i]?.flags ?? {};
       const state = states.find((s) => s.stage === i) ?? null;
       const status: StageStatus = f.disputed ? "disputed" : f.released ? "released" : f.approved ? "approved" : "funding";
-      return { status, state, objections: objections[i] };
+      return { status, state, objections: objections[i], report: reports.find((r) => r.stage === i) ?? null };
     }),
     // Receipt codes stay out of public views: they are for the donor's own lookup.
     donations: donations.map(({ txHash, amountUsdc, createdAt }) => ({ txHash, amountUsdc, createdAt })),

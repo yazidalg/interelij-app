@@ -23,6 +23,8 @@ export type DashStage = {
   requestedAt: string | null;
   note: string;
   releasedAt: string | null;
+  /** The report after release: paid receipts and work photos, for the viewer. */
+  report: { note: string; createdAt: string; receipts: { url: string; name: string }[]; photos: { url: string; name: string }[] } | null;
 };
 
 export type DashProgram = {
@@ -98,6 +100,14 @@ export function buildDashboard(views: ProgramView[]): DashboardData {
         requestedAt: v.state?.requestedAt ?? null,
         note: v.state?.note ?? "",
         releasedAt: v.state?.releasedAt ?? null,
+        report: v.report
+          ? {
+              note: v.report.note,
+              createdAt: v.report.createdAt,
+              receipts: v.report.receipts.map(({ url, name }) => ({ url, name })),
+              photos: v.report.photos.map(({ url, name }) => ({ url, name })),
+            }
+          : null,
       };
     });
     const released = dashStages.reduce((sum, s) => sum + (s.status === "released" ? s.amountUsdc : 0), 0);

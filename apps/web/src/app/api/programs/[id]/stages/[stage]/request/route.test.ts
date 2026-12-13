@@ -5,6 +5,7 @@ import type { Program, StageState } from "@/lib/program";
 const saveInvoice = vi.fn();
 const setObjectionWindow = vi.fn();
 const changeMilestoneStatus = vi.fn();
+const reported = new Set<number>();
 const stages: StageState[] = [];
 const stewards = [0, 1, 2].map(() => Keypair.random().publicKey());
 const program = {
@@ -24,6 +25,7 @@ vi.mock("@/lib/server/store", () => ({
   getStore: () => ({
     getProgram: async (id: string) => (id === program.id ? program : null),
     getStage: async (_p: string, s: number) => stages.find((x) => x.stage === s) ?? null,
+    getReport: async (_p: string, s: number) => (reported.has(s) ? { stage: s } : null),
     saveStage: async (st: StageState) => {
       stages.splice(0, stages.length, ...stages.filter((x) => x.stage !== st.stage), st);
     },
@@ -46,6 +48,7 @@ function post(stage: number, fields: { steward?: string | null; note?: string; i
 
 beforeEach(() => {
   vi.clearAllMocks();
+  reported.clear();
   stages.length = 0;
   process.env.RELEASE_SIGNER_SECRET = Keypair.random().secret();
   saveInvoice.mockResolvedValue({ url: "/api/invoices/prog1/stage0-abc.pdf", name: "nota-semen.pdf", contentType: "application/pdf", sha256: "ab".repeat(32) });
@@ -101,6 +104,10 @@ describe("POST /api/programs/[id]/stages/[stage]/request", () => {
     await post(0);
     expect((await post(1)).status).toBe(409);
     stages[0] = { ...stages[0], status: "released" };
+    const noReport = await post(1);
+    expect(noReport.status).toBe(409);
+    expect((await noReport.json()).error).toContain("Post the report for stage 1 first");
+    reported.add(0);
     expect((await post(1)).status).toBe(201);
   });
 

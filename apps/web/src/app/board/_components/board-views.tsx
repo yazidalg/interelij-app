@@ -127,7 +127,10 @@ export function BoardOverview() {
   const ps = data.programs;
   const heldOne = ps.flatMap((p) => p.stages.flatMap((s, i) => (s.status === "held" ? [{ p, s, i }] : [])))[0];
   const signedOne = ps.flatMap((p) => p.stages.flatMap((s, i) => (signable(s.status) && s.signerAddresses.includes(me) ? [{ p, s, i }] : [])))[0];
-  const ready = ps.flatMap((p) => p.stages.flatMap((s, i) => (s.status === "waiting" && (i === 0 || p.stages[i - 1].status === "released") ? [{ p, s, i }] : [])))[0];
+  const unreported = ps.flatMap((p) => p.stages.flatMap((s, i) => (s.status === "released" && !s.report ? [{ p, s, i }] : [])))[0];
+  const ready = ps.flatMap((p) =>
+    p.stages.flatMap((s, i) => (s.status === "waiting" && (i === 0 || (p.stages[i - 1].status === "released" && p.stages[i - 1].report)) ? [{ p, s, i }] : [])),
+  )[0];
   const held = ps.reduce((n, p) => n + heldOf(p), 0);
   const released = ps.reduce((n, p) => n + p.stages.reduce((m, s) => m + (s.status === "released" ? s.amountUsdc : 0), 0), 0);
   const rupiah = data.payouts.reduce((n, x) => n + (PAID.includes(x.status) ? x.fiatAmount : 0), 0);
@@ -249,6 +252,30 @@ export function BoardOverview() {
           </div>
         </div>
         <Signers p={p} s={s} me={me} dark t={t} />
+      </section>
+    );
+  } else if (unreported) {
+    const { p, s, i } = unreported;
+    attention = (
+      <section className="attention attention-warn" aria-labelledby="att-title">
+        <div className="att-main">
+          <p className="att-label">{t("Report needed", "Laporan dibutuhkan")}</p>
+          <h2 id="att-title">
+            {p.name} · {t("Stage", "Tahap")} {i + 1} · {s.title}
+          </h2>
+          <p className="att-amount mono">{formatIdr(s.amountIdr)}</p>
+          <p className="att-copy">
+            {t(
+              "Released and paid. Post the paid receipt and photos of the work so donors can see them; the next stage can be requested after that.",
+              "Sudah cair dan dibayar. Kirim kwitansi lunas dan foto pengerjaan agar donatur bisa melihatnya; tahap berikutnya bisa diajukan setelah itu.",
+            )}
+          </p>
+          <div className="att-actions">
+            <Link className="btn btn-invert" href={`/board/programs/${p.id}#stage-${i + 1}`}>
+              {t("Add report", "Isi laporan")}
+            </Link>
+          </div>
+        </div>
       </section>
     );
   } else if (ready) {
@@ -931,6 +958,9 @@ function Feed({ events, t, locale }: { events: FeedEvent[]; t: T; locale: string
             kind = "out";
             what = t(`${formatUsdc(e.amountUsdc)} released from escrow for ${ref}`, `${formatUsdc(e.amountUsdc)} dicairkan dari escrow untuk ${ref}`);
             tx = e.txHash;
+            break;
+          case "report":
+            what = t(`Report posted for ${ref}`, `Laporan dikirim untuk ${ref}`);
             break;
           case "payout":
             kind = "out";

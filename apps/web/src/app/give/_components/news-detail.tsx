@@ -10,6 +10,7 @@ import { fmtDate, type T } from "@/lib/i18n";
 import { faith, formatIdr, formatUsdc } from "@/lib/program";
 import { PHASE, holdThreshold } from "@/lib/stage-phase";
 import { DocLink } from "@/components/doc-viewer";
+import { ReportThumbs } from "@/components/stage/report-panel";
 
 // The right-hand detail of a news item (list on the left, details on the right, like a job board): what happened,
 // the stage's key numbers, every stage of the program, the money raised, and the Stellar proof. Real data only.
@@ -21,6 +22,7 @@ const KIND: Record<FeedEvent["type"], [string, string]> = {
   approved: ["Approved by stewards", "Disetujui pengurus"],
   released: ["Released from escrow", "Dicairkan dari escrow"],
   payout: ["Paid out in rupiah", "Dibayarkan dalam rupiah"],
+  report: ["Report posted", "Laporan dikirim"],
 };
 
 function explain(e: FeedEvent, t: T): string {
@@ -54,6 +56,11 @@ function explain(e: FeedEvent, t: T): string {
         : t("The payout provider paid the invoice in rupiah.", "Penyedia pembayaran membayar nota dalam rupiah.");
     case "donation":
       return t("An anonymous donation reached the escrow.", "Sebuah donasi anonim masuk ke escrow.");
+    case "report":
+      return t(
+        "The stewards posted the paid receipt and photos of the work for this stage, so donors can see how the money was used.",
+        "Pengurus mengirim kwitansi lunas dan foto pengerjaan tahap ini, agar donatur bisa melihat penggunaan dananya.",
+      );
   }
 }
 
@@ -121,7 +128,7 @@ export function NewsDetail({ e, program, t, locale, onClose }: { e: FeedEvent; p
         <section>
           <h3>{t("What happened", "Yang terjadi")}</h3>
           <p>{explain(e, t)}</p>
-          {e.type === "requested" && e.note && <p className="nd-quote">“{e.note}”</p>}
+          {(e.type === "requested" || e.type === "report") && e.note && <p className="nd-quote">“{e.note}”</p>}
           {e.type === "requested" && (
             <p>
               <DocLink className="link-quiet" items={docs} index={Math.max(0, docs.findIndex((d) => d.url === e.invoiceUrl))}>
@@ -130,6 +137,13 @@ export function NewsDetail({ e, program, t, locale, onClose }: { e: FeedEvent; p
             </p>
           )}
         </section>
+
+        {stage?.report && (
+          <section>
+            <h3>{t("Proof of the work", "Bukti pengerjaan")}</h3>
+            <ReportThumbs report={stage.report} />
+          </section>
+        )}
 
         {program && (
           <section>

@@ -56,6 +56,20 @@ export function NewsItem({ e, t, locale, selected, onSelect }: { e: FeedEvent; t
       title = t(`${formatIdr(e.fiatAmount)} paid out in rupiah`, `${formatIdr(e.fiatAmount)} dibayarkan dalam rupiah`);
       body = <p>{e.mock ? t("Simulated rupiah settlement (payout sandbox down); the USDC transfer is real.", "Penyelesaian rupiah disimulasikan (sandbox pembayaran mati); transfer USDC-nya nyata.") : e.status}</p>;
       break;
+    case "report":
+      kind = "report";
+      title = t(`Report posted: ${e.stageTitle}`, `Laporan dikirim: ${e.stageTitle}`);
+      body = (
+        <>
+          {e.note && <p>“{e.note}”</p>}
+          <p>
+            <DocLink className="link-quiet" items={e.files.map((f, i) => ({ url: f.url, name: `${e.stageTitle} · ${i + 1}` }))}>
+              {t(`See the proof (${e.files.length})`, `Lihat bukti (${e.files.length})`)}
+            </DocLink>
+          </p>
+        </>
+      );
+      break;
     case "donation":
       kind = "new";
       title = t(`Donation of ${formatUsdc(e.amountUsdc)}`, `Donasi ${formatUsdc(e.amountUsdc)}`);

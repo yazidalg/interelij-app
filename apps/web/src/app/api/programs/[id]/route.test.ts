@@ -28,11 +28,21 @@ const stage0 = { programId: "prog1", stage: 0, status: "requested" } as StageSta
 
 vi.mock("@/lib/server/trustless-work", () => ({ getEscrow }));
 vi.mock("@/lib/server/registry", () => ({ getStageObjections }));
+const report0 = {
+  programId: "prog1",
+  stage: 0,
+  createdAt: "2026-12-12T00:00:00.000Z",
+  createdBy: "GSTEWARD",
+  note: "Roof done",
+  receipts: [{ url: "https://storage.test/r.pdf", name: "r.pdf", contentType: "application/pdf", sha256: "x" }],
+  photos: [{ url: "https://storage.test/p.jpg", name: "p.jpg", contentType: "image/jpeg", sha256: "y" }],
+};
 vi.mock("@/lib/server/store", () => ({
   getStore: () => ({
     getProgram: async (id: string) => (id === program.id ? program : null),
     listDonations: async () => donations,
     listStages: async () => [stage0],
+    listReports: async () => [report0],
   }),
 }));
 
@@ -61,8 +71,8 @@ describe("GET /api/programs/[id]", () => {
     expect(getEscrow).toHaveBeenCalledWith("CESCROW1");
     expect(view.escrow).toEqual({ balanceUsdc: 7 });
     expect(view.stages).toEqual([
-      { status: "released", state: stage0, objections: { objections: 0, donors: 3, held: false, windowOpen: true } },
-      { status: "approved", state: null, objections: { objections: 1, donors: 3, held: true, windowOpen: true } },
+      { status: "released", state: stage0, objections: { objections: 0, donors: 3, held: false, windowOpen: true }, report: report0 },
+      { status: "approved", state: null, objections: { objections: 1, donors: 3, held: true, windowOpen: true }, report: null },
     ]);
   });
 

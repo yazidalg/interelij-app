@@ -311,6 +311,14 @@ function StageRow({ programId, n, s, approvalsTarget, t, docs }: { programId: st
             {t("Released to the payout account", "Dicairkan ke rekening pembayaran")}
           </a>
         )}
+        {s.report && (
+          <DocLink
+            className="subtle underline"
+            items={[...s.report.receipts, ...s.report.photos].map((f, k) => ({ url: f.url, name: `${s.title} · ${k + 1}` }))}
+          >
+            {t("Proof of the work", "Bukti pengerjaan")}
+          </DocLink>
+        )}
         {s.invoiceUrl && (
           <DocLink className="subtle underline" items={docs} index={Math.max(0, docs.findIndex((d) => d.url === s.invoiceUrl))}>
             {t("Invoice", "Nota")}

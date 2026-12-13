@@ -196,3 +196,20 @@
   .ij-dash .ij-proto .nd-facts { gap: 10px 12px; }
   .ij-dash .ij-proto .nd-proof li { flex-wrap: wrap; }
 }
+
+/* Stage reports: thumbnails of the paid receipt and work photos (components/stage/report-panel.tsx) */
+.ij-dash .rp { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; }
+.ij-dash .rp-h { font-weight: 600; }
+.ij-dash .rp-note { color: var(--ink-soft); }
+.ij-dash .rp-thumbs { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.ij-dash .rp-thumb {
+  position: relative; display: grid; place-items: center; width: 76px; height: 76px; padding: 0; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer;
+}
+.ij-dash .rp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ij-dash .rp-file { font: 600 12px var(--font-dm-mono), monospace; color: var(--ink); }
+.ij-dash .rp-tag { position: absolute; left: 4px; bottom: 4px; padding: 1px 5px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 10px; }
+.ij-dash .rp-del { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: color-mix(in oklab, #000 55%, transparent); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; }
+.ij-dash .rp-add { border-style: dashed; color: var(--ink-soft); display: flex; flex-direction: column; gap: 0; font-size: 22px; }
+.ij-dash .rp-add-t { font-size: 11px; }
+.ij-dash .rp-pick { display: flex; flex-direction: column; gap: 6px; }

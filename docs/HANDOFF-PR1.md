@@ -12,6 +12,9 @@ PR: https://github.com/yazidalg/interelij-app/pull/1 (branch `feat/freighter-mob
 - [ ] **Apply the migration** `apps/web/supabase/migrations/20261214000001_more_faiths.sql` to the Supabase
       project (SQL editor, or `supabase db push`). It lets `programs.worship_type` take `klenteng` and
       `synagogue`. Without it, creating a Klenteng or Sinagoga program fails the database check.
+- [ ] **Apply the migration** `apps/web/supabase/migrations/20261214000002_stage_reports.sql` (table
+      `stage_reports`). Without it, posting a stage report fails, and so does requesting any stage after a released
+      one (the next stage now waits for the previous stage's report).
 - [ ] **WalletConnect project id** for Freighter on phones: create a free project at https://cloud.reown.com,
       add `app.interelij.com` (and `localhost`) to its allowed domains, then set
       `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` in `apps/web/.env.local` and on Vercel
@@ -51,6 +54,13 @@ PR: https://github.com/yazidalg/interelij-app/pull/1 (branch `feat/freighter-mob
   live rate; the program page and donate panel show rupiah equivalents. It is a market price, not an oracle,
   and payouts still use the provider's quote. No key needed; CoinGecko's free tier is rate limited, which the
   cache keeps well under.
+- **Stage reports**: after a stage is released, a steward posts the paid receipt(s) and work photos
+  (`POST /api/programs/:id/stages/:stage/report`, files in the invoices bucket, row in `stage_reports`). Donors see
+  them on the program page, in the news and on the dashboard; the next stage can be requested only after the report.
+  The board overview asks for it ("Report needed").
+- **Documents open in place** (`components/doc-viewer.tsx`): invoices and report files in a frosted overlay with
+  zoom, pan and arrows between files.
+- **News** has a detail panel; **town search** covers every Indonesian city and regency (`GET /api/places`, Photon).
 - The donor home's "bridge" shows the prototype's cobe globe (program towns, home town, arc from work to home).
 
 ## Rules for future work (also for Claude Code)

@@ -155,6 +155,20 @@ export type StageState = {
   payout: PayoutRecord | null;
 };
 
+/** A file stored for a stage (invoice, paid receipt or work photo). */
+export type StoredFile = { url: string; name: string; contentType: string; sha256: string };
+
+/** What a steward posts after a stage is released: the paid receipt(s) and photos of the work. */
+export type StageReport = {
+  programId: string;
+  stage: number;
+  createdAt: string;
+  createdBy: string;
+  note: string;
+  receipts: StoredFile[];
+  photos: StoredFile[];
+};
+
 /** A verified anonymous objection, mirrored from the registry. Nothing in it identifies the donor. */
 export type ObjectionRecord = {
   programId: string;

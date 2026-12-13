@@ -10,6 +10,7 @@ import { PHASE, stagePhase } from "@/lib/stage-phase";
 import { ApprovePanel } from "./approve-panel";
 import { ObjectPanel } from "./object-panel";
 import { PayoutPanel, RetryRelease } from "./payout-panel";
+import { ReportForm, ReportView } from "./report-panel";
 import { RequestStageForm } from "./request-stage-form";
 import { DocLink } from "@/components/doc-viewer";
 
@@ -117,6 +118,16 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
         <RetryRelease programId={programId} index={index} />
       )}
       {state?.payout && <PayoutPanel programId={programId} index={index} payout={state.payout} />}
+      {state?.status === "released" &&
+        (view.report ? (
+          <ReportView report={view.report} />
+        ) : isSteward ? (
+          <ReportForm programId={programId} index={index} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t("The stewards have not posted the report (paid receipt and work photos) yet.", "Pengurus belum mengirim laporan (kwitansi lunas dan foto pengerjaan).")}
+          </p>
+        ))}
       {children}
     </li>
   );
