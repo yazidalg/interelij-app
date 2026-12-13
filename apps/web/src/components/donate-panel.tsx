@@ -8,8 +8,9 @@ import { useDonorWallet } from "@/components/wallet/donor-wallet";
 import { DEMO_FAUCET_USDC, expert, shortId } from "@/lib/config";
 import { INSUFFICIENT_USDC, api, friendlyError, postJson } from "@/lib/errors";
 import { useLang } from "@/lib/i18n";
+import { rateSource, useIdrRate } from "@/lib/use-rate";
 import { saveNote } from "@/lib/notes";
-import { formatUsdc, type Donation } from "@/lib/program";
+import { formatIdr, formatUsdc, type Donation } from "@/lib/program";
 import { commitmentOf, encodeNote, randomFieldElement, type DepositNote } from "@/lib/zk";
 
 type Props = { programId: string; escrowContractId: string };
@@ -26,6 +27,7 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
   const wallet = useDonorWallet();
   const router = useRouter();
   const { t } = useLang();
+  const rate = useIdrRate();
   const [amount, setAmount] = useState(5);
   const [step, setStep] = useState<Step>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -188,6 +190,11 @@ export function DonatePanel({ programId, escrowContractId }: Props) {
           aria-invalid={tooMuch}
         />
       </label>
+      {rate && amount > 0 && (
+        <p className="text-sm text-muted-foreground" data-testid="idr-equivalent">
+          ≈ {formatIdr(Math.round(amount * rate.idrPerUsdc))} · 1 USDC ≈ {formatIdr(Math.round(rate.idrPerUsdc))} ({rateSource(rate, t)})
+        </p>
+      )}
       {tooMuch && <p className="text-sm text-destructive">{t(INSUFFICIENT_USDC, INSUFFICIENT_ID)}</p>}
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button size="lg" onClick={donate} disabled={busy || !(amount > 0) || tooMuch}>

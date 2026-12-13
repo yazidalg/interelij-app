@@ -46,6 +46,12 @@ PR: https://github.com/yazidalg/interelij-app/pull/1 (branch `feat/freighter-mob
   Donors of any faith can give to any house.
 - **Every faith**: Klenteng and Sinagoga added (Pura stays `temple`).
 - Long explanations sit behind an "i" button (`components/proto/info-tip.tsx`); phones get bottom navigation.
+- **Live rupiah rate**: `GET /api/rate` (`src/lib/server/fx.ts`): CoinGecko USDC/IDR, else open.er-api USD/IDR,
+  cached 5 minutes, falling back to `NEXT_PUBLIC_IDR_PER_USDC` labelled "indicative". New programs store the
+  live rate; the program page and donate panel show rupiah equivalents. It is a market price, not an oracle,
+  and payouts still use the provider's quote. No key needed; CoinGecko's free tier is rate limited, which the
+  cache keeps well under.
+- The donor home's "bridge" shows the prototype's cobe globe (program towns, home town, arc from work to home).
 
 ## Rules for future work (also for Claude Code)
 

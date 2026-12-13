@@ -1,8 +1,8 @@
 import "server-only";
 import { Keypair } from "@stellar/stellar-sdk";
-import { publicConfig } from "@/lib/config";
 import { PRESETS, houseConflict, idrToUsdc, type CreateProgramInput, type Program } from "@/lib/program";
 import { serverEnv } from "./env";
+import { getIdrRate } from "./fx";
 import { createApproverAccount } from "./stellar";
 import { getStore } from "./store";
 import { deployMultiRelease } from "./trustless-work";
@@ -24,7 +24,8 @@ const newProgramId = () => {
  */
 export async function createProgram(input: CreateProgramInput): Promise<Program> {
   const preset = PRESETS[input.preset];
-  const idrPerUsdc = publicConfig.idrPerUsdc;
+  // Stage sizes in USDC use today's market rate (stored on the program); payouts use the provider's quote.
+  const idrPerUsdc = (await getIdrRate()).idrPerUsdc;
   const stages = input.stages.map((s) => ({ ...s, amountUsdc: idrToUsdc(s.amountIdr, idrPerUsdc) }));
   if (stages.some((s) => s.amountUsdc < 0.01)) throw new RangeError("Each stage must be worth at least 0.01 USDC");
   // Checked before any transaction, so a refused program costs nothing on chain.

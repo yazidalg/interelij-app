@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { publicConfig } from "@/lib/config";
 import { PLACES, placeOf } from "@/lib/places";
+import { useIdrRate } from "@/lib/use-rate";
 import { ApiError, friendlyError, postJson } from "@/lib/errors";
 import { FAITHS, PRESETS, WORSHIP_TYPES, formatIdr, formatUsdc, idrToUsdc, type CreateProgramInput, type Program } from "@/lib/program";
 
@@ -45,12 +46,14 @@ export default function NewProgramPage() {
     };
   }, [steward.address]);
   const house = programs?.find((p) => p.stewards.includes(steward.address ?? "")) ?? null;
+  const live = useIdrRate();
 
   // Signed out (e.g. arriving from the landing page): explain and sign in here; the form follows.
   if (!steward.address) return <StewardOnboarding />;
 
   const stage2Idr = Math.max(form.targetIdr - form.stage1Idr, 0);
-  const rate = publicConfig.idrPerUsdc;
+  const rate = live?.idrPerUsdc ?? publicConfig.idrPerUsdc;
+  const liveRate = !!live && live.source !== "indicative";
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
   const worshipType = house?.worshipType ?? form.worshipType;
   const city = house?.city ?? form.city;
@@ -173,8 +176,9 @@ export default function NewProgramPage() {
           </div>
           {form.targetIdr > 0 && (
             <p className="card-note">
-              {formatIdr(form.targetIdr)} is about {formatUsdc(idrToUsdc(form.targetIdr, rate))} at an indicative rate of{" "}
-              {formatIdr(rate)} per USDC. Funds are held in USDC; rupiah is paid out at the real rate at release time.
+              {formatIdr(form.targetIdr)} is about {formatUsdc(idrToUsdc(form.targetIdr, rate))} at {liveRate ? "today's market rate" : "an indicative rate"} of{" "}
+              {formatIdr(Math.round(rate))} per USDC{live?.source === "coingecko" ? " (CoinGecko)" : live?.source === "er-api" ? " (open.er-api)" : ""}. Funds are held in
+              USDC; rupiah is paid out at the payout provider&apos;s rate at release time.
             </p>
           )}
         </fieldset>

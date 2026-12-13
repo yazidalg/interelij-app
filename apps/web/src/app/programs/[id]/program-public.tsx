@@ -8,6 +8,7 @@ import { StageCard } from "@/components/stage/stage-card";
 import { expert, shortId } from "@/lib/config";
 import { saveProfile, useDonorProfile } from "@/lib/donor-profile";
 import { fmtDate, useLang } from "@/lib/i18n";
+import { rateSource, useIdrRate } from "@/lib/use-rate";
 import { faith, formatIdr, formatUsdc, idrToUsdc } from "@/lib/program";
 import type { ProgramView } from "@/lib/server/program-view";
 import { InfoTip } from "@/components/proto/info-tip";
@@ -24,6 +25,7 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
   const { t, locale } = useLang();
   const profile = useDonorProfile();
   const [copied, setCopied] = useState(false);
+  const rate = useIdrRate();
   const { program: p, escrow, donations } = view;
   const f = faith(p.worshipType);
   const totalUsdc = p.stages.reduce((s, x) => s + x.amountUsdc, 0);
@@ -72,7 +74,10 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
         <div className="figure">
           <p className="fig-label">{t("In escrow", "Di escrow")}</p>
           <p className="fig-value mono">{escrow ? formatUsdc(escrow.balanceUsdc) : t("Unavailable", "Tidak terbaca")}</p>
-          <p className="fig-note">{t("Locked until 2 of 3 stewards sign", "Terkunci sampai 2 dari 3 pengurus tanda tangan")}</p>
+          <p className="fig-note">
+            {escrow && rate ? `≈ ${formatIdr(Math.round(escrow.balanceUsdc * rate.idrPerUsdc))} · ` : ""}
+            {t("Locked until 2 of 3 stewards sign", "Terkunci sampai 2 dari 3 pengurus tanda tangan")}
+          </p>
         </div>
         <div className="figure">
           <p className="fig-label">{t("Raised", "Terkumpul")}</p>
@@ -96,7 +101,12 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
       </section>
       {!escrow && <p className="form-err">{t("Could not read the escrow from Trustless Work right now.", "Escrow belum bisa dibaca dari Trustless Work saat ini.")}</p>}
       <p className="hint">
-        {t("Rupiah target at an indicative rate.", "Target rupiah dengan kurs indikatif.")}
+        {rate
+          ? t(
+              `Today 1 USDC ≈ ${formatIdr(Math.round(rate.idrPerUsdc))} (${rateSource(rate, t)}).`,
+              `Hari ini 1 USDC ≈ ${formatIdr(Math.round(rate.idrPerUsdc))} (${rateSource(rate, t)}).`,
+            )
+          : t("Rupiah target at the rate set when the program was created.", "Target rupiah dengan kurs saat program dibuat.")}
         <InfoTip label={t("About the rate", "Tentang kurs")}>
         {t(
           `Target ${formatIdr(p.targetIdr)}, about ${formatUsdc(idrToUsdc(p.targetIdr, p.idrPerUsdc))} at the indicative rate of ${formatIdr(p.idrPerUsdc)} per USDC used when the program was created.`,
