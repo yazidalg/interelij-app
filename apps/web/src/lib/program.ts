@@ -110,7 +110,13 @@ export type Donation = {
 };
 
 export const formatIdr = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
-export const formatUsdc = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC`;
+// USDC amounts follow the language switch (1,600 USDC in English, 1.600 USDC in Indonesian). useLang() sets the
+// locale while rendering, so a whole tree formats alike; the server and the first (hydrating) render use English.
+let numberLocale = "en-US";
+export const setNumberLocale = (locale: string) => {
+  numberLocale = locale;
+};
+export const formatUsdc = (n: number, locale = numberLocale) => `${n.toLocaleString(locale, { maximumFractionDigits: 2 })} USDC`;
 
 /** A Gaian (or labelled mock) USDC to IDR payout for a released stage. */
 export type PayoutRecord = {

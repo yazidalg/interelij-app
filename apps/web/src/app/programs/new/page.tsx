@@ -6,6 +6,7 @@ import { StewardOnboarding } from "@/components/steward-onboarding";
 import { Button } from "@/components/ui/button";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { publicConfig } from "@/lib/config";
+import { PLACES, placeOf } from "@/lib/places";
 import { ApiError, friendlyError, postJson } from "@/lib/errors";
 import { FAITHS, PRESETS, WORSHIP_TYPES, formatIdr, formatUsdc, idrToUsdc, type CreateProgramInput, type Program } from "@/lib/program";
 
@@ -117,7 +118,27 @@ export default function NewProgramPage() {
             </label>
             <label className={label}>
               City
-              <input className={input} required minLength={2} value={city} readOnly={!!house} onChange={(e) => set("city", e.target.value)} placeholder="Bandung" />
+              <input
+                className={input}
+                required
+                minLength={2}
+                list="ij-places"
+                value={city}
+                readOnly={!!house}
+                onChange={(e) => set("city", e.target.value)}
+                placeholder="Kota Tarakan"
+              />
+              {/* The donor map places a program at its city's centre, so pick a listed town when you can. */}
+              <datalist id="ij-places">
+                {PLACES.map((p) => (
+                  <option key={p.name} value={p.name}>
+                    {p.province}
+                  </option>
+                ))}
+              </datalist>
+              {city.trim().length >= 2 && !placeOf(city) && (
+                <span className="card-note font-normal">Not in the town list yet, so this program will not show on the donor map.</span>
+              )}
             </label>
           </div>
           <label className={label}>

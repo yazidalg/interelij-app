@@ -165,11 +165,11 @@ export function BoardOverview() {
                     {t("Open the invoice", "Buka nota")}
                   </a>
                 ) : (
-                  "—"
+                  "-"
                 )}
                 <br />
                 <span className="subtle">
-                  {t("requested by", "diajukan oleh")} <span className="mono">{s.requestedBy ? shortId(s.requestedBy) : "—"}</span>
+                  {t("requested by", "diajukan oleh")} <span className="mono">{s.requestedBy ? shortId(s.requestedBy) : "-"}</span>
                 </span>
               </dd>
             </div>

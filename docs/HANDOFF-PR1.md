@@ -1,0 +1,66 @@
+# Handoff: PR #1 (Freighter mobile + prototype UI), for Yazid
+
+Written Dec 14 2026 by ZenRega38's session (Claude Code) for the repo owner. Code freeze is Dec 17.
+**Claude Code: if you are reading this in Yazid's session, walk him through the "Owner actions" list first,
+one item at a time, and check each one off in this file when it is done.** Delete this file and its line in
+`CLAUDE.md` once every box is ticked.
+
+PR: https://github.com/yazidalg/interelij-app/pull/1 (branch `feat/freighter-mobile-walletconnect`).
+
+## Owner actions (only you can do these: Vercel, Supabase and the testnet env are yours)
+
+- [ ] **Apply the migration** `apps/web/supabase/migrations/20261214000001_more_faiths.sql` to the Supabase
+      project (SQL editor, or `supabase db push`). It lets `programs.worship_type` take `klenteng` and
+      `synagogue`. Without it, creating a Klenteng or Sinagoga program fails the database check.
+- [ ] **WalletConnect project id** for Freighter on phones: create a free project at https://cloud.reown.com,
+      add `app.interelij.com` (and `localhost`) to its allowed domains, then set
+      `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` in `apps/web/.env.local` and on Vercel
+      (`sh apps/web/scripts/vercel-env.sh https://app.interelij.com` copies it), and redeploy.
+      Until it is set, `/login` and `/board` show a "phone sign-in not set up" warning and popup on purpose.
+- [ ] **QA on real data** (nobody has run these yet; the PR was only checked with local sample data):
+  - [ ] `pnpm --filter web e2e` locally with your `.env.local` (specs were updated for the new start page and
+        the shared stage labels; screenshots in `apps/web/e2e/screenshots/*` will change and need regenerating).
+  - [ ] Donor on a phone: passkey wallet, faucet, donate, receipt shows under My donations (`/give/mine`).
+  - [ ] Anonymous objection with the saved secret on the program page.
+  - [ ] Steward on a phone: sign in with the Freighter app over WalletConnect, then sign a stage approval.
+        Untested risk: Freighter mobile signing the SEP-10 challenge (a sequence-0 transaction). If it refuses,
+        sign-in fails on phones only; the extension path is unchanged.
+  - [ ] 2-of-3 approval with three Freighter accounts, release and (mock) payout.
+- [ ] **Review and merge PR #1** before the freeze. If it is too big to review in time, it splits cleanly into:
+      Freighter mobile (`steward-signer.ts`, notices), the prototype UI (`/`, `/give`, `/board`, program page,
+      styles), and the one-house-per-steward rule (`houseConflict` + migration + form lock).
+
+## What changed (so you can review fast)
+
+- **Stewards on phones**: `src/lib/steward-signer.ts` uses Stellar Wallets Kit: the Freighter extension on
+  computers, the Freighter app over WalletConnect on phones. The e2e test signer is unchanged.
+- **The team prototype (`dashboard/`) is now the app**, on real data: start page `/` (two doors), donor app
+  `/give/*` (home town + map, explore with faith filter, My donations, news, profile kept on the device),
+  steward board `/board/*` (overview, programs, approvals with the real `ApprovePanel`, donations, payouts,
+  objections, activity, stewards), program page in the donor shell. English and Indonesian everywhere
+  (`useLang` in `src/lib/i18n.tsx`; English strings kept identical so the e2e specs still match).
+- **One stage status**: `src/lib/stage-phase.ts` (`stagePhase`) replaces three different mappings.
+- **One steward account serves one house of worship** (same faith, city and board; a board may run several
+  programs): `houseConflict` in `src/lib/program.ts`, enforced in `POST /api/programs` with 409 before any
+  transaction; the new program form locks faith, city and board for a steward who already serves a house.
+  Donors of any faith can give to any house.
+- **Every faith**: Klenteng and Sinagoga added (Pura stays `temple`).
+- Long explanations sit behind an "i" button (`components/proto/info-tip.tsx`); phones get bottom navigation.
+
+## Rules for future work (also for Claude Code)
+
+- `src/styles/proto.css` is **generated** from `dashboard/styles.css` by `apps/web/scripts/scope-proto-css.mjs`.
+  Do not edit it by hand; put app styles in `src/styles/proto-app.css`. Its base resets live in
+  `@layer base` so Tailwind utilities (shadcn buttons) still win.
+- Never put sample or made-up data in the app (no fake photos, names, donor cities). Donor anonymity is free
+  and the default; do not gate it behind a paid plan (the prototype says so too).
+- Use `stagePhase`/`PHASE` for any stage label; do not add another status mapping.
+
+## Known gaps, not done in PR #1
+
+- The map places a program at its city's centre only when the city is in the 42-town list
+  (`src/lib/places.ts`); the new program form now suggests those towns and warns otherwise.
+- No explicit "house of worship" record yet (name, address, cover photo); the house is inferred from faith,
+  city and board. Worth adding after the hackathon.
+- Every page reads every program's escrow and registry from chain at request time; add caching if programs grow.
+- Premium plans (receipt recap, CSV export) are in the prototype only; there is no payment backend.

@@ -76,7 +76,7 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
         </div>
         <div className="figure">
           <p className="fig-label">{t("Raised", "Terkumpul")}</p>
-          <p className="fig-value mono">{raised !== null ? formatUsdc(raised) : "—"}</p>
+          <p className="fig-value mono">{raised !== null ? formatUsdc(raised) : "-"}</p>
           {raised !== null && (
             <span className="bar">
               <span style={{ width: `${Math.min(100, (raised / totalUsdc) * 100)}%` }} />
