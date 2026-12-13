@@ -1,6 +1,6 @@
 /* GENERATED from dashboard/styles.css (the team prototype) by scoping every rule under .ij-proto.
    Do not edit by hand; app-specific additions live in proto-app.css. */
-/* Tokens copied from the intereliJ company profile (interelij.vercel.app) */
+@layer base {
 .ij-dash .ij-proto {
   --p-bg: #f7f9f8;
   --p-ink: #06525c;
@@ -59,6 +59,9 @@
 .ij-dash .ij-proto .skip { position: absolute; left: 12px; top: -48px; z-index: 50; padding: 8px 12px; background: var(--ink); color: var(--bg); border-radius: var(--r-sm); }
 .ij-dash .ij-proto .skip:focus { top: 12px; }
 .ij-dash .ij-proto :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+}
+
+/* Tokens copied from the intereliJ company profile (interelij.vercel.app) */
 
 /* ---------- Shell ---------- */
 .ij-dash .ij-proto .shell { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh; }

@@ -53,3 +53,7 @@
 .ij-dash .ij-proto .hrow-trust .inline-ic { display: inline-block; vertical-align: -3px; margin-right: 4px; }
 /* ij-theme.css caps page titles at 18ch; the prototype's own heads set their width */
 .ij-dash .ij-proto h1 { max-width: none; }
+/* Follow as a full button in page heads (the prototype's round .follow is for cards) */
+.ij-dash .ij-proto .head-actions .follow { width: auto; height: 40px; border-radius: var(--r-btn); border: 0; }
+.ij-dash .ij-proto .head-actions .follow.is-on { background: var(--ink); color: var(--bg); }
+.ij-dash .ij-proto .head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

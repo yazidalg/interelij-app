@@ -6,8 +6,9 @@ import { useDonorWallet } from "@/components/wallet/donor-wallet";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { publicConfig, shortId } from "@/lib/config";
 
-// The start page, the donor app (/give) and the steward board (/board) have their own headers, as in the prototype.
-const OWN_SHELL = (path: string) => path === "/" || path.startsWith("/give") || path.startsWith("/board");
+// The start page, the donor app (/give, program pages) and the steward board (/board) have their own headers.
+const OWN_SHELL = (path: string) =>
+  path === "/" || path.startsWith("/give") || path.startsWith("/board") || (path.startsWith("/programs/") && path !== "/programs/new");
 
 export function SiteHeader() {
   const path = usePathname();

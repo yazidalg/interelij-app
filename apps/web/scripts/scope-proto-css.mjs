@@ -28,11 +28,16 @@ const map = (sel, base) => {
   if (base && /^[a-z][a-z0-9]*(::?[\w-]+(\([^)]*\))?)*$/.test(sel)) return `:where(${SCOPE}) ${sel}`;
   return `${SCOPE} ${sel}`;
 };
+// Base resets live at the top of the prototype stylesheet, before its "Shell" section. They go into Tailwind's
+// base layer: unlayered CSS beats every layer, so outside a layer they would override the utility classes that
+// shadcn components use (text colours, sizes).
+const baseLayer = postcss.atRule({ name: "layer", params: "base" });
 root.walkRules((r) => {
   if (r.parent && r.parent.type === "atrule" && /keyframes$/.test(r.parent.name)) return;
-  // Base resets live at the top of the prototype stylesheet, before its "Shell" section.
-  const base = r.source.start.line < 61;
+  const base = r.source.start.line < 61 && r.parent === root;
   r.selectors = r.selectors.map((sel) => map(sel, base));
+  if (base) baseLayer.append(r.remove());
 });
+root.prepend(baseLayer);
 writeFileSync(output, "/* GENERATED from dashboard/styles.css (the team prototype) by scoping every rule under .ij-proto.\n   Do not edit by hand; app-specific additions live in proto-app.css. */\n" + root.toString());
 console.log("rules scoped; keyframes renamed:", [...frames].join(", "));
