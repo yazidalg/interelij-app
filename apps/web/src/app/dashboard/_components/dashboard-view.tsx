@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { expert, shortId } from "@/lib/config";
+import { DocLink, type DocItem } from "@/components/doc-viewer";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import type { DashProgram, DashStage, DashboardData } from "@/lib/dashboard";
 import { useLang, type T } from "@/lib/i18n";
@@ -231,6 +232,8 @@ function ProgramCard({ p, t }: { p: DashProgram; t: T }) {
   const pct = p.totalUsdc ? Math.min(100, (p.raisedUsdc / p.totalUsdc) * 100) : 0;
   const full = p.raisedUsdc >= p.totalUsdc;
   const f = faith(p.worshipType);
+  // Every stage invoice of this program, so the viewer moves between them.
+  const DOCS = (p: DashProgram): DocItem[] => p.stages.flatMap((x, k) => (x.invoiceUrl ? [{ url: x.invoiceUrl, name: `${t("Stage", "Tahap")} ${k + 1}: ${x.title}` }] : []));
   return (
     <article className="prog">
       <div className="prog-head">
@@ -255,7 +258,7 @@ function ProgramCard({ p, t }: { p: DashProgram; t: T }) {
       </div>
       <ol className="stages">
         {p.stages.map((s, i) => (
-          <StageRow key={i} programId={p.id} n={i + 1} s={s} approvalsTarget={p.approvalsTarget} t={t} />
+          <StageRow key={i} programId={p.id} n={i + 1} s={s} approvalsTarget={p.approvalsTarget} t={t} docs={DOCS(p)} />
         ))}
       </ol>
       <div className="prog-foot">
@@ -282,7 +285,7 @@ function ProgramCard({ p, t }: { p: DashProgram; t: T }) {
   );
 }
 
-function StageRow({ programId, n, s, approvalsTarget, t }: { programId: string; n: number; s: DashStage; approvalsTarget: number; t: T }) {
+function StageRow({ programId, n, s, approvalsTarget, t, docs }: { programId: string; n: number; s: DashStage; approvalsTarget: number; t: T; docs: DocItem[] }) {
   const phase = PHASE[s.status];
   const href = `/programs/${programId}#stage-${n}`;
   const open = s.status === "objections" || s.status === "approval" || s.status === "held";
@@ -309,9 +312,9 @@ function StageRow({ programId, n, s, approvalsTarget, t }: { programId: string; 
           </a>
         )}
         {s.invoiceUrl && (
-          <a className="subtle underline" href={s.invoiceUrl} target="_blank" rel="noreferrer">
+          <DocLink className="subtle underline" items={docs} index={Math.max(0, docs.findIndex((d) => d.url === s.invoiceUrl))}>
             {t("Invoice", "Nota")}
-          </a>
+          </DocLink>
         )}
       </span>
       <span className="stage-amt mono">{formatIdr(s.amountIdr)}</span>

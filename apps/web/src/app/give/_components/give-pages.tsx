@@ -13,6 +13,7 @@ import { DIASPORA, km, placeOf } from "@/lib/places";
 import { FAITHS, WORSHIP_TYPES, formatUsdc, type WorshipType } from "@/lib/program";
 import { normalizeReceiptCode } from "@/lib/receipt";
 import { MapToggles, StatusPill, showMap } from "./give-home";
+import { NewsDetail } from "./news-detail";
 import { NewsItem, isNews } from "./news-item";
 import { ProgramMap } from "./program-map";
 import { ProgramRow } from "./program-row";
@@ -270,10 +271,13 @@ export function GiveMine() {
   );
 }
 
-export function GiveNews({ feed }: { feed: FeedEvent[] }) {
+export function GiveNews({ data, feed }: { data: DashboardData; feed: FeedEvent[] }) {
   const { t, locale } = useLang();
   const profile = useDonorProfile();
   const receipts = useReceipts();
+  const [picked, setPicked] = useState(0);
+  // Phones show the detail as a full-screen sheet only after a tap; wide screens always show it on the right.
+  const [sheet, setSheet] = useState(false);
   const supported = new Set([...profile.follows, ...(receipts ?? []).flatMap((r) => (r.result ? [r.result.program.id] : []))]);
   const news = feed.filter((e) => isNews(e) && (supported.size === 0 || supported.has(e.programId)));
   return (
@@ -291,11 +295,29 @@ export function GiveNews({ feed }: { feed: FeedEvent[] }) {
         </p>
       </div>
       {news.length ? (
-        <ol className="news-list news-wide">
-          {news.map((e, i) => (
-            <NewsItem key={i} e={e} t={t} locale={locale} />
-          ))}
-        </ol>
+        <div className={`news-split${sheet ? " sheet-open" : ""}`}>
+          <ol className="news-list news-wide">
+            {news.map((e, i) => (
+              <NewsItem
+                key={i}
+                e={e}
+                t={t}
+                locale={locale}
+                selected={i === Math.min(picked, news.length - 1)}
+                onSelect={() => {
+                  setPicked(i);
+                  setSheet(true);
+                }}
+              />
+            ))}
+          </ol>
+          <aside className="news-aside">
+            {(() => {
+              const e = news[Math.min(picked, news.length - 1)];
+              return <NewsDetail e={e} program={data.programs.find((p) => p.id === e.programId) ?? null} t={t} locale={locale} onClose={() => setSheet(false)} />;
+            })()}
+          </aside>
+        </div>
       ) : (
         <div className="empty">
           <p className="empty-title">{t("No news yet", "Belum ada kabar")}</p>

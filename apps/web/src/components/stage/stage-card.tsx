@@ -11,6 +11,7 @@ import { ApprovePanel } from "./approve-panel";
 import { ObjectPanel } from "./object-panel";
 import { PayoutPanel, RetryRelease } from "./payout-panel";
 import { RequestStageForm } from "./request-stage-form";
+import { DocLink } from "@/components/doc-viewer";
 
 export type StageCardProps = {
   programId: string;
@@ -60,9 +61,9 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
             {state.note && <>: {state.note}</>}
           </p>
           <p className="flex flex-wrap gap-x-3">
-            <a className="underline" href={state.invoice.url} target="_blank" rel="noreferrer">
+            <DocLink className="underline" items={[{ url: state.invoice.url, name: `${t("Stage", "Tahap")} ${index + 1}: ${state.invoice.name}` }]}>
               {t("Invoice", "Nota")} ({state.invoice.name})
-            </a>
+            </DocLink>
             <TxLink hash={state.windowTxHash}>{t("Objections opened", "Masa keberatan dibuka")}</TxLink>
             {state.evidenceTxHash && <TxLink hash={state.evidenceTxHash}>{t("Invoice recorded on escrow", "Nota tercatat di escrow")}</TxLink>}
             {state.approveTxHash && <TxLink hash={state.approveTxHash}>{t("Approved 2 of 3", "Disetujui 2 dari 3")}</TxLink>}

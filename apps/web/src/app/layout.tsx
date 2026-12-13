@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { DocViewerHost } from "@/components/doc-viewer";
 import { IjTheme } from "@/components/ij-theme";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <SiteHeader />
             </Suspense>
             {children}
+            <DocViewerHost />
           </IjTheme>
         </Providers>
       </body>

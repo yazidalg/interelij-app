@@ -109,3 +109,90 @@
   .ij-dash .ij-proto .top-brand { display: inline-flex; margin-right: auto; }
   .ij-dash .ij-proto .top .search { display: none; }
 }
+
+/* News: list on the left, details on the right (sticky, scrolls on its own); a full-screen sheet on phones */
+.ij-dash .ij-proto .news-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; align-items: start; }
+.ij-dash .ij-proto .news-split .news-list { margin: 0; }
+.ij-dash .ij-proto .news.is-pick { cursor: pointer; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
+.ij-dash .ij-proto .news.is-pick:hover { border-color: color-mix(in oklab, var(--ink) 35%, transparent); }
+.ij-dash .ij-proto .news.is-on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); background: color-mix(in oklab, var(--ink) 4%, var(--card)); }
+.ij-dash .ij-proto .news-aside { position: sticky; top: 84px; max-height: calc(100vh - 104px); overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); scrollbar-width: thin; }
+.ij-dash .ij-proto .nd-head { position: relative; padding: 20px 22px; background: var(--ink); color: var(--bg); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.ij-dash .ij-proto .nd-kind { font: 500 11.5px/1 var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: #e9d58a; margin-bottom: 10px; }
+.ij-dash .ij-proto .nd-head h2 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+.ij-dash .ij-proto .nd-head h2 span { font-weight: 400; color: var(--p-inv-muted); }
+.ij-dash .ij-proto .nd-sub { margin-top: 6px; font-size: 13.5px; color: var(--p-inv-muted); }
+.ij-dash .ij-proto .nd-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin-top: 16px; padding-top: 14px; border-top: 1px solid color-mix(in oklab, #fff 18%, transparent); }
+.ij-dash .ij-proto .nd-facts dt { font-size: 12px; color: var(--p-inv-muted); }
+.ij-dash .ij-proto .nd-facts dd { font: 500 15px/1.3 var(--font-mono); margin-top: 2px; }
+.ij-dash .ij-proto .nd-facts dd span { display: block; font: 400 12px var(--font-text); color: var(--p-inv-muted); }
+.ij-dash .ij-proto .nd-close { position: absolute; top: 12px; right: 12px; color: var(--bg); display: none; }
+.ij-dash .ij-proto .nd-body { padding: 4px 22px 22px; }
+.ij-dash .ij-proto .nd-body section { padding: 16px 0; border-bottom: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; }
+.ij-dash .ij-proto .nd-body section:last-child { border-bottom: 0; }
+.ij-dash .ij-proto .nd-body h3 { font-size: 15px; font-weight: 600; }
+.ij-dash .ij-proto .nd-quote { padding: 10px 12px; border-left: 3px solid var(--ink); background: var(--surface); border-radius: 0 10px 10px 0; font-size: 14px; }
+.ij-dash .ij-proto .nd-stages { display: flex; flex-direction: column; gap: 6px; }
+.ij-dash .ij-proto .nd-stages li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; }
+.ij-dash .ij-proto .nd-stages li.is-on { background: var(--surface); }
+.ij-dash .ij-proto .nd-stage-name { display: flex; flex-direction: column; font-weight: 600; font-size: 14px; }
+.ij-dash .ij-proto .nd-stage-name .subtle { font-weight: 400; font-size: 12.5px; }
+.ij-dash .ij-proto .nd-proof { display: flex; flex-direction: column; }
+.ij-dash .ij-proto .nd-proof li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 14px; }
+@media (max-width: 960px) {
+  .ij-dash .ij-proto .news-split { grid-template-columns: minmax(0, 1fr); }
+  .ij-dash .ij-proto .news-aside { display: none; }
+  .ij-dash .ij-proto .news-split.sheet-open .news-aside { display: block; position: fixed; inset: 0; z-index: 50; top: 0; max-height: none; border-radius: 0; border: 0; }
+  .ij-dash .ij-proto .news-split.sheet-open .nd-head { border-radius: 0; padding-top: 22px; }
+  .ij-dash .ij-proto .nd-close { display: inline-grid; }
+}
+
+/* Document viewer: frosted backdrop, zoomable invoice, arrows only where there is more (components/doc-viewer.tsx) */
+.ij-dash .dv {
+  position: fixed; inset: 0; z-index: 120; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  background: color-mix(in oklab, var(--ink) 38%, transparent); backdrop-filter: blur(14px) saturate(140%);
+  animation: ij-fade .18s ease;
+}
+.ij-dash .dv-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; color: #fff; }
+.ij-dash .dv-name { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ij-dash .dv-count { padding: 2px 8px; border-radius: 99px; background: color-mix(in oklab, #fff 18%, transparent); font-size: 12px; font-weight: 500; }
+.ij-dash .dv-tools { display: flex; align-items: center; gap: 6px; flex: none; }
+.ij-dash .dv-tools button, .ij-dash .dv-tools a {
+  display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 8px; border: 0; border-radius: 10px;
+  background: color-mix(in oklab, #fff 16%, transparent); color: #fff; font: 600 16px/1 var(--font-urbanist), system-ui, sans-serif; cursor: pointer; text-decoration: none;
+}
+.ij-dash .dv-tools button:hover, .ij-dash .dv-tools a:hover { background: color-mix(in oklab, #fff 28%, transparent); }
+.ij-dash .dv-tools button:disabled { opacity: .4; cursor: default; }
+.ij-dash .dv-tools .dv-pct { min-width: 58px; font-size: 13px; }
+.ij-dash .dv-tools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ij-dash .dv-stage { position: relative; overflow: hidden; display: grid; place-items: center; padding: 8px 64px; touch-action: none; }
+.ij-dash .dv-stage.is-zoomed { cursor: grab; }
+.ij-dash .dv-stage.is-zoomed:active { cursor: grabbing; }
+.ij-dash .dv-img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 24px 60px -20px #000; background: #fff; transition: transform .12s ease; user-select: none; }
+.ij-dash .dv-frame { width: min(900px, 100%); height: 100%; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 24px 60px -20px #000; }
+.ij-dash .dv-nav {
+  position: fixed; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border: 0; border-radius: 50%;
+  background: color-mix(in oklab, #fff 88%, transparent); color: var(--ink); font: 400 30px/1 var(--font-urbanist), system-ui, sans-serif;
+  display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 24px -10px #000;
+}
+.ij-dash .dv-prev { left: 14px; }
+.ij-dash .dv-next { right: 14px; }
+.ij-dash .dv-dots { display: flex; justify-content: center; gap: 6px; padding: 10px 0 calc(14px + env(safe-area-inset-bottom)); }
+.ij-dash .dv-dots span { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in oklab, #fff 40%, transparent); }
+.ij-dash .dv-dots span.is-on { background: #fff; width: 18px; border-radius: 4px; }
+@media (max-width: 600px) {
+  .ij-dash .dv-stage { padding: 4px 8px; }
+  .ij-dash .dv-nav { width: 40px; height: 40px; font-size: 26px; top: auto; bottom: calc(40px + env(safe-area-inset-bottom)); transform: none; }
+}
+
+/* News detail stage list: the prototype's phone rules give .stage-no and pills named grid areas; not here */
+.ij-dash .ij-proto .nd-stages .stage-no, .ij-dash .ij-proto .nd-stages .pill { grid-area: auto; grid-column: auto; justify-self: end; }
+.ij-dash .ij-proto .nd-stages .stage-no { justify-self: start; }
+@media (max-width: 960px) {
+  .ij-dash .ij-proto .news-split.sheet-open .news-aside { padding-bottom: env(safe-area-inset-bottom); }
+  .ij-dash .ij-proto .nd-head { padding: 18px 18px 16px; }
+  .ij-dash .ij-proto .nd-head h2 { font-size: 20px; padding-right: 36px; }
+  .ij-dash .ij-proto .nd-body { padding: 0 18px 24px; }
+  .ij-dash .ij-proto .nd-facts { gap: 10px 12px; }
+  .ij-dash .ij-proto .nd-proof li { flex-wrap: wrap; }
+}

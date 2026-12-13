@@ -13,6 +13,7 @@ import { faith, formatIdr, formatUsdc } from "@/lib/program";
 import { PHASE, holdThreshold, signable } from "@/lib/stage-phase";
 import { useBoard, waitingForMe } from "./board-context";
 import { InfoTip } from "@/components/proto/info-tip";
+import { DocLink } from "@/components/doc-viewer";
 
 // Board pages from the prototype (dash.js, views-main.js, views-ops.js), on the steward's real programs.
 // Not ported, because the app has no data for them yet: payee QRIS details, photo reports, "hold and ask",
@@ -161,9 +162,7 @@ export function BoardOverview() {
               <dt>{t("Invoice", "Nota")}</dt>
               <dd>
                 {s.invoiceUrl ? (
-                  <a href={s.invoiceUrl} target="_blank" rel="noreferrer">
-                    {t("Open the invoice", "Buka nota")}
-                  </a>
+                  <DocLink items={[{ url: s.invoiceUrl, name: `${p.name} · ${t("Stage", "Tahap")} ${index + 1}` }]}>{t("Open the invoice", "Buka nota")}</DocLink>
                 ) : (
                   "-"
                 )}
@@ -581,9 +580,7 @@ export function BoardApprovals() {
                     <div>
                       <dt>{t("Invoice", "Nota")}</dt>
                       <dd>
-                        <a href={st.invoice.url} target="_blank" rel="noreferrer">
-                          {st.invoice.name}
-                        </a>
+                        <DocLink items={[{ url: st.invoice.url, name: `${p.name} · ${t("Stage", "Tahap")} ${i + 1}: ${st.invoice.name}` }]}>{st.invoice.name}</DocLink>
                       </dd>
                     </div>
                     <div>

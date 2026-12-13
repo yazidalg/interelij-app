@@ -5,12 +5,13 @@ import { expert } from "@/lib/config";
 import type { FeedEvent } from "@/lib/feed";
 import { fmtDate, type T } from "@/lib/i18n";
 import { faith, formatIdr, formatUsdc } from "@/lib/program";
+import { DocLink } from "@/components/doc-viewer";
 
 // A news item for donors, from recorded events only (requests with invoices, approvals, releases, payouts, new programs).
 
 export const isNews = (e: FeedEvent) => e.type !== "donation";
 
-export function NewsItem({ e, t, locale }: { e: FeedEvent; t: T; locale: string }) {
+export function NewsItem({ e, t, locale, selected, onSelect }: { e: FeedEvent; t: T; locale: string; selected?: boolean; onSelect?: () => void }) {
   let kind = "";
   let title = "";
   let body: React.ReactNode = null;
@@ -29,9 +30,9 @@ export function NewsItem({ e, t, locale }: { e: FeedEvent; t: T; locale: string 
             {t("Donors can object anonymously while the stewards sign.", "Donatur bisa mengajukan keberatan anonim selama pengurus menandatangani.")}
           </p>
           <p>
-            <a className="link-quiet" href={e.invoiceUrl} target="_blank" rel="noreferrer">
+            <DocLink className="link-quiet" items={[{ url: e.invoiceUrl, name: `${e.programName} · ${t("Stage", "Tahap")} ${(e.stage ?? 0) + 1}` }]}>
               {t("See the invoice", "Lihat nota")}
-            </a>
+            </DocLink>
           </p>
         </>
       );
@@ -61,7 +62,14 @@ export function NewsItem({ e, t, locale }: { e: FeedEvent; t: T; locale: string 
       break;
   }
   return (
-    <li className={`news${kind ? ` news-${kind}` : ""}`}>
+    <li
+      className={`news${kind ? ` news-${kind}` : ""}${onSelect ? " is-pick" : ""}${selected ? " is-on" : ""}`}
+      // Selectable in the news page's list (details on the right); links inside still work as links.
+      tabIndex={onSelect ? 0 : undefined}
+      aria-current={selected ? "true" : undefined}
+      onClick={onSelect && ((ev) => !(ev.target as HTMLElement).closest("a") && onSelect())}
+      onKeyDown={onSelect && ((ev) => (ev.key === "Enter" || ev.key === " ") && !(ev.target as HTMLElement).closest("a") && (ev.preventDefault(), onSelect()))}
+    >
       <p className="news-meta">
         <Link href={`/programs/${e.programId}`}>{e.programName}</Link> · {faith(e.worshipType).label} · {fmtDate(e.at, locale)}
       </p>

@@ -8,6 +8,7 @@ import { ApiError, friendlyError, postJson } from "@/lib/errors";
 import { stewardSigner } from "@/lib/steward-signer";
 import { useLang } from "@/lib/i18n";
 import { formatIdr, formatUsdc, type PendingApproval, type Stage } from "@/lib/program";
+import { DocLink } from "@/components/doc-viewer";
 
 type Props = {
   programId: string;
@@ -134,9 +135,9 @@ export function ApprovePanel({ programId, index, stage, steward, approvalsTarget
             <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-1" />
             <span>
               {t("I checked the", "Saya sudah memeriksa")}{" "}
-              <a className="underline" href={invoiceUrl} target="_blank" rel="noreferrer">
+              <DocLink className="underline" items={[{ url: invoiceUrl, name: `${t("Stage", "Tahap")} ${index + 1}: ${stage.title}` }]}>
                 {t("invoice", "nota")}
-              </a>{" "}
+              </DocLink>{" "}
               {t("and the work for this stage.", "dan pekerjaan untuk tahap ini.")}
             </span>
           </label>

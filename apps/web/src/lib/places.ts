@@ -80,10 +80,62 @@ export function placeOf(city: string): Place | null {
   return PLACES.find((p) => norm(p.name) === c) ?? PLACES.find((p) => c.includes(norm(p.name)) || norm(p.name).includes(c)) ?? null;
 }
 
-export function searchPlaces(q: string): Place[] {
-  const s = q.trim().toLowerCase();
-  return s.length < 2 ? [] : PLACES.filter((p) => `${p.name} ${p.province}`.toLowerCase().includes(s)).slice(0, 6);
+/** Lower case, no "Kota"/"Kabupaten", letters and spaces only: what town matching compares. */
+const plain = (s: string) => townShort(s).toLowerCase().replace(/[^a-z ]/g, "").trim();
+
+/** Edit distance with an early exit, for tolerating a typo or two. */
+function distance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      best = Math.min(best, cur[j]);
+    }
+    if (best > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
 }
+
+/**
+ * How well a town matches what was typed, like search suggestions: name starts with it, then a word starts with it,
+ * then contains it, then the start of the name is a typo away. Lower is better; null means no match.
+ */
+export function matchScore(q: string, p: Place): number | null {
+  const s = plain(q);
+  if (s.length < 2) return null;
+  const n = plain(p.name);
+  if (n.startsWith(s)) return 0 + n.length / 100;
+  if (n.split(" ").some((w) => w.startsWith(s))) return 1 + n.length / 100;
+  if (n.includes(s) || `${n} ${p.province.toLowerCase()}`.includes(s)) return 2 + n.length / 100;
+  if (s.length >= 3) {
+    const d = distance(s, n.slice(0, s.length), s.length >= 6 ? 2 : 1);
+    if (d <= (s.length >= 6 ? 2 : 1)) return 3 + d;
+  }
+  return null;
+}
+
+/** Ranked suggestions from a list of places (the built-in towns, or those merged with the live search). */
+export function rankPlaces(q: string, list: Place[], limit = 8): Place[] {
+  const seen = new Set<string>();
+  return list
+    .flatMap((p) => {
+      const score = matchScore(q, p);
+      return score === null ? [] : [{ p, score }];
+    })
+    .sort((a, b) => a.score - b.score)
+    .map(({ p }) => p)
+    .filter((p) => {
+      const id = `${plain(p.name)}|${p.province.toLowerCase()}`;
+      return seen.has(id) ? false : (seen.add(id), true);
+    })
+    .slice(0, limit);
+}
+
+export const searchPlaces = (q: string): Place[] => rankPlaces(q, PLACES, 6);
 
 /** Great-circle distance in km. */
 export function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
