@@ -8,6 +8,7 @@ import type { DashProgram, DashStage, DashboardData } from "@/lib/dashboard";
 import { useLang, type T } from "@/lib/i18n";
 import { faith, formatIdr, formatUsdc } from "@/lib/program";
 import { PHASE, holdThreshold, signable } from "@/lib/stage-phase";
+import { InfoTip } from "@/components/proto/info-tip";
 
 // Public dashboard in the team prototype's design (dashboard/ at the repo root), on real data: escrow
 // balances and milestone flags from Stellar, objections from the registry contract, payouts from Supabase.
@@ -34,11 +35,12 @@ export function DashboardView({ data }: { data: DashboardData }) {
             <p className="eyebrow">{t("Public dashboard · Stellar testnet", "Dasbor publik · Stellar testnet")}</p>
             <h1>{t("Every rupiah traced, without revealing who gave it.", "Setiap rupiah tercatat, tanpa membuka siapa pemberinya.")}</h1>
             <p className="lead">
-              {t(
+            {t("Live from the escrows, the objection registry and the payouts.", "Langsung dari escrow, registri keberatan, dan pencairan.")}
+            <InfoTip label={t("More about this", "Penjelasan")}>{t(
                 "Live from the escrows, the objection registry and the payouts. Every number links to a Stellar transaction you can check yourself.",
                 "Langsung dari escrow, registri keberatan, dan pencairan. Setiap angka terhubung ke transaksi Stellar yang bisa Anda periksa sendiri.",
-              )}
-            </p>
+              )}</InfoTip>
+          </p>
           </div>
         </header>
         {mine.length > 0 && (
@@ -83,10 +85,11 @@ export function DashboardView({ data }: { data: DashboardData }) {
         <section className="sec" id="programs" aria-labelledby="programs-h">
           <h2 id="programs-h">{t("Programs", "Program")}</h2>
           <p className="lead">
-            {t(
+            {t("Paid out one stage at a time, after the stewards approve.", "Dibayar per tahap, setelah pengurus menyetujui.")}
+            <InfoTip label={t("More about this", "Penjelasan")}>{t(
               "Donations wait in an escrow and are paid out one stage at a time, after the stewards approve. Donor names are never stored.",
               "Donasi ditahan di escrow dan dibayar satu tahap demi satu tahap, setelah pengurus menyetujui. Nama donatur tidak pernah disimpan.",
-            )}
+            )}</InfoTip>
           </p>
           {programs.length === 0 ? (
             <p className="empty">{t("No programs yet.", "Belum ada program.")}</p>
@@ -102,10 +105,11 @@ export function DashboardView({ data }: { data: DashboardData }) {
         <section className="sec" id="payouts" aria-labelledby="payouts-h">
           <h2 id="payouts-h">{t("Payouts", "Pencairan")}</h2>
           <p className="lead">
-            {t(
+            {t("Released stages, paid out in rupiah.", "Tahap yang cair, dibayar dalam rupiah.")}
+            <InfoTip label={t("More about this", "Penjelasan")}>{t(
               "Released stages, paid out in rupiah. The payout provider's sandbox is down, so the rupiah settlement is simulated (MOCK); the USDC transfers are real.",
               "Tahap yang sudah dicairkan, dibayar dalam rupiah. Sandbox penyedia pembayaran sedang mati, jadi penyelesaian rupiah disimulasikan (MOCK); transfer USDC-nya nyata.",
-            )}
+            )}</InfoTip>
           </p>
           {payouts.length === 0 ? (
             <p className="empty">{t("No stage has been released yet.", "Belum ada tahap yang dicairkan.")}</p>
@@ -165,11 +169,12 @@ export function DashboardView({ data }: { data: DashboardData }) {
           <section className="sec" id="stewards" aria-labelledby="stewards-h">
             <h2 id="stewards-h">{t("Stewards", "Pengurus")}</h2>
             <p className="lead">
-              {t(
+            {t("2 of 3 stewards sign every release.", "2 dari 3 pengurus menandatangani setiap pencairan.")}
+            <InfoTip label={t("More about this", "Penjelasan")}>{t(
                 "Each program's approver is a Stellar account whose only signers are its 3 stewards. Stellar itself rejects an approval with fewer than 2 signatures.",
                 "Penyetuju tiap program adalah akun Stellar yang penandatangannya hanya 3 pengurus. Stellar sendiri menolak persetujuan dengan kurang dari 2 tanda tangan.",
-              )}
-            </p>
+              )}</InfoTip>
+          </p>
             <div className="boards">
               {programs.map((p) => (
                 <div className="board" key={p.id}>

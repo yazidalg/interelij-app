@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { WalletConnectStatus } from "@/components/wallet/walletconnect-notice";
 import { useLang } from "@/lib/i18n";
+import { InfoTip } from "@/components/proto/info-tip";
 
 const FREIGHTER_URL = "https://www.freighter.app";
 
@@ -24,11 +25,12 @@ export function StewardOnboarding() {
           <p className="eyebrow">{t("New program · Stellar testnet", "Program baru · Stellar testnet")}</p>
           <h1>{t("Register a house of worship", "Daftarkan rumah ibadah")}</h1>
           <p className="lead">
-            {t(
+          {t("Donations wait in escrow until 2 of 3 stewards approve.", "Donasi menunggu di escrow sampai 2 dari 3 pengurus menyetujui.")}
+          <InfoTip label={t("More about this", "Penjelasan")}>{t(
               "Create a program for your mosque, church, pura, vihara, klenteng or synagogue. Donations wait in an escrow on Stellar and each stage is released only after 2 of your 3 stewards approve. This demo runs on Stellar testnet with test money.",
               "Buat program untuk masjid, gereja, pura, vihara, klenteng atau sinagoga Anda. Donasi menunggu di escrow di Stellar dan tiap tahap baru cair setelah 2 dari 3 pengurus menyetujui. Demo ini berjalan di Stellar testnet dengan uang uji.",
-            )}
-          </p>
+            )}</InfoTip>
+        </p>
         </div>
       </header>
 

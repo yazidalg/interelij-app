@@ -12,6 +12,7 @@ import { fmtDate, useLang, type T } from "@/lib/i18n";
 import { faith, formatIdr, formatUsdc } from "@/lib/program";
 import { PHASE, holdThreshold, signable } from "@/lib/stage-phase";
 import { useBoard, waitingForMe } from "./board-context";
+import { InfoTip } from "@/components/proto/info-tip";
 
 // Board pages from the prototype (dash.js, views-main.js, views-ops.js), on the steward's real programs.
 // Not ported, because the app has no data for them yet: payee QRIS details, photo reports, "hold and ask",
@@ -371,11 +372,12 @@ export function BoardPrograms() {
           <p className="eyebrow">{t("Programs", "Program")}</p>
           <h1>{t("Your programs", "Program Anda")}</h1>
           <p className="lead">
-            {t(
+          {t("Released stage by stage after 2 of 3 stewards sign.", "Dicairkan per tahap setelah 2 dari 3 pengurus tanda tangan.")}
+          <InfoTip label={t("More about this", "Penjelasan")}>{t(
               "Each program's money waits in its own escrow and is released one stage at a time, after 2 of 3 stewards sign.",
               "Dana tiap program menunggu di escrow-nya sendiri dan dicairkan per tahap, setelah 2 dari 3 pengurus menandatangani.",
-            )}
-          </p>
+            )}</InfoTip>
+        </p>
         </div>
         <Link className="btn btn-primary" href="/programs/new">
           <Icon name="plus" />
@@ -500,14 +502,17 @@ export function BoardProgram({ id }: { id: string }) {
       </section>
       <section className="panel program-embed">
         <header className="panel-head">
-          <h2>{t("Stages", "Tahap")}</h2>
+          <h2>
+            {t("Stages", "Tahap")}
+            <InfoTip label={t("How stages work", "Cara kerja tahap")}>
+              {t(
+                "Request a stage with its invoice, then 2 of 3 stewards sign in Freighter. Donors can object anonymously while the request is open.",
+                "Ajukan tahap dengan notanya, lalu 2 dari 3 pengurus menandatangani di Freighter. Donatur bisa mengajukan keberatan anonim selama pengajuan terbuka.",
+              )}
+            </InfoTip>
+          </h2>
         </header>
-        <p className="muted-p">
-          {t(
-            "Request a stage with its invoice, then 2 of 3 stewards sign in Freighter. Donors can object anonymously while the request is open.",
-            "Ajukan tahap dengan notanya, lalu 2 dari 3 pengurus menandatangani di Freighter. Donatur bisa mengajukan keberatan anonim selama pengajuan terbuka.",
-          )}
-        </p>
+
         <ol className="flex flex-col gap-3">
           {pr.stages.map((s, i) => (
             <StageCard
@@ -541,10 +546,11 @@ export function BoardApprovals() {
         <p className="eyebrow">{t("Approvals", "Persetujuan")}</p>
         <h1>{t("Stages waiting for signatures", "Tahap yang menunggu tanda tangan")}</h1>
         <p className="lead">
-          {t(
+          {t("Requested stages waiting for 2 of 3 signatures.", "Tahap yang diajukan, menunggu 2 dari 3 tanda tangan.")}
+          <InfoTip label={t("More about this", "Penjelasan")}>{t(
             "Signing is a Stellar transaction from the 2-of-3 approver account. Stellar itself rejects it with fewer than 2 signatures.",
             "Tanda tangan adalah transaksi Stellar dari akun penyetuju 2-dari-3. Stellar sendiri menolaknya jika kurang dari 2 tanda tangan.",
-          )}
+          )}</InfoTip>
         </p>
       </div>
       {open.length ? (
@@ -643,10 +649,11 @@ export function BoardDonations() {
         <p className="eyebrow">{t("Donations", "Donasi")}</p>
         <h1>{t("Every donation, on chain", "Semua donasi, tercatat di chain")}</h1>
         <p className="lead">
-          {t(
+          {t("Amounts and transactions only, never who gave.", "Hanya jumlah dan transaksi, tanpa identitas pemberi.")}
+          <InfoTip label={t("More about this", "Penjelasan")}>{t(
             "Donor names, wallets and receipt codes are never shown to stewards. A donor checks their own gift with the code on their receipt.",
             "Nama, dompet dan kode kuitansi donatur tidak pernah ditampilkan ke pengurus. Donatur mengecek donasinya sendiri dengan kode di kuitansinya.",
-          )}
+          )}</InfoTip>
         </p>
       </div>
       <section className="figures figures-3">
@@ -731,10 +738,11 @@ export function BoardPayouts() {
         <p className="eyebrow">{t("Payouts", "Pencairan")}</p>
         <h1>{t("Released stages, paid in rupiah", "Tahap yang cair, dibayar dalam rupiah")}</h1>
         <p className="lead">
-          {t(
+          {t("Released USDC, paid out in rupiah.", "USDC yang cair, dibayarkan dalam rupiah.")}
+          <InfoTip label={t("More about this", "Penjelasan")}>{t(
             "The escrow releases USDC to the payout account, which converts it to rupiah. While the provider's sandbox is down the rupiah leg is simulated (MOCK); the USDC transfers are real.",
             "Escrow mencairkan USDC ke rekening pembayaran, yang mengubahnya ke rupiah. Selama sandbox penyedia mati, bagian rupiah disimulasikan (MOCK); transfer USDC-nya nyata.",
-          )}
+          )}</InfoTip>
         </p>
       </div>
       <section className="panel">
@@ -829,10 +837,11 @@ export function BoardObjections() {
         <p className="eyebrow">{t("Objections", "Keberatan")}</p>
         <h1>{t("Anonymous objections from donors", "Keberatan anonim dari donatur")}</h1>
         <p className="lead">
-          {t(
+          {t("Proven with zero-knowledge, one per donor per stage.", "Dibuktikan dengan zero-knowledge, satu per donatur per tahap.")}
+          <InfoTip label={t("More about this", "Penjelasan")}>{t(
             "A donor proves with a zero-knowledge proof that they gave to this program, without saying which donation is theirs. One objection per donor per stage. At a third of donors, the stage is held.",
             "Donatur membuktikan dengan zero-knowledge proof bahwa ia menyumbang ke program ini, tanpa menyebut donasi yang mana. Satu keberatan per donatur per tahap. Pada sepertiga donatur, tahap ditahan.",
-          )}
+          )}</InfoTip>
         </p>
       </div>
       {stages.length ? (
@@ -981,10 +990,11 @@ export function BoardStewards() {
         <p className="eyebrow">{t("Stewards", "Pengurus")}</p>
         <h1>{t("Who can release the money", "Siapa yang bisa mencairkan dana")}</h1>
         <p className="lead">
-          {t(
+          {t("Only 2 of 3 stewards together can release money.", "Hanya 2 dari 3 pengurus bersama yang bisa mencairkan dana.")}
+          <InfoTip label={t("More about this", "Penjelasan")}>{t(
             "Each program's approver is a Stellar account whose only signers are its 3 stewards, each with weight 1 and every threshold at 2. No single steward can approve alone. The app stores addresses only, never names.",
             "Penyetuju tiap program adalah akun Stellar yang penandatangannya hanya 3 pengurus, masing-masing berbobot 1 dan semua ambang 2. Tidak ada pengurus yang bisa menyetujui sendirian. Aplikasi hanya menyimpan alamat, tidak pernah nama.",
-          )}
+          )}</InfoTip>
         </p>
       </div>
       {board && (

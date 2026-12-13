@@ -6,6 +6,7 @@ import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { WalletConnectPopup, WalletConnectStatus } from "@/components/wallet/walletconnect-notice";
 import { expert } from "@/lib/config";
 import { useLang } from "@/lib/i18n";
+import { InfoTip } from "@/components/proto/info-tip";
 
 export default function LoginPage() {
   const donor = useDonorWallet();
@@ -20,11 +21,12 @@ export default function LoginPage() {
           <p className="eyebrow">{t("Sign in · Stellar testnet", "Masuk · Stellar testnet")}</p>
           <h1>{t("Log in", "Masuk")}</h1>
           <p className="lead">
-            {t(
+          {t("Donors: passkey. Stewards: Freighter.", "Donatur: passkey. Pengurus: Freighter.")}
+          <InfoTip label={t("More about this", "Penjelasan")}>{t(
               "Donors use a passkey on this device. Stewards sign with the Freighter wallet: the browser extension on a computer, or the Freighter app on a phone.",
               "Donatur memakai passkey di perangkat ini. Pengurus menandatangani dengan dompet Freighter: ekstensi browser di komputer, atau aplikasi Freighter di HP.",
-            )}
-          </p>
+            )}</InfoTip>
+        </p>
         </div>
       </header>
 

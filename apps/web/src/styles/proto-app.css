@@ -63,3 +63,49 @@
 .ij-dash .ij-proto .lrow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line-soft); font-size: 14.5px; }
 .ij-dash .ij-proto .lrow:first-child { border-top: 0; }
 .ij-dash .ij-proto .lrow .mono { font-size: 13.5px; }
+
+/* "i" explanations: short subtitles, the long text one click away (components/proto/info-tip.tsx) */
+.ij-dash .info-tip { position: relative; display: inline-flex; vertical-align: middle; margin-left: 6px; }
+.ij-dash .info-btn {
+  width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+  font: 600 12px/1 var(--font-dm-mono), ui-monospace, monospace; font-style: italic; cursor: pointer; display: grid; place-items: center; padding: 0;
+}
+.ij-dash .info-btn[aria-expanded="true"], .ij-dash .info-btn:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.ij-dash .info-pop {
+  position: absolute; z-index: 60; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: min(320px, 80vw);
+  padding: 12px 14px; border-radius: 12px; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  box-shadow: 0 16px 32px -16px color-mix(in oklab, var(--ink) 45%, transparent);
+  font: 400 13.5px/1.5 var(--font-urbanist), system-ui, sans-serif; letter-spacing: 0; text-align: left; text-transform: none; white-space: normal;
+}
+/* Phones: a sheet above the bottom bar, full width, so it never runs off screen */
+@media (max-width: 860px) {
+  .ij-dash .info-pop { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(84px + env(safe-area-inset-bottom)); width: auto; transform: none; font-size: 14.5px; }
+}
+.ij-dash h1 .info-tip, .ij-dash h2 .info-tip { vertical-align: 0.35em; }
+
+/* Phone bottom bars: the board's main sections, and the plain pages' links */
+.ij-dash .bbar { display: none; }
+@media (max-width: 860px) {
+  .ij-dash .bbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in oklab, var(--card) 92%, transparent);
+    backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+  }
+  .ij-dash .bbar a, .ij-dash .bbar button {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--ink-soft); font: 500 11px/1.2 var(--font-urbanist), system-ui, sans-serif; text-decoration: none; cursor: pointer;
+  }
+  .ij-dash .bbar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .ij-dash .bbar .is-on { color: var(--ink); background: var(--surface); }
+  .ij-dash .bbar .count { position: absolute; top: 2px; right: calc(50% - 20px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 10px; line-height: 16px; }
+  .ij-dash .has-bbar, .ij-dash:has(.bbar-site) { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .ij-dash .ij-proto .top .menu-btn { display: none; }
+  .ij-dash .wc-popup { bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+
+/* Board top bar: the logo shows on phones, where the sidebar is hidden */
+.ij-dash .ij-proto .top-brand { display: none; }
+@media (max-width: 860px) {
+  .ij-dash .ij-proto .top-brand { display: inline-flex; margin-right: auto; }
+  .ij-dash .ij-proto .top .search { display: none; }
+}

@@ -17,6 +17,7 @@ import { NewsItem, isNews } from "./news-item";
 import { ProgramMap } from "./program-map";
 import { ProgramRow } from "./program-row";
 import { receiptStatus, useReceipts } from "./use-receipts";
+import { InfoTip } from "@/components/proto/info-tip";
 
 // Explore, My donations, News and Profile from the prototype's donor app, on real data.
 
@@ -281,9 +282,12 @@ export function GiveNews({ feed }: { feed: FeedEvent[] }) {
         <p className="eyebrow">{t("News", "Kabar")}</p>
         <h1>{supported.size ? t("From the places you support", "Dari tempat yang kamu bantu") : t("From every house of worship", "Dari semua rumah ibadah")}</h1>
         <p className="lead">
-          {supported.size
-            ? t("Requests, approvals and payouts from programs you donated to or follow.", "Pengajuan, persetujuan dan pencairan dari program yang kamu bantu atau ikuti.")
-            : t("Donate to or follow a program to see only its news here.", "Donasi ke atau ikuti program agar hanya kabarnya yang tampil di sini.")}
+          {t("Requests, approvals and payouts.", "Pengajuan, persetujuan dan pencairan.")}
+          <InfoTip label={t("More about this", "Penjelasan")}>
+            {supported.size
+              ? t("From programs you donated to or follow.", "Dari program yang kamu bantu atau ikuti.")
+              : t("Donate to or follow a program to see only its news here.", "Donasi ke atau ikuti program agar hanya kabarnya yang tampil di sini.")}
+          </InfoTip>
         </p>
       </div>
       {news.length ? (
@@ -328,10 +332,11 @@ export function GiveProfile() {
         <p className="eyebrow">{t("Profile", "Profil")}</p>
         <h1>{t("All optional", "Semuanya opsional")}</h1>
         <p className="lead">
-          {t(
+          {t("Kept on this device only.", "Hanya tersimpan di perangkat ini.")}
+          <InfoTip label={t("More about this", "Penjelasan")}>{t(
             "Used only on this device, to greet you and show places near home. None of it goes on the blockchain or to stewards.",
             "Hanya dipakai di perangkat ini, untuk menyapamu dan menampilkan tempat di dekat rumah. Tidak ada yang masuk blockchain atau terlihat oleh pengurus.",
-          )}
+          )}</InfoTip>
         </p>
       </div>
       <section className="panel profile-photo">

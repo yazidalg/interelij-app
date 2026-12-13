@@ -10,6 +10,7 @@ import { saveProfile, useDonorProfile } from "@/lib/donor-profile";
 import { fmtDate, useLang } from "@/lib/i18n";
 import { faith, formatIdr, formatUsdc, idrToUsdc } from "@/lib/program";
 import type { ProgramView } from "@/lib/server/program-view";
+import { InfoTip } from "@/components/proto/info-tip";
 
 // Public program page in the donor app's look (the prototype's public.html): where donors give, object and verify.
 
@@ -95,22 +96,27 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
       </section>
       {!escrow && <p className="form-err">{t("Could not read the escrow from Trustless Work right now.", "Escrow belum bisa dibaca dari Trustless Work saat ini.")}</p>}
       <p className="hint">
+        {t("Rupiah target at an indicative rate.", "Target rupiah dengan kurs indikatif.")}
+        <InfoTip label={t("About the rate", "Tentang kurs")}>
         {t(
           `Target ${formatIdr(p.targetIdr)}, about ${formatUsdc(idrToUsdc(p.targetIdr, p.idrPerUsdc))} at the indicative rate of ${formatIdr(p.idrPerUsdc)} per USDC used when the program was created.`,
           `Target ${formatIdr(p.targetIdr)}, sekitar ${formatUsdc(idrToUsdc(p.targetIdr, p.idrPerUsdc))} dengan kurs indikatif ${formatIdr(p.idrPerUsdc)} per USDC saat program dibuat.`,
         )}
+        </InfoTip>
       </p>
 
       <section className="panel program-embed">
         <header className="panel-head">
           <div>
-            <h2>{t("Stages", "Tahap")}</h2>
-            <p className="panel-sub">
-              {t(
-                "Money is released one stage at a time, after 2 of 3 stewards sign. Donors can object anonymously while a stage is requested.",
-                "Dana dicairkan per tahap, setelah 2 dari 3 pengurus menandatangani. Donatur bisa mengajukan keberatan anonim selama tahap diajukan.",
-              )}
-            </p>
+            <h2>
+              {t("Stages", "Tahap")}
+              <InfoTip label={t("How stages work", "Cara kerja tahap")}>
+                {t(
+                  "Money is released one stage at a time, after 2 of 3 stewards sign. Donors can object anonymously while a stage is requested.",
+                  "Dana dicairkan per tahap, setelah 2 dari 3 pengurus menandatangani. Donatur bisa mengajukan keberatan anonim selama tahap diajukan.",
+                )}
+              </InfoTip>
+            </h2>
           </div>
         </header>
         <ol className="flex flex-col gap-3">
@@ -137,13 +143,16 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
       <section className="panel">
         <header className="panel-head">
           <div>
-            <h2>{t("Stewards", "Pengurus")}</h2>
-            <p className="panel-sub">
+            <h2>
+              {t("Stewards", "Pengurus")}
+              <InfoTip label={t("How approval works", "Cara persetujuan")}>
               {t(
                 `The escrow's approver is a Stellar account whose only signers are these stewards, each with weight 1 and every threshold at ${p.approvalsTarget}. No single steward can release money alone.`,
                 `Penyetuju escrow adalah akun Stellar yang penandatangannya hanya pengurus ini, masing-masing berbobot 1 dan semua ambang ${p.approvalsTarget}. Tidak ada pengurus yang bisa mencairkan dana sendirian.`,
               )}
-            </p>
+              </InfoTip>
+            </h2>
+            <p className="panel-sub">{t("2 of 3 must sign to release money.", "2 dari 3 harus tanda tangan untuk mencairkan dana.")}</p>
           </div>
         </header>
         <ul className="lrows">

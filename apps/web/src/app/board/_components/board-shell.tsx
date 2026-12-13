@@ -155,6 +155,10 @@ export function BoardShell({ children }: { children: ReactNode }) {
             <button className="icon-btn menu-btn" type="button" aria-label={t("Open menu", "Buka menu")} onClick={() => setNavOpen(true)}>
               <Icon name="menu" />
             </button>
+            <Link className="brand top-brand" href="/board" aria-label="intereliJ">
+              <Ring />
+              intereliJ
+            </Link>
             <form className="search" role="search" onSubmit={search}>
               <Icon name="search" />
               <label className="sr" htmlFor="q">
@@ -173,11 +177,28 @@ export function BoardShell({ children }: { children: ReactNode }) {
               </Link>
             </div>
           </header>
-          <main id="main" className="main" tabIndex={-1}>
+          <main id="main" className="main has-bbar" tabIndex={-1}>
             {children}
           </main>
         </div>
       </div>
+      {/* Phones: the main sections at the bottom of the screen; "More" opens the full menu. */}
+      <nav className="bbar" aria-label={t("Main", "Utama")}>
+        {NAV.filter(([href]) => ["/board", "/board/programs", "/board/approvals", "/board/objections"].includes(href)).map(([href, icon, en, id]) => {
+          const on = href === "/board" ? path === "/board" : path.startsWith(href);
+          return (
+            <Link key={href} href={href} className={on ? "is-on" : ""} aria-current={on ? "page" : undefined}>
+              <Icon name={icon} />
+              <span>{t(en, id)}</span>
+              {counts[href] ? <span className="count">{counts[href]}</span> : null}
+            </Link>
+          );
+        })}
+        <button type="button" onClick={() => setNavOpen(true)} aria-label={t("More", "Lainnya")}>
+          <Icon name="menu" />
+          <span>{t("More", "Lainnya")}</span>
+        </button>
+      </nav>
       <WalletConnectPopup />
     </div>
   );
