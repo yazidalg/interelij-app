@@ -800,12 +800,14 @@ export function BoardPayouts() {
           </header>
           <ul className="next-list">
             {next.map(({ p, s, i }) => (
-              <li key={`${p.id}-${i}`} className="srow">
-                <span>
-                  <b>{p.name}</b> · {t("stage", "tahap")} {i + 1}: {s.title}
-                </span>
-                <span className="mono">{formatIdr(s.amountIdr)}</span>
-                <Pill s={s} t={t} />
+              <li key={`${p.id}-${i}`}>
+                <Link href={`/board/programs/${p.id}#stage-${i + 1}`}>
+                  <span>
+                    <b>{p.name}</b> · {t("stage", "tahap")} {i + 1}: {s.title}
+                  </span>
+                  <span className="mono">{formatIdr(s.amountIdr)}</span>
+                  <Pill s={s} t={t} />
+                </Link>
               </li>
             ))}
           </ul>
@@ -971,6 +973,8 @@ export function BoardActivity() {
 export function BoardStewards() {
   const { data, me } = useBoard();
   const { t } = useLang();
+  // One account serves one house, so every program here shares the same board.
+  const board = data.programs[0] ?? null;
   return (
     <>
       <div className="page-head">
@@ -983,17 +987,19 @@ export function BoardStewards() {
           )}
         </p>
       </div>
-      {data.programs.map((p) => (
-        <section className="panel" key={p.id}>
+      {board && (
+        <section className="panel">
           <header className="panel-head">
             <div>
-              <h2>{p.name}</h2>
-              <p className="panel-sub">{t("Collective trust, 2 of 3", "Amanah kolektif, 2 dari 3")}</p>
+              <h2>{t("Your board", "Dewan pengurus Anda")}</h2>
+              <p className="panel-sub">
+                {faith(board.worshipType).label} · {board.city} · {t("Collective trust, 2 of 3", "Amanah kolektif, 2 dari 3")}
+              </p>
             </div>
           </header>
-          <ul className="srows">
-            {p.stewards.map((a, i) => (
-              <li className="srow" key={a}>
+          <ul className="lrows">
+            {board.stewards.map((a, i) => (
+              <li className="lrow" key={a}>
                 <span className="avatar avatar-sm" aria-hidden="true">
                   P{i + 1}
                 </span>
@@ -1006,18 +1012,38 @@ export function BoardStewards() {
                 </a>
               </li>
             ))}
-            <li className="srow">
-              <span className="avatar avatar-sm" aria-hidden="true">
-                2/3
-              </span>
-              <span>{t("Approver account (multisig)", "Akun penyetuju (multisig)")}</span>
-              <a className="mono" href={expert.account(p.approverAccount)} target="_blank" rel="noreferrer">
-                {shortId(p.approverAccount)}
-              </a>
-            </li>
+          </ul>
+          <p className="hint">
+            {t(
+              "One steward account serves one house of worship. A steward who also serves elsewhere needs a separate account there.",
+              "Satu akun pengurus hanya untuk satu rumah ibadah. Pengurus yang juga mengurus tempat lain perlu akun terpisah di sana.",
+            )}
+          </p>
+        </section>
+      )}
+      {data.programs.length > 0 && (
+        <section className="panel">
+          <header className="panel-head">
+            <div>
+              <h2>{t("Approver accounts", "Akun penyetuju")}</h2>
+              <p className="panel-sub">{t("One 2-of-3 multisig account per program, signed only by the board above.", "Satu akun multisig 2-dari-3 per program, hanya ditandatangani dewan di atas.")}</p>
+            </div>
+          </header>
+          <ul className="lrows">
+            {data.programs.map((p) => (
+              <li className="lrow" key={p.id}>
+                <span className="avatar avatar-sm" aria-hidden="true">
+                  2/3
+                </span>
+                <Link href={`/board/programs/${p.id}`}>{p.name}</Link>
+                <a className="mono" href={expert.account(p.approverAccount)} target="_blank" rel="noreferrer">
+                  {shortId(p.approverAccount)}
+                </a>
+              </li>
+            ))}
           </ul>
         </section>
-      ))}
+      )}
     </>
   );
 }

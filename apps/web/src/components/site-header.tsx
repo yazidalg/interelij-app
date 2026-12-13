@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useDonorWallet } from "@/components/wallet/donor-wallet";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { publicConfig, shortId } from "@/lib/config";
+import { LangSwitch, useLang } from "@/lib/i18n";
 
 // The start page, the donor app (/give, program pages) and the steward board (/board) have their own headers.
 const OWN_SHELL = (path: string) =>
@@ -12,9 +13,10 @@ const OWN_SHELL = (path: string) =>
 
 export function SiteHeader() {
   const path = usePathname();
+  const { lang, t } = useLang();
   const donor = useDonorWallet();
   const steward = useStewardWallet();
-  const role = steward.address ? "Steward" : donor.contractId ? "Donor" : null;
+  const role = steward.address ? t("Steward", "Pengurus") : donor.contractId ? t("Donor", "Donatur") : null;
   const id = steward.address ?? donor.contractId;
   if (OWN_SHELL(path)) return null;
   return (
@@ -31,20 +33,20 @@ export function SiteHeader() {
         )}
         <nav className="flex min-w-0 items-center gap-3 whitespace-nowrap text-sm sm:gap-4">
           <Link href="/give" className="text-muted-foreground hover:text-foreground">
-            Give
+            {t("Give", "Donasi")}
           </Link>
           <Link href="/board" className="hidden text-muted-foreground hover:text-foreground sm:inline">
-            Board
+            {t("Board", "Pengurus")}
           </Link>
           <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
-            Dashboard
+            {t("Dashboard", "Dasbor")}
           </Link>
-          <Link href="/lookup" className="text-muted-foreground hover:text-foreground">
-            Look up
+          <Link href="/lookup" className="hidden text-muted-foreground hover:text-foreground sm:inline">
+            {t("Look up", "Cek")}
           </Link>
           <Link href="/programs/new" className="text-muted-foreground hover:text-foreground">
-            <span className="sm:hidden">New</span>
-            <span className="hidden sm:inline">New program</span>
+            <span className="sm:hidden">{t("New", "Baru")}</span>
+            <span className="hidden sm:inline">{t("New program", "Program baru")}</span>
           </Link>
           <Link href="/login" className="truncate text-muted-foreground hover:text-foreground">
             {role ? (
@@ -53,9 +55,10 @@ export function SiteHeader() {
                 <span className="font-mono">{shortId(id!)}</span>
               </>
             ) : (
-              "Log in"
+              t("Log in", "Masuk")
             )}
           </Link>
+          <LangSwitch t={t} lang={lang} />
         </nav>
       </div>
     </header>

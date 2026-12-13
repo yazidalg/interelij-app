@@ -5,7 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { expert } from "@/lib/config";
-import { formatIdr, formatUsdc } from "@/lib/program";
+import { useLang } from "@/lib/i18n";
+import { faith, formatIdr, formatUsdc } from "@/lib/program";
 import { PHASE, type StagePhase } from "@/lib/stage-phase";
 
 type LookupResult = {
@@ -23,6 +24,9 @@ type LookupResult = {
   }[];
 };
 
+/** Set by the fetch effect, translated when rendered (the effect must not depend on the language). */
+const OFFLINE = "offline";
+
 const TxLink = ({ hash, children }: { hash: string; children: ReactNode }) => (
   <a className="underline" href={expert.tx(hash)} target="_blank" rel="noreferrer">
     {children}
@@ -34,6 +38,7 @@ export function LookupClient() {
   const router = useRouter();
   const pathname = usePathname();
   const code = params.get("code") ?? "";
+  const { t, locale } = useLang();
   const [input, setInput] = useState(code);
   const [state, setState] = useState<{ loading: boolean; error: string | null; result: LookupResult | null }>({
     loading: !!code,
@@ -51,7 +56,7 @@ export function LookupClient() {
         if (cancelled) return;
         setState(res.ok ? { loading: false, error: null, result: json } : { loading: false, error: json.error, result: null });
       })
-      .catch(() => !cancelled && setState({ loading: false, error: "Could not reach the server. Try again.", result: null }));
+      .catch(() => !cancelled && setState({ loading: false, error: OFFLINE, result: null }));
     return () => {
       cancelled = true;
     };
@@ -70,7 +75,7 @@ export function LookupClient() {
     <>
       <form onSubmit={submit} className="card">
         <label className="field" htmlFor="receipt-code">
-          Receipt code
+          {t("Receipt code", "Kode kuitansi")}
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
@@ -83,12 +88,12 @@ export function LookupClient() {
             spellCheck={false}
           />
           <Button type="submit" size="lg" disabled={state.loading}>
-            {state.loading ? "Looking up…" : "Look up"}
+            {state.loading ? t("Looking up…", "Mengecek…") : t("Look up", "Cek")}
           </Button>
         </div>
         {state.error && (
           <p role="alert" className="err">
-            {state.error}
+            {state.error === OFFLINE ? t("Could not reach the server. Try again.", "Server tidak bisa dihubungi. Coba lagi.") : state.error}
           </p>
         )}
       </form>
@@ -97,31 +102,31 @@ export function LookupClient() {
         <>
           <section className="card">
             <p className="eyebrow" style={{ marginBottom: 0 }}>
-              Receipt
+              {t("Receipt", "Kuitansi")}
             </p>
             <p className="mono text-3xl font-medium tracking-widest">{r.donation.receiptCode}</p>
             <p>
-              {formatUsdc(r.donation.amountUsdc)} on {new Date(r.donation.createdAt).toLocaleDateString("id-ID", { dateStyle: "long" })} to{" "}
+              {formatUsdc(r.donation.amountUsdc)} {t("on", "pada")} {new Date(r.donation.createdAt).toLocaleDateString(locale, { dateStyle: "long" })} {t("to", "untuk")}{" "}
               <Link className="font-semibold underline" href={`/programs/${r.program.id}`}>
                 {r.program.name}
               </Link>
-              <span className="subtle capitalize">
+              <span className="subtle">
                 {" "}
-                ({r.program.worshipType}, {r.program.city})
+                ({faith(r.program.worshipType).label}, {r.program.city})
               </span>
             </p>
             <p className="flex flex-wrap gap-x-3 text-sm">
-              <TxLink hash={r.donation.txHash}>Deposit into escrow</TxLink>
-              {r.donation.commitmentTxHash && <TxLink hash={r.donation.commitmentTxHash}>Anonymous commitment registered</TxLink>}
+              <TxLink hash={r.donation.txHash}>{t("Deposit into escrow", "Setoran ke escrow")}</TxLink>
+              {r.donation.commitmentTxHash && <TxLink hash={r.donation.commitmentTxHash}>{t("Anonymous commitment registered", "Komitmen anonim terdaftar")}</TxLink>}
               <a className="underline" href={expert.contract(r.program.escrowContractId)} target="_blank" rel="noreferrer">
-                Escrow contract
+                {t("Escrow contract", "Kontrak escrow")}
               </a>
             </p>
-            {r.escrow && <p className="card-note">The escrow holds {formatUsdc(r.escrow.balanceUsdc)} right now.</p>}
+            {r.escrow && <p className="card-note">{t(`The escrow holds ${formatUsdc(r.escrow.balanceUsdc)} right now.`, `Escrow menyimpan ${formatUsdc(r.escrow.balanceUsdc)} saat ini.`)}</p>}
           </section>
 
           <section className="card">
-            <h2>Where the funds are</h2>
+            <h2>{t("Where the funds are", "Posisi dana")}</h2>
             <ol className="stages" style={{ marginTop: 0 }}>
               {r.stages.map((s, i) => {
                 return (
@@ -131,36 +136,38 @@ export function LookupClient() {
                       {s.title}
                       {s.objections && s.status !== "waiting" && (
                         <span className="subtle">
-                          {s.objections.objections} verified objection{s.objections.objections === 1 ? "" : "s"} from {s.objections.donors} donor
-                          {s.objections.donors === 1 ? "" : "s"}
-                          {s.objections.held && ": on hold"}
+                          {t(
+                            `${s.objections.objections} verified objection${s.objections.objections === 1 ? "" : "s"} from ${s.objections.donors} donor${s.objections.donors === 1 ? "" : "s"}`,
+                            `${s.objections.objections} keberatan terverifikasi dari ${s.objections.donors} donatur`,
+                          )}
+                          {s.objections.held && t(": on hold", ": ditahan")}
                         </span>
                       )}
                       {s.releaseTxHash && (
                         <span className="subtle">
-                          <TxLink hash={s.releaseTxHash}>Released to the payout account</TxLink>
+                          <TxLink hash={s.releaseTxHash}>{t("Released to the payout account", "Dicairkan ke rekening pembayaran")}</TxLink>
                         </span>
                       )}
                       {s.payout && (
                         <span className="subtle">
-                          {formatIdr(s.payout.fiatAmount)} paid out in rupiah, {s.payout.status}
-                          {s.payout.mock && " (simulated: payout provider sandbox unavailable)"}
+                          {t(`${formatIdr(s.payout.fiatAmount)} paid out in rupiah, ${s.payout.status}`, `${formatIdr(s.payout.fiatAmount)} dibayarkan dalam rupiah, ${s.payout.status}`)}
+                          {s.payout.mock && t(" (simulated: payout provider sandbox unavailable)", " (simulasi: sandbox penyedia pembayaran tidak tersedia)")}
                         </span>
                       )}
                     </span>
                     <span className="stage-amt mono">{formatIdr(s.amountIdr)}</span>
-                    <span className={`pill ${PHASE[s.status].pill}`}>{PHASE[s.status].en}</span>
+                    <span className={`pill ${PHASE[s.status].pill}`}>{t(PHASE[s.status].en, PHASE[s.status].id)}</span>
                   </li>
                 );
               })}
             </ol>
           </section>
           <p className="card-note">
-            Want to object to a stage? Use the secret you saved with this receipt on the{" "}
+            {t("Want to object to a stage? Use the secret you saved with this receipt on the", "Ingin mengajukan keberatan? Pakai rahasia yang Anda simpan bersama kuitansi ini di")}{" "}
             <Link className="underline" href={`/programs/${r.program.id}`}>
-              program page
+              {t("program page", "halaman program")}
             </Link>
-            . The receipt code alone cannot object.
+            {t(". The receipt code alone cannot object.", ". Kode kuitansi saja tidak bisa mengajukan keberatan.")}
           </p>
         </>
       )}

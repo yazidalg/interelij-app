@@ -146,9 +146,9 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
             </p>
           </div>
         </header>
-        <ul className="srows">
+        <ul className="lrows">
           {p.stewards.map((s, i) => (
-            <li className="srow" key={s}>
+            <li className="lrow" key={s}>
               <span className="avatar avatar-sm" aria-hidden="true">
                 P{i + 1}
               </span>

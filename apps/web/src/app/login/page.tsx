@@ -5,44 +5,56 @@ import { useDonorWallet } from "@/components/wallet/donor-wallet";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { WalletConnectPopup, WalletConnectStatus } from "@/components/wallet/walletconnect-notice";
 import { expert } from "@/lib/config";
+import { useLang } from "@/lib/i18n";
 
 export default function LoginPage() {
   const donor = useDonorWallet();
   const steward = useStewardWallet();
+  const { t } = useLang();
   const busy = donor.status !== "idle";
 
   return (
     <main className="page">
       <header className="head">
         <div>
-          <p className="eyebrow">Sign in · Stellar testnet</p>
-          <h1>Log in</h1>
-          <p className="lead">Donors use a passkey on this device. Stewards sign with the Freighter wallet: the browser extension on a computer, or the Freighter app on a phone.</p>
+          <p className="eyebrow">{t("Sign in · Stellar testnet", "Masuk · Stellar testnet")}</p>
+          <h1>{t("Log in", "Masuk")}</h1>
+          <p className="lead">
+            {t(
+              "Donors use a passkey on this device. Stewards sign with the Freighter wallet: the browser extension on a computer, or the Freighter app on a phone.",
+              "Donatur memakai passkey di perangkat ini. Pengurus menandatangani dengan dompet Freighter: ekstensi browser di komputer, atau aplikasi Freighter di HP.",
+            )}
+          </p>
         </div>
       </header>
 
       <section className="card">
-        <h2>Donor: passkey</h2>
-        <p className="card-note">A smart wallet secured by your device passkey. No seed phrase, and network fees are sponsored.</p>
+        <h2>{t("Donor: passkey", "Donatur: passkey")}</h2>
+        <p className="card-note">
+          {t(
+            "A smart wallet secured by your device passkey. No seed phrase, and network fees are sponsored.",
+            "Dompet pintar yang diamankan passkey perangkat Anda. Tanpa seed phrase, dan biaya jaringan ditanggung.",
+          )}
+        </p>
         {donor.contractId ? (
           <>
             <p className="text-sm">
-              Wallet{" "}
+              {t("Wallet", "Dompet")}{" "}
               <a className="mono break-all underline" href={expert.contract(donor.contractId)} target="_blank" rel="noreferrer">
                 {donor.contractId}
               </a>
             </p>
             <Button size="lg" variant="outline" onClick={donor.disconnect} disabled={busy}>
-              Log out
+              {t("Log out", "Keluar")}
             </Button>
           </>
         ) : (
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button size="lg" onClick={donor.create} disabled={busy}>
-              {donor.status === "working" ? "Waiting for passkey…" : "Create passkey wallet"}
+              {donor.status === "working" ? t("Waiting for passkey…", "Menunggu passkey…") : t("Create passkey wallet", "Buat dompet passkey")}
             </Button>
             <Button size="lg" variant="outline" onClick={donor.connect} disabled={busy}>
-              Use existing passkey
+              {t("Use existing passkey", "Pakai passkey yang sudah ada")}
             </Button>
           </div>
         )}
@@ -54,24 +66,31 @@ export default function LoginPage() {
       </section>
 
       <section className="card">
-        <h2>Steward: Freighter</h2>
-        <p className="card-note">Stewards approve stages together, 2 of 3. Approvals are signed with the Freighter wallet on Testnet.</p>
+        <h2>{t("Steward: Freighter", "Pengurus: Freighter")}</h2>
+        <p className="card-note">
+          {t(
+            "Stewards approve stages together, 2 of 3. Approvals are signed with the Freighter wallet on Testnet.",
+            "Pengurus menyetujui tahap bersama, 2 dari 3. Persetujuan ditandatangani dengan dompet Freighter di Testnet.",
+          )}
+        </p>
         <WalletConnectStatus />
         {steward.address ? (
           <>
             <p className="text-sm">
-              Account{" "}
+              {t("Account", "Akun")}{" "}
               <a className="mono break-all underline" href={expert.account(steward.address)} target="_blank" rel="noreferrer">
                 {steward.address}
               </a>
             </p>
             <Button size="lg" variant="outline" onClick={steward.disconnect}>
-              Log out
+              {t("Log out", "Keluar")}
             </Button>
           </>
         ) : (
           <Button size="lg" onClick={steward.connect} disabled={steward.connecting}>
-            {steward.connecting ? "Check Freighter (extension or phone app) to sign in…" : "Sign in with Freighter"}
+            {steward.connecting
+              ? t("Check Freighter (extension or phone app) to sign in…", "Cek Freighter (ekstensi atau aplikasi HP) untuk masuk…")
+              : t("Sign in with Freighter", "Masuk dengan Freighter")}
           </Button>
         )}
         {steward.error && (

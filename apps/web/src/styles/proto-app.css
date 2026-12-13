@@ -57,3 +57,9 @@
 .ij-dash .ij-proto .head-actions .follow { width: auto; height: 40px; border-radius: var(--r-btn); border: 0; }
 .ij-dash .ij-proto .head-actions .follow.is-on { background: var(--ink); color: var(--bg); }
 .ij-dash .ij-proto .head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Simple list rows (stewards, approver): avatar, label, address */
+.ij-dash .ij-proto .lrows { display: flex; flex-direction: column; }
+.ij-dash .ij-proto .lrow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line-soft); font-size: 14.5px; }
+.ij-dash .ij-proto .lrow:first-child { border-top: 0; }
+.ij-dash .ij-proto .lrow .mono { font-size: 13.5px; }

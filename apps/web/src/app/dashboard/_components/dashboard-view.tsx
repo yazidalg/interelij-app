@@ -5,7 +5,7 @@ import { useState } from "react";
 import { expert, shortId } from "@/lib/config";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import type { DashProgram, DashStage, DashboardData } from "@/lib/dashboard";
-import { LangSwitch, useLang, type T } from "@/lib/i18n";
+import { useLang, type T } from "@/lib/i18n";
 import { faith, formatIdr, formatUsdc } from "@/lib/program";
 import { PHASE, holdThreshold, signable } from "@/lib/stage-phase";
 
@@ -40,7 +40,6 @@ export function DashboardView({ data }: { data: DashboardData }) {
               )}
             </p>
           </div>
-          <LangSwitch t={t} lang={lang} />
         </header>
         {mine.length > 0 && (
           <div className="notice" role="status">
