@@ -21,7 +21,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/programs/[i
       return Response.json({ submitted: true, stage: await releaseStage(id, Number(stage)) });
     } catch (e) {
       console.error("release after approval failed", e);
-      return Response.json({ ...result, releaseError: "Approved, but the release failed. A steward can retry it." });
+      const why = e instanceof StageError ? e.message : "Approved, but the release failed. A steward can retry it.";
+      return Response.json({ ...result, releaseError: why });
     }
   } catch (e) {
     if (e instanceof StageError) return Response.json({ error: e.message }, { status: e.status });

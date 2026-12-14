@@ -4,7 +4,7 @@ import { publicConfig } from "@/lib/config";
 import type { PayoutRecord, StageState } from "@/lib/program";
 import { optionalEnv, serverEnv } from "./env";
 import { getGaianClient, type GaianClient } from "./gaian";
-import { readUsdcUsd } from "./reflector";
+import { readUsdcUsd, type OracleReading } from "./reflector";
 import { StageError, loadProgramStage } from "./stages";
 import { submitSignedXdr } from "./stellar";
 import { getStore } from "./store";
@@ -38,6 +38,23 @@ export async function releaseStage(programId: string, stage: number, gaian: Gaia
   return next;
 }
 
+/** Rate guard: a fresh Reflector reading more than 2% away from 1 USD means USDC is off its peg. */
+export const MAX_DEPEG_BPS = 200;
+
+/**
+ * Refuses the payout while USDC is off its peg, so the stage is not paid out at a bad rate. The released
+ * USDC stays in the payout account and a steward can retry. Only a fresh reading can block: a stale or
+ * missing one is recorded and shown, since testnet Reflector lags and we only have a USD reference.
+ */
+export function assertUsdcPeg(oracle: OracleReading | null) {
+  if (!oracle || oracle.stale) return;
+  if (Math.abs(oracle.usdcUsd - 1) * 10_000 > MAX_DEPEG_BPS)
+    throw new StageError(
+      `Payout paused: Reflector shows USDC at ${oracle.usdcUsd.toFixed(4)} USD, more than ${MAX_DEPEG_BPS / 100}% off its peg. The USDC stays in the payout account; retry once it recovers.`,
+      423,
+    );
+}
+
 /**
  * Pays out up to `amountIdr`, never spending more than the USDC this release delivered: if the live rate
  * makes the full rupiah amount cost more, it re-quotes for what the released USDC buys.
@@ -50,6 +67,7 @@ async function startPayout(gaian: GaianClient, amountIdr: number, receivedUsdc: 
     console.error("Reflector read failed", e);
     return null;
   });
+  assertUsdcPeg(oracle);
   const ask = (fiatAmount: number) => gaian.quote({ qrString: payoutQr(), fiatAmount, country: "ID", fromAddress: payout.publicKey() });
   let quote = await ask(amountIdr);
   if (quote.settlementUsdc > receivedUsdc) quote = await ask(Math.floor(receivedUsdc * quote.exchangeRate * 0.999));

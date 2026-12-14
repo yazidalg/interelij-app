@@ -103,6 +103,27 @@ describe("release + payout", () => {
     expect(stage.payout.depositTxHash).toBe("d".repeat(64));
   });
 
+  it("pauses the payout while a fresh reading shows USDC off its peg, and pays on retry once it recovers", async () => {
+    readUsdcUsd.mockResolvedValue({ usdcUsd: 0.97, timestamp: "2026-12-11T08:05:00.000Z", contractId: "CREFLECTOR", stale: false });
+    const res = await post();
+    expect(res.status).toBe(423);
+    expect((await res.json()).error).toMatch(/Payout paused: Reflector shows USDC at 0\.9700/);
+    expect(gaian.quote).not.toHaveBeenCalled();
+    expect(submitSignedXdr).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ status: "released", payout: null });
+
+    readUsdcUsd.mockResolvedValue({ usdcUsd: 0.995, timestamp: "2026-12-11T08:10:00.000Z", contractId: "CREFLECTOR", stale: false });
+    const { stage } = await (await post()).json();
+    expect(releaseMilestone).toHaveBeenCalledTimes(1);
+    expect(stage.payout).toMatchObject({ status: "processing", oracle: { usdcUsd: 0.995 } });
+  });
+
+  it("does not let a stale off-peg reading block the payout; it is recorded as stale", async () => {
+    readUsdcUsd.mockResolvedValue({ usdcUsd: 0.9, timestamp: "2026-12-11T06:00:00.000Z", contractId: "CREFLECTOR", stale: true });
+    const { stage } = await (await post()).json();
+    expect(stage.payout.oracle).toMatchObject({ usdcUsd: 0.9, stale: true });
+  });
+
   it("does not release twice; a retry only finishes a missing payout", async () => {
     state = { ...state!, status: "released", releaseTxHash: "r".repeat(64) };
     await post();

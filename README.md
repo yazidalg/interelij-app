@@ -13,7 +13,7 @@ Built for the Stellar "Build Your Bridge" hackathon. **Testnet only.** Spec: [`d
 3. **Steward requests a stage** with an invoice. This opens the objection window on chain and records the invoice link and hash on the escrow milestone.
 4. **Donor objects anonymously**: the browser proves "I am one of this program's donors" with a Groth16 proof, without saying which. A per-stage nullifier stops a second objection from the same donation. If objections reach one third of donors, approval is blocked.
 5. **2 of 3 stewards approve** in Freighter after a confirmation screen. Stellar itself rejects one signature alone.
-6. **Release and payout**: the backend releases the stage to the payout account, reads Reflector's USDC/USD, and pays out rupiah (currently a labelled mock, see Limitations).
+6. **Release and payout**: the backend releases the stage to the payout account, reads Reflector's USDC/USD (the payout pauses if a fresh reading shows USDC more than 2% off its peg), and pays out rupiah (currently a labelled mock, see Limitations).
 7. **Anyone verifies**: the program page shows escrow balance, stages, invoices, objections, payouts and Stellar Expert links. Donors look up their receipt at `/lookup`.
 
 ## Architecture
@@ -53,7 +53,7 @@ snarkjs (Groth16 proof) ──objection──────▶ relay (donor wallet
 | **Soroban BN254 + Poseidon host functions** | Proof verification (~28M instructions) and tree hashing on chain |
 | **Smart Account Kit** (passkeys) + our fee-sponsoring relay (`/api/relay`) | Donor wallets with sponsored fees. The SDF relayer proxy only allows its own demo origin, so we sponsor fees ourselves, relaying only wallet deploys and USDC transfers |
 | **Freighter** | Steward sign-in (SEP-10 style challenge) and approval signatures |
-| **Reflector** (CEX/DEX oracle) | USDC/USD recorded next to every payout |
+| **Reflector** (CEX/DEX oracle) | USDC/USD rate guard: recorded next to every payout; a fresh reading more than 2% off the peg pauses the payout |
 | **Testnet USDC** (Circle) via its Stellar Asset Contract | The donated asset |
 | **Stellar Expert** | Public links for every account, contract and transaction |
 
@@ -88,7 +88,7 @@ The app is its own Vercel project (`interelij-app`, domain `app.interelij.com`; 
 ## Limitations (honest list)
 
 - **Gaian payout is mocked.** The Gaian v2 sandbox returned 500 on every call (spike 06). The mock simulates the quote and the rupiah settlement and is labelled MOCK in the UI; the USDC leg is a real testnet transfer from the payout account. Payouts go to a sandbox test QR, not a real vendor. `GAIAN_MODE=live` switches to the real client.
-- **Reflector is USD only.** Reflector's testnet FX oracle has no IDR feed (spike 05). We show Reflector's USDC/USD; the rupiah rate is the payout provider's quote, and the rupiah target uses a fixed indicative rate. We never present an IDR oracle rate.
+- **Reflector is USD only.** Reflector's testnet FX oracle has no IDR feed (spike 05). We show Reflector's USDC/USD and use it as the rate guard: a fresh reading more than 2% from 1 USD pauses the payout until a steward retries. A stale or missing reading does not block (testnet Reflector lags) but is shown as such. The guard cannot check the rupiah rate itself; the rupiah rate is the payout provider's quote, and the rupiah target uses a fixed indicative rate. We never present an IDR oracle rate.
 - **Small anonymity set.** An objection is anonymous among the program's registered deposits only. With 5 demo donors that is 1 in 5, and fewer still if deposit timing is correlated. Each objection is per deposit, not per person: someone who donated twice can object twice.
 - **Commitments are registered by the backend** after it verifies the deposit, because the passkey transfer and the registry call are separate transactions. Whoever first posts a verified deposit hash attaches the commitment.
 - **The objection hold is enforced by our backend**, which refuses to collect or submit approvals for a held stage. Three stewards who sign an approval outside the app could still submit it to Stellar directly.
