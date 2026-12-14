@@ -6,15 +6,22 @@ import { Button } from "@/components/ui/button";
 import { expert } from "@/lib/config";
 import { friendlyError, postJson } from "@/lib/errors";
 import { useLang } from "@/lib/i18n";
-import { formatIdr, formatUsdc, type PayoutRecord } from "@/lib/program";
+import { formatFiat, type Currency } from "@/lib/asean";
+import { currencyWord, formatUsdc, type PayoutRecord } from "@/lib/program";
 
 const TERMINAL = ["completed", "success", "failed", "refunded", "expired", "cancelled"];
 
-/** Rupiah payout for a released stage. Polls the order (no webhooks) until it reaches a final status. */
+/** Currencies Gaian pays out in (QRIS, VietQR); see GAIAN_COUNTRIES in lib/server/gaian.ts. */
+const GAIAN_CURRENCIES = ["IDR", "VND"];
+
+/** Local currency payout for a released stage. Polls the order (no webhooks) until it reaches a final status. */
 export function PayoutPanel({ programId, index, payout }: { programId: string; index: number; payout: PayoutRecord }) {
   const router = useRouter();
   const { t } = useLang();
   const done = TERMINAL.includes(payout.status);
+  const currency = (payout.fiatCurrency || "IDR") as Currency;
+  const money = (n: number) => formatFiat(n, currency);
+  const word = currencyWord(currency);
 
   useEffect(() => {
     if (done) return;
@@ -28,17 +35,19 @@ export function PayoutPanel({ programId, index, payout }: { programId: string; i
   return (
     <div className="flex flex-col gap-1 rounded-lg border p-3 text-sm">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-        <span className="whitespace-nowrap">{t("Rupiah payout", "Pembayaran rupiah")}</span>
+        <span className="whitespace-nowrap">{currency === "IDR" ? t("Rupiah payout", "Pembayaran rupiah") : t(`${word} payout`, `Pembayaran ${word}`)}</span>
         {payout.mock && (
           <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
-            {t("MOCK: Gaian sandbox unavailable", "MOCK: sandbox Gaian tidak tersedia")}
+            {GAIAN_CURRENCIES.includes(currency)
+              ? t("MOCK: Gaian sandbox unavailable", "MOCK: sandbox Gaian tidak tersedia")
+              : t(`MOCK: Gaian does not pay out in ${word}`, `MOCK: Gaian belum membayar dalam ${word}`)}
           </span>
         )}
       </p>
       <p>
         {t(
-          `${formatIdr(payout.fiatAmount)} for ${formatUsdc(payout.settlementUsdc)} at ${formatIdr(Math.round(payout.exchangeRate))} per USDC.`,
-          `${formatIdr(payout.fiatAmount)} untuk ${formatUsdc(payout.settlementUsdc)} dengan kurs ${formatIdr(Math.round(payout.exchangeRate))} per USDC.`,
+          `${money(payout.fiatAmount)} for ${formatUsdc(payout.settlementUsdc)} at ${money(payout.exchangeRate)} per USDC.`,
+          `${money(payout.fiatAmount)} untuk ${formatUsdc(payout.settlementUsdc)} dengan kurs ${money(payout.exchangeRate)} per USDC.`,
         )}{" "}
         Status: <span className="font-medium">{payout.status}</span>
         {!done && "…"}
@@ -59,8 +68,8 @@ export function PayoutPanel({ programId, index, payout }: { programId: string; i
       </p>
       <p className="text-muted-foreground">
         {t(
-          "Reflector has no rupiah feed on testnet, so the rupiah rate above is the payout provider's quote, not an oracle rate.",
-          "Reflector belum punya feed rupiah di testnet, jadi kurs rupiah di atas adalah kutipan penyedia pembayaran, bukan kurs oracle.",
+          `Reflector has no ${word} feed on testnet, so the ${word} rate above is the payout provider's quote, not an oracle rate.`,
+          `Reflector belum punya feed ${word} di testnet, jadi kurs ${word} di atas adalah kutipan penyedia pembayaran, bukan kurs oracle.`,
         )}
       </p>
       {payout.depositTxHash && (
@@ -68,7 +77,7 @@ export function PayoutPanel({ programId, index, payout }: { programId: string; i
           <a className="underline" href={expert.tx(payout.depositTxHash)} target="_blank" rel="noreferrer">
             {t("USDC sent from the payout account", "USDC dikirim dari rekening pembayaran")}
           </a>
-          {payout.mock && t(" (real testnet transfer; the rupiah settlement is simulated)", " (transfer testnet nyata; penyelesaian rupiah disimulasikan)")}
+          {payout.mock && t(` (real testnet transfer; the ${word} settlement is simulated)`, ` (transfer testnet nyata; penyelesaian ${word} disimulasikan)`)}
         </p>
       )}
       <p className="text-muted-foreground">

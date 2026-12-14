@@ -9,6 +9,9 @@ import { faith } from "@/lib/program";
 import { PLACES, km, placeOf, type Place } from "@/lib/places";
 import { pctOf } from "./program-row";
 
+/** Southeast Asia, from Myanmar to the Philippines and Indonesia, when there is no home town to centre on. */
+const ASEAN_VIEW: [number, number] = [8, 110];
+
 // Map with a pin per program (OpenStreetMap tiles, as in the prototype). Programs store only a city name, so the
 // pin sits at that city's centre; programs in a city that is not in the list are left off the map, not guessed.
 
@@ -16,7 +19,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 export function located(programs: DashProgram[]) {
   return programs.flatMap((p, i) => {
-    const at = placeOf(p.city);
+    const at = placeOf(p.city, p.country);
     // Spread programs in the same city a little so every pin stays clickable.
     return at ? [{ p, lat: at.lat + ((i % 3) - 1) * 0.012, lng: at.lng + ((Math.floor(i / 3) % 3) - 1) * 0.012 }] : [];
   });
@@ -51,7 +54,7 @@ export function ProgramMap({
       const L = (await import("leaflet")).default;
       if (cancelled || !el.current) return;
       mapRef.current?.remove();
-      const map = L.map(el.current, { zoomControl: true, scrollWheelZoom: false }).setView(home ? [home.lat, home.lng] : [-2.5, 118], home ? 10 : 4);
+      const map = L.map(el.current, { zoomControl: true, scrollWheelZoom: false }).setView(home ? [home.lat, home.lng] : ASEAN_VIEW, home ? 10 : 4);
       mapRef.current = map;
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,

@@ -4,7 +4,7 @@ import type { Program, StageState } from "@/lib/program";
 const submitObjection = vi.fn();
 const insertObjection = vi.fn();
 let stageState: Partial<StageState> | null = { status: "requested" };
-const program = { id: "prog1", stewards: [], stages: [{ title: "A", amountIdr: 1, amountUsdc: 1 }] } as unknown as Program;
+const program = { id: "prog1", stewards: [], stages: [{ title: "A", amountFiat: 1, amountUsdc: 1 }] } as unknown as Program;
 
 vi.mock("@/lib/server/registry", async () => {
   const { ContractError } = await vi.importActual<typeof import("@/lib/server/stellar")>("@/lib/server/stellar");

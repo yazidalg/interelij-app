@@ -5,9 +5,10 @@ import { useState } from "react";
 import { expert, shortId } from "@/lib/config";
 import { DocLink, type DocItem } from "@/components/doc-viewer";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
-import type { DashProgram, DashStage, DashboardData } from "@/lib/dashboard";
+import { formatFiat, type Currency } from "@/lib/asean";
+import { allRupiah, formatPaid, type DashProgram, type DashStage, type DashboardData } from "@/lib/dashboard";
 import { useLang, type T } from "@/lib/i18n";
-import { faith, formatIdr, formatUsdc } from "@/lib/program";
+import { faith, formatUsdc } from "@/lib/program";
 import { PHASE, holdThreshold, signable } from "@/lib/stage-phase";
 import { InfoTip } from "@/components/proto/info-tip";
 
@@ -19,6 +20,8 @@ export function DashboardView({ data }: { data: DashboardData }) {
   const { lang, t } = useLang();
   const steward = useStewardWallet();
   const { totals, programs, payouts } = data;
+  // Rupiah wording while everything is Indonesian; "local currency" once another currency is in the mix.
+  const rp = allRupiah(totals.paidFiat) && programs.every((p) => p.currency === "IDR");
   // Signed-in stewards see what waits for their signature first, with a link to sign it.
   const mine = steward.address
     ? programs.flatMap((p) =>
@@ -66,7 +69,14 @@ export function DashboardView({ data }: { data: DashboardData }) {
 
       <section className="band" aria-label={t("Totals", "Ringkasan")}>
         <div className="wrap totals">
-          <Total value={formatIdr(totals.rupiahPaid)} label={t("paid out in rupiah", "dibayarkan dalam rupiah")} />
+          <Total
+            value={formatPaid(totals.paidFiat)}
+            label={
+              rp
+                ? t("paid out in rupiah", "dibayarkan dalam rupiah")
+                : t(`paid out in local currency (${formatUsdc(totals.paidUsdc)})`, `dibayarkan dalam mata uang lokal (${formatUsdc(totals.paidUsdc)})`)
+            }
+          />
           <Total value={formatUsdc(totals.heldUsdc)} label={t("held in escrow", "ditahan di escrow")} />
           <Total value={formatUsdc(totals.releasedUsdc)} label={t("released by stewards", "dicairkan pengurus")} />
           <Total value={String(totals.deposits)} label={t("anonymous donations", "donasi anonim")} />
@@ -106,10 +116,15 @@ export function DashboardView({ data }: { data: DashboardData }) {
         <section className="sec" id="payouts" aria-labelledby="payouts-h">
           <h2 id="payouts-h">{t("Payouts", "Pencairan")}</h2>
           <p className="lead">
-            {t("Released stages, paid out in rupiah.", "Tahap yang cair, dibayar dalam rupiah.")}
-            <InfoTip label={t("More about this", "Penjelasan")}>{t(
+            {rp
+              ? t("Released stages, paid out in rupiah.", "Tahap yang cair, dibayar dalam rupiah.")
+              : t("Released stages, paid out in local currency.", "Tahap yang cair, dibayar dalam mata uang lokal.")}
+            <InfoTip label={t("More about this", "Penjelasan")}>{rp ? t(
               "Released stages, paid out in rupiah. The payout provider's sandbox is down, so the rupiah settlement is simulated (MOCK); the USDC transfers are real.",
               "Tahap yang sudah dicairkan, dibayar dalam rupiah. Sandbox penyedia pembayaran sedang mati, jadi penyelesaian rupiah disimulasikan (MOCK); transfer USDC-nya nyata.",
+            ) : t(
+              "Released stages, paid out in each program's local currency. The payout provider's sandbox is down and does not serve every country, so the local settlement is simulated (MOCK); the USDC transfers are real.",
+              "Tahap yang sudah dicairkan, dibayar dalam mata uang lokal tiap program. Sandbox penyedia pembayaran sedang mati dan belum melayani semua negara, jadi penyelesaian lokal disimulasikan (MOCK); transfer USDC-nya nyata.",
             )}</InfoTip>
           </p>
           {payouts.length === 0 ? (
@@ -139,7 +154,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                         </span>
                       </td>
                       <td className="num mono">
-                        {formatIdr(p.fiatAmount)}
+                        {formatFiat(p.fiatAmount, p.fiatCurrency)}
                         <span className="usdc">{formatUsdc(p.settlementUsdc)}</span>
                       </td>
                       <td>
@@ -206,8 +221,8 @@ export function DashboardView({ data }: { data: DashboardData }) {
 
         <footer className="foot">
           {t(
-            "intereliJ runs on Stellar testnet with test money. Rupiah payouts are simulated while the payout sandbox is down; the oracle reading is Reflector's USDC/USD (there is no rupiah oracle feed). Objections are anonymous among a program's donors, so small programs give a small crowd to hide in.",
-            "intereliJ berjalan di Stellar testnet dengan uang uji. Pencairan rupiah disimulasikan selama sandbox pembayaran mati; data oracle adalah USDC/USD dari Reflector (belum ada feed rupiah). Keberatan anonim di antara donatur sebuah program, jadi program kecil berarti kerumunan kecil untuk bersembunyi.",
+            "intereliJ runs on Stellar testnet with test money. Local currency payouts are simulated while the payout sandbox is down; the oracle reading is Reflector's USDC/USD (there is no rupiah or other ASEAN currency oracle feed). Objections are anonymous among a program's donors, so small programs give a small crowd to hide in.",
+            "intereliJ berjalan di Stellar testnet dengan uang uji. Pencairan mata uang lokal disimulasikan selama sandbox pembayaran mati; data oracle adalah USDC/USD dari Reflector (belum ada feed rupiah atau mata uang ASEAN lain). Keberatan anonim di antara donatur sebuah program, jadi program kecil berarti kerumunan kecil untuk bersembunyi.",
           )}{" "}
           <Link href="/lookup" className="underline">
             {t("Look up a donation", "Cek donasi")}
@@ -252,13 +267,13 @@ function ProgramCard({ p, t }: { p: DashProgram; t: T }) {
         <span>
           <span className="mono">{formatUsdc(p.raisedUsdc)}</span>{" "}
           <span className="subtle">
-            {t("of", "dari")} {formatUsdc(p.totalUsdc)} ({formatIdr(p.targetIdr)}) · {p.donations} {t("donations", "donasi")}
+            {t("of", "dari")} {formatUsdc(p.totalUsdc)} ({formatFiat(p.targetFiat, p.currency)}) · {p.donations} {t("donations", "donasi")}
           </span>
         </span>
       </div>
       <ol className="stages">
         {p.stages.map((s, i) => (
-          <StageRow key={i} programId={p.id} n={i + 1} s={s} approvalsTarget={p.approvalsTarget} t={t} docs={DOCS(p)} />
+          <StageRow key={i} programId={p.id} n={i + 1} s={s} currency={p.currency} approvalsTarget={p.approvalsTarget} t={t} docs={DOCS(p)} />
         ))}
       </ol>
       <div className="prog-foot">
@@ -285,7 +300,23 @@ function ProgramCard({ p, t }: { p: DashProgram; t: T }) {
   );
 }
 
-function StageRow({ programId, n, s, approvalsTarget, t, docs }: { programId: string; n: number; s: DashStage; approvalsTarget: number; t: T; docs: DocItem[] }) {
+function StageRow({
+  programId,
+  n,
+  s,
+  currency,
+  approvalsTarget,
+  t,
+  docs,
+}: {
+  programId: string;
+  n: number;
+  s: DashStage;
+  currency: Currency;
+  approvalsTarget: number;
+  t: T;
+  docs: DocItem[];
+}) {
   const phase = PHASE[s.status];
   const href = `/programs/${programId}#stage-${n}`;
   const open = s.status === "objections" || s.status === "approval" || s.status === "held";
@@ -325,7 +356,7 @@ function StageRow({ programId, n, s, approvalsTarget, t, docs }: { programId: st
           </DocLink>
         )}
       </span>
-      <span className="stage-amt mono">{formatIdr(s.amountIdr)}</span>
+      <span className="stage-amt mono">{formatFiat(s.amountFiat, currency)}</span>
       <span className={`pill ${phase.pill}`}>{t(phase.en, phase.id)}</span>
     </li>
   );

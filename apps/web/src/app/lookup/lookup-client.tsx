@@ -6,21 +6,22 @@ import { useEffect, useState, type ReactNode, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { expert } from "@/lib/config";
 import { useLang } from "@/lib/i18n";
-import { faith, formatIdr, formatUsdc } from "@/lib/program";
+import { formatFiat, type CountryCode, type Currency } from "@/lib/asean";
+import { currencyWord, faith, formatUsdc } from "@/lib/program";
 import { PHASE, type StagePhase } from "@/lib/stage-phase";
 
 type LookupResult = {
   donation: { receiptCode: string; amountUsdc: number; createdAt: string; txHash: string; commitmentTxHash: string | null };
-  program: { id: string; name: string; worshipType: string; city: string; escrowContractId: string };
+  program: { id: string; name: string; worshipType: string; country: CountryCode; currency: Currency; city: string; escrowContractId: string };
   escrow: { balanceUsdc: number } | null;
   stages: {
     title: string;
-    amountIdr: number;
+    amountFiat: number;
     amountUsdc: number;
     status: StagePhase;
     objections: { objections: number; donors: number; held: boolean } | null;
     releaseTxHash: string | null;
-    payout: { fiatAmount: number; status: string; mock: boolean } | null;
+    payout: { fiatAmount: number; fiatCurrency: Currency; status: string; mock: boolean } | null;
   }[];
 };
 
@@ -150,12 +151,15 @@ export function LookupClient() {
                       )}
                       {s.payout && (
                         <span className="subtle">
-                          {t(`${formatIdr(s.payout.fiatAmount)} paid out in rupiah, ${s.payout.status}`, `${formatIdr(s.payout.fiatAmount)} dibayarkan dalam rupiah, ${s.payout.status}`)}
+                          {t(
+                            `${formatFiat(s.payout.fiatAmount, s.payout.fiatCurrency)} paid out in ${currencyWord(s.payout.fiatCurrency)}, ${s.payout.status}`,
+                            `${formatFiat(s.payout.fiatAmount, s.payout.fiatCurrency)} dibayarkan dalam ${currencyWord(s.payout.fiatCurrency)}, ${s.payout.status}`,
+                          )}
                           {s.payout.mock && t(" (simulated: payout provider sandbox unavailable)", " (simulasi: sandbox penyedia pembayaran tidak tersedia)")}
                         </span>
                       )}
                     </span>
-                    <span className="stage-amt mono">{formatIdr(s.amountIdr)}</span>
+                    <span className="stage-amt mono">{formatFiat(s.amountFiat, r.program.currency)}</span>
                     <span className={`pill ${PHASE[s.status].pill}`}>{t(PHASE[s.status].en, PHASE[s.status].id)}</span>
                   </li>
                 );

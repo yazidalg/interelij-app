@@ -6,6 +6,7 @@ const createApproverAccount = vi.fn();
 const deployMultiRelease = vi.fn();
 const insertProgram = vi.fn();
 let existing: Program[] = [];
+let acceptsAnyCountry = true;
 
 vi.mock("@/lib/server/stellar", () => ({ createApproverAccount }));
 vi.mock("@/lib/server/trustless-work", async (importOriginal) => ({
@@ -13,7 +14,8 @@ vi.mock("@/lib/server/trustless-work", async (importOriginal) => ({
   deployMultiRelease,
 }));
 vi.mock("@/lib/server/store", () => ({
-  getStore: () => ({ insertProgram, listPrograms: async () => existing }),
+  ASEAN_MIGRATION: "20261215000001_asean_currency.sql",
+  getStore: () => ({ insertProgram, listPrograms: async () => existing, acceptsAnyCountry: async () => acceptsAnyCountry }),
 }));
 
 const { POST } = await import("./route");
@@ -29,10 +31,10 @@ const validBody = () => ({
   worshipType: "mosque",
   city: "Bandung",
   description: "Replace the leaking roof before the rainy season.",
-  targetIdr: 32_600_000,
+  targetFiat: 32_600_000,
   stages: [
-    { title: "Materials", amountIdr: 16_300_000 },
-    { title: "Labor", amountIdr: 16_300_000 },
+    { title: "Materials", amountFiat: 16_300_000 },
+    { title: "Labor", amountFiat: 16_300_000 },
   ],
   preset: "collective-2-of-3",
   stewards,
@@ -51,6 +53,7 @@ const post = (body: unknown, as: string | null = stewards[0]) =>
 beforeEach(() => {
   vi.clearAllMocks();
   existing = [];
+  acceptsAnyCountry = true;
   process.env.RELEASE_SIGNER_SECRET = releaseSigner.secret();
   process.env.PAYOUT_ACCOUNT_PUBLIC_KEY = payout;
   process.env.NEXT_PUBLIC_IDR_PER_USDC = "16300";
@@ -86,20 +89,55 @@ describe("POST /api/programs", () => {
       deployTxHash: "b".repeat(64),
       approvalsTarget: 2,
       payoutAccount: payout,
+      country: "ID",
+      currency: "IDR",
+      targetFiat: 32_600_000,
+      fiatPerUsdc: 16_300,
       stages: [
-        { title: "Materials", amountIdr: 16_300_000, amountUsdc: 1000 },
-        { title: "Labor", amountIdr: 16_300_000, amountUsdc: 1000 },
+        { title: "Materials", amountFiat: 16_300_000, amountUsdc: 1000 },
+        { title: "Labor", amountFiat: 16_300_000, amountUsdc: 1000 },
       ],
     });
     expect(insertProgram).toHaveBeenCalledWith(program);
   });
 
+  it("creates a Malaysian program in ringgit, sizing stages at the ringgit rate", async () => {
+    const body = { ...validBody(), country: "MY", city: "Kuala Lumpur", targetFiat: 8_900, stages: [
+      { title: "Materials", amountFiat: 4_450 },
+      { title: "Labor", amountFiat: 4_450 },
+    ] };
+    const res = await post(body);
+    expect(res.status).toBe(201);
+    const { program } = (await res.json()) as { program: Program };
+    expect(program).toMatchObject({ country: "MY", currency: "MYR", targetFiat: 8_900, fiatPerUsdc: 4.45 });
+    expect(program.stages.map((s) => s.amountUsdc)).toEqual([1000, 1000]);
+    expect(deployMultiRelease.mock.calls[0][0].milestones.map((m: { amount: number }) => m.amount)).toEqual([1000, 1000]);
+  });
+
+  it("accepts sen for ringgit but only whole rupiah", async () => {
+    const sen = { ...validBody(), country: "MY", targetFiat: 10.5, stages: [{ title: "A one", amountFiat: 5.25 }, { title: "B two", amountFiat: 5.25 }] };
+    expect((await post(sen)).status).toBe(201);
+    const rp = { ...validBody(), targetFiat: 100_000.5, stages: [{ title: "A one", amountFiat: 50_000.25 }, { title: "B two", amountFiat: 50_000.25 }] };
+    expect((await post(rp)).status).toBe(400);
+  });
+
+  it("refuses a country it cannot store yet (503) before touching the chain", async () => {
+    acceptsAnyCountry = false;
+    const res = await post({ ...validBody(), country: "MY" });
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toContain("20261215000001_asean_currency.sql");
+    expect(createApproverAccount).not.toHaveBeenCalled();
+    // Indonesian programs keep working without the migration.
+    expect((await post(validBody())).status).toBe(201);
+  });
+
   it.each([
-    ["stage amounts that do not add up to the target", { targetIdr: 1_000 }],
+    ["stage amounts that do not add up to the target", { targetFiat: 1_000 }],
+    ["a country outside ASEAN", { country: "US" }],
     ["duplicate stewards", { stewards: [stewards[0], stewards[0], stewards[1]] }],
     ["only two stewards", { stewards: stewards.slice(0, 2) }],
     ["an invalid steward address", { stewards: [stewards[0], stewards[1], "not-an-address"] }],
-    ["three stages", { stages: [...validBody().stages, { title: "Paint", amountIdr: 1 }] }],
+    ["three stages", { stages: [...validBody().stages, { title: "Paint", amountFiat: 1 }] }],
     ["an unknown preset", { preset: "solo" }],
   ])("rejects %s with 400 and touches nothing on chain", async (_, patch) => {
     const res = await post({ ...validBody(), ...patch });
@@ -117,6 +155,7 @@ describe("POST /api/programs", () => {
   it.each([
     ["another faith", { worshipType: "church" }],
     ["another city, same faith", { city: "Tarakan" }],
+    ["a town of the same name in another country", { country: "MY" }],
     ["another board in the same house", { stewards: [stewards[0], ...[0, 1].map(() => Keypair.random().publicKey())] }],
   ])("refuses a steward who already serves %s (409) before touching the chain", async (_, other) => {
     existing = [{ ...validBody(), ...other, name: "Gereja Toraja" } as unknown as Program];
@@ -149,7 +188,7 @@ describe("POST /api/programs", () => {
   });
 
   it("rejects stages worth less than a cent of USDC", async () => {
-    const body = { ...validBody(), targetIdr: 100, stages: [{ title: "Tiny", amountIdr: 50 }, { title: "Tiny 2", amountIdr: 50 }] };
+    const body = { ...validBody(), targetFiat: 100, stages: [{ title: "Tiny", amountFiat: 50 }, { title: "Tiny 2", amountFiat: 50 }] };
     const res = await post(body);
     expect(res.status).toBe(400);
     expect(createApproverAccount).not.toHaveBeenCalled();

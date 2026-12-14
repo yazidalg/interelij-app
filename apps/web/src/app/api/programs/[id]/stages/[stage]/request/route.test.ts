@@ -13,8 +13,8 @@ const program = {
   escrowContractId: "CESCROW1",
   stewards,
   stages: [
-    { title: "Materials", amountIdr: 81_500, amountUsdc: 5 },
-    { title: "Labor", amountIdr: 81_500, amountUsdc: 5 },
+    { title: "Materials", amountFiat: 81_500, amountUsdc: 5 },
+    { title: "Labor", amountFiat: 81_500, amountUsdc: 5 },
   ],
 } as Program;
 

@@ -2,33 +2,35 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/proto/icon";
+import { countryOf, type CountryCode } from "@/lib/asean";
 import type { T } from "@/lib/i18n";
-import { PLACES, rankPlaces, searchPlaces, townShort, type Place } from "@/lib/places";
+import { placesIn, rankPlaces, searchPlaces, townShort, type Place } from "@/lib/places";
 
-// Search-as-you-type for a home town: the built-in towns answer instantly, then every Indonesian city and regency
-// from /api/places (OpenStreetMap) joins in. Ranked like search suggestions: starts with what you typed first,
+// Search-as-you-type for a town in one country (Indonesia by default): the built-in towns answer instantly, then
+// every city and regency of that country from /api/places (OpenStreetMap) joins in. Ranked like search suggestions: starts with what you typed first,
 // then a word that starts with it, then contains it, then close spellings.
 
-function useTownSuggestions(q: string): { list: Place[]; loading: boolean } {
-  const [remote, setRemote] = useState<{ q: string; places: Place[] }>({ q: "", places: [] });
+export function useTownSuggestions(q: string, country: CountryCode = "ID"): { list: Place[]; loading: boolean } {
+  const [remote, setRemote] = useState<{ key: string; places: Place[] }>({ key: "", places: [] });
   const s = q.trim();
+  const key = `${country}|${s}`;
   useEffect(() => {
     if (s.length < 2) return;
     let live = true;
     const id = setTimeout(() => {
-      fetch(`/api/places?q=${encodeURIComponent(s)}`)
+      fetch(`/api/places?country=${country}&q=${encodeURIComponent(s)}`)
         .then((r) => (r.ok ? r.json() : { places: [] }))
-        .then((j: { places: Place[] }) => live && setRemote({ q: s, places: j.places }))
-        .catch(() => live && setRemote({ q: s, places: [] }));
+        .then((j: { places: Place[] }) => live && setRemote({ key, places: j.places }))
+        .catch(() => live && setRemote({ key, places: [] }));
     }, 250);
     return () => {
       live = false;
       clearTimeout(id);
     };
-  }, [s]);
+  }, [s, country, key]);
   if (s.length < 2) return { list: [], loading: false };
-  const fresh = remote.q === s;
-  return { list: fresh ? rankPlaces(s, [...PLACES, ...remote.places]) : searchPlaces(s), loading: !fresh };
+  const fresh = remote.key === key;
+  return { list: fresh ? rankPlaces(s, [...placesIn(country), ...remote.places]) : searchPlaces(s, country), loading: !fresh };
 }
 
 /** The typed part in bold where the name starts with it, as search boxes do. */
@@ -47,10 +49,21 @@ function Name({ name, q }: { name: string; q: string }) {
   );
 }
 
-export function TownSearch({ placeholder, onPick, t }: { placeholder: string; onPick: (p: Place) => void; t: T }) {
+export function TownSearch({
+  placeholder,
+  onPick,
+  t,
+  country = "ID",
+}: {
+  placeholder: string;
+  onPick: (p: Place) => void;
+  t: T;
+  country?: CountryCode;
+}) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
-  const { list: matches, loading } = useTownSuggestions(q);
+  const { list: matches, loading } = useTownSuggestions(q, country);
+  const where = countryOf(country)!.name;
   const choose = (p: Place) => {
     onPick(p);
     setQ("");
@@ -90,7 +103,7 @@ export function TownSearch({ placeholder, onPick, t }: { placeholder: string; on
       />
       <ul className="town-list" id="town-list" role="listbox" hidden={q.trim().length < 2}>
         {matches.map((p, i) => (
-          <li key={`${p.name}|${p.province}`} role="option" aria-selected={i === active}>
+          <li key={`${p.name}|${p.province}|${p.country}`} role="option" aria-selected={i === active}>
             <button type="button" onClick={() => choose(p)} onMouseEnter={() => setActive(i)}>
               <Name name={p.name} q={q} />
               <span>{p.province}</span>
@@ -98,7 +111,7 @@ export function TownSearch({ placeholder, onPick, t }: { placeholder: string; on
           </li>
         ))}
         {!matches.length && !loading && <li className="town-none">{t("No town found. Try the regency name.", "Kota tidak ditemukan. Coba nama kabupatennya.")}</li>}
-        {loading && <li className="town-none">{t("Searching every town in Indonesia…", "Mencari di semua kota di Indonesia…")}</li>}
+        {loading && <li className="town-none">{t(`Searching every town in ${where.en}…`, `Mencari di semua kota di ${where.id}…`)}</li>}
       </ul>
     </div>
   );

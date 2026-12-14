@@ -76,8 +76,8 @@ export function DonorShell({ children }: { children: ReactNode }) {
       </main>
       <footer className="dfoot">
         {t(
-          "intereliJ on Stellar testnet: test USDC, real escrows and real proofs. Rupiah payouts are simulated while the payout sandbox is down.",
-          "intereliJ di Stellar testnet: USDC uji, escrow dan bukti yang nyata. Pembayaran rupiah disimulasikan selama sandbox pembayaran mati.",
+          "intereliJ on Stellar testnet: test USDC, real escrows and real proofs. Local currency payouts are simulated while the payout sandbox is down.",
+          "intereliJ di Stellar testnet: USDC uji, escrow dan bukti yang nyata. Pembayaran mata uang lokal disimulasikan selama sandbox pembayaran mati.",
         )}{" "}
         <Link href="/">{t("Start page", "Halaman awal")}</Link> · <Link href="/dashboard">{t("Public dashboard", "Dasbor publik")}</Link>
       </footer>

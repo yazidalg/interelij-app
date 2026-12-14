@@ -1,15 +1,21 @@
 import "server-only";
 import { createHmac, randomUUID } from "node:crypto";
 import { Asset, Horizon, Keypair, Memo, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { countryForCurrency, countryOf, type Currency } from "@/lib/asean";
 import { publicConfig } from "@/lib/config";
 import { optionalEnv, serverEnv } from "./env";
+import { getFiatRate } from "./fx";
 
-// USDC (Stellar) to IDR payout. `GaianClient` has two implementations:
-// - HttpGaianClient: Gaian API v2 (HMAC-signed, chainId 148). The sandbox returned 500 on every call in
-//   spike 06, so it is not the default.
-// - MockGaianClient: CLEARLY LABELLED MOCK. Quote and rupiah settlement are simulated; the USDC leg is real
-//   (the payout account sends testnet USDC to a stand-in deposit account), so the chain shows the transfer.
-// Select with GAIAN_MODE=live|mock (default mock).
+// USDC (Stellar) to local currency payout. `GaianClient` has two implementations:
+// - HttpGaianClient: Gaian API v2 (HMAC-signed, chainId 148), for the countries Gaian pays out in (GAIAN_COUNTRIES).
+//   The sandbox returned 500 on every call in spike 06, so it is not the default.
+// - MockGaianClient: CLEARLY LABELLED MOCK. Quote and local currency settlement are simulated at the market rate
+//   (getFiatRate) minus a fee; the USDC leg is real (the payout account sends testnet USDC to a stand-in deposit
+//   account), so the chain shows the transfer.
+// Select with GAIAN_MODE=live|mock (default mock). Countries Gaian does not serve always use the mock.
+
+/** Gaian's QR payout corridors: QRIS (Indonesia) and VietQR (Vietnam), the two spike 06 targeted. */
+export const GAIAN_COUNTRIES = ["ID", "VN"] as const;
 
 export type GaianQuote = { quoteId: string; fiatAmount: number; fiatCurrency: string; settlementUsdc: number; exchangeRate: number; expiresAt: string };
 export type GaianOrder = { orderId: string; encodedTransaction: string; depositAddress: string; settlementUsdc: number };
@@ -97,21 +103,27 @@ export class HttpGaianClient implements GaianClient {
 export const MOCK_FEE_BPS = 50; // 0.5%, close to Gaian's quoted protocol fee range
 const MOCK_SETTLE_MS = 15_000;
 
+/** Market rate, local currency per USDC. */
+type RateOf = (currency: Currency) => Promise<number>;
+const marketRate: RateOf = async (currency) => (await getFiatRate(currency)).perUsdc;
+
 export class MockGaianClient implements GaianClient {
   readonly mock = true;
   constructor(
     private depositAddress: string,
-    private idrPerUsdc = publicConfig.idrPerUsdc,
+    private rateOf: RateOf = marketRate,
     private now = () => Date.now(),
   ) {}
 
-  async quote(input: { fiatAmount: number }) {
-    const rate = this.idrPerUsdc * (1 - MOCK_FEE_BPS / 10_000);
+  /** Quotes in the country's currency (Indonesia, so rupiah, when none is given). */
+  async quote(input: { fiatAmount: number; country?: string }) {
+    const currency = (countryOf(input.country ?? "ID") ?? countryOf("ID")!).currency;
+    const rate = (await this.rateOf(currency)) * (1 - MOCK_FEE_BPS / 10_000);
     const settlementUsdc = Math.ceil((input.fiatAmount / rate) * 100) / 100;
     return {
-      quoteId: `mockq_${this.now()}_${input.fiatAmount}`,
+      quoteId: `mockq_${this.now()}_${input.fiatAmount}_${currency}`,
       fiatAmount: input.fiatAmount,
-      fiatCurrency: "IDR",
+      fiatCurrency: currency,
       settlementUsdc,
       exchangeRate: rate,
       expiresAt: new Date(this.now() + 120_000).toISOString(),
@@ -120,8 +132,8 @@ export class MockGaianClient implements GaianClient {
 
   /** Builds a real testnet USDC payment from the payout account to the stand-in deposit account. */
   async placeOrder(quoteId: string, fromAddress = serverEnv("PAYOUT_ACCOUNT_PUBLIC_KEY")) {
-    const [, , fiat] = quoteId.split("_");
-    const { settlementUsdc } = await this.quote({ fiatAmount: Number(fiat) });
+    const [, , fiat, currency = "IDR"] = quoteId.split("_");
+    const { settlementUsdc } = await this.quote({ fiatAmount: Number(fiat), country: countryForCurrency(currency)?.code });
     const orderId = `mock_${this.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const horizon = new Horizon.Server(publicConfig.horizonUrl);
     const tx = new TransactionBuilder(await horizon.loadAccount(fromAddress), { fee: "1000", networkPassphrase: publicConfig.networkPassphrase })
@@ -143,8 +155,9 @@ export class MockGaianClient implements GaianClient {
   }
 }
 
-export function getGaianClient(): GaianClient {
-  if (optionalEnv("GAIAN_MODE") === "live") return new HttpGaianClient();
+/** The live Gaian client for countries it serves when GAIAN_MODE=live; the labelled mock otherwise (or when asked). */
+export function getGaianClient(country = "ID", mock = false): GaianClient {
+  if (!mock && optionalEnv("GAIAN_MODE") === "live" && (GAIAN_COUNTRIES as readonly string[]).includes(country)) return new HttpGaianClient();
   const deposit = optionalEnv("GAIAN_MOCK_DEPOSIT_ADDRESS") ?? Keypair.fromSecret(serverEnv("DEMO_FAUCET_SECRET")).publicKey();
   return new MockGaianClient(deposit);
 }

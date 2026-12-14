@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { expert, shortId } from "@/lib/config";
 import { useLang } from "@/lib/i18n";
-import { formatIdr, formatUsdc, type Stage } from "@/lib/program";
+import { formatFiat, type Currency } from "@/lib/asean";
+import { formatUsdc, type Stage } from "@/lib/program";
 import type { StageView } from "@/lib/server/program-view";
 import { PHASE, stagePhase } from "@/lib/stage-phase";
 import { ApprovePanel } from "./approve-panel";
@@ -18,6 +19,8 @@ export type StageCardProps = {
   programId: string;
   index: number;
   stage: Stage;
+  /** The program's currency. */
+  currency: Currency;
   view: StageView;
   stewards: string[];
   approvalsTarget: number;
@@ -34,7 +37,7 @@ const TxLink = ({ hash, children }: { hash: string; children: ReactNode }) => (
   </a>
 );
 
-export function StageCard({ programId, index, stage, view, stewards, approvalsTarget, payoutAccount, canRequest, children }: StageCardProps) {
+export function StageCard({ programId, index, stage, currency, view, stewards, approvalsTarget, payoutAccount, canRequest, children }: StageCardProps) {
   const steward = useStewardWallet();
   const { t } = useLang();
   const isSteward = !!steward.address && stewards.includes(steward.address);
@@ -49,7 +52,7 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
             {index + 1}. {stage.title}
           </p>
           <p className="whitespace-nowrap text-sm text-muted-foreground">
-            {formatIdr(stage.amountIdr)} · {formatUsdc(stage.amountUsdc)}
+            {formatFiat(stage.amountFiat, currency)} · {formatUsdc(stage.amountUsdc)}
           </p>
         </div>
         <span className={`pill shrink-0 ${phase.pill}`}>{t(phase.en, phase.id)}</span>
@@ -106,6 +109,7 @@ export function StageCard({ programId, index, stage, view, stewards, approvalsTa
           programId={programId}
           index={index}
           stage={stage}
+          currency={currency}
           steward={steward.address!}
           approvalsTarget={approvalsTarget}
           payoutAccount={payoutAccount}

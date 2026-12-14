@@ -12,7 +12,9 @@ const program = {
   id: "prog1",
   escrowContractId: "CESCROW1",
   stewards,
-  stages: [{ title: "Materials", amountIdr: 81_500, amountUsdc: 5 }],
+  country: "ID",
+  currency: "IDR",
+  stages: [{ title: "Materials", amountFiat: 81_500, amountUsdc: 5 }],
 } as unknown as Program;
 let state: StageState | null;
 

@@ -7,13 +7,16 @@ import { expert, shortId } from "@/lib/config";
 import { ApiError, friendlyError, postJson } from "@/lib/errors";
 import { stewardSigner } from "@/lib/steward-signer";
 import { useLang } from "@/lib/i18n";
-import { formatIdr, formatUsdc, type PendingApproval, type Stage } from "@/lib/program";
+import { formatFiat, type Currency } from "@/lib/asean";
+import { currencyWord, formatUsdc, type PendingApproval, type Stage } from "@/lib/program";
 import { DocLink } from "@/components/doc-viewer";
 
 type Props = {
   programId: string;
   index: number;
   stage: Stage;
+  /** The program's currency, which the stage amount is in and the payout pays. */
+  currency: Currency;
   steward: string;
   approvalsTarget: number;
   payoutAccount: string;
@@ -25,7 +28,7 @@ type Props = {
 const CONFIRM_WORD = "APPROVE";
 
 
-export function ApprovePanel({ programId, index, stage, steward, approvalsTarget, payoutAccount, invoiceUrl, pending, held }: Props) {
+export function ApprovePanel({ programId, index, stage, currency, steward, approvalsTarget, payoutAccount, invoiceUrl, pending, held }: Props) {
   const router = useRouter();
   const { t } = useLang();
   const [confirming, setConfirming] = useState(false);
@@ -118,11 +121,11 @@ export function ApprovePanel({ programId, index, stage, steward, approvalsTarget
               {t("Stage", "Tahap")} {index + 1}: {stage.title}
             </li>
             <li>
-              {formatUsdc(stage.amountUsdc)} ({formatIdr(stage.amountIdr)}) {t("leaves the escrow for the payout account", "keluar dari escrow ke rekening pembayaran")}{" "}
+              {formatUsdc(stage.amountUsdc)} ({formatFiat(stage.amountFiat, currency)}) {t("leaves the escrow for the payout account", "keluar dari escrow ke rekening pembayaran")}{" "}
               <a className="font-mono underline" href={expert.account(payoutAccount)} target="_blank" rel="noreferrer">
                 {shortId(payoutAccount)}
               </a>
-              {t(", then is paid out in rupiah.", ", lalu dibayarkan dalam rupiah.")}
+              {t(`, then is paid out in ${currencyWord(currency)}.`, `, lalu dibayarkan dalam ${currencyWord(currency)}.`)}
             </li>
             <li>
               {t(

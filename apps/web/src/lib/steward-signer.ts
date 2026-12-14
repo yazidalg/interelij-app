@@ -4,21 +4,26 @@ import type { StellarWalletsKit as Kit } from "@creit.tech/stellar-wallets-kit/s
 import type { ModuleInterface } from "@creit.tech/stellar-wallets-kit/types";
 import { publicConfig } from "@/lib/config";
 
-// How stewards sign: Freighter, through Stellar Wallets Kit, in every real build.
+// How Stellar wallets sign (stewards, and donors who pay from their own G account): Freighter, through
+// Stellar Wallets Kit, in every real build.
 // - Computer: the Freighter browser extension (the kit's Varial module; Freighter is now also called Varial).
 // - Phone: the Freighter mobile app over WalletConnect. In Safari or Chrome the WalletConnect sheet deep-links to
 //   the app; inside Freighter mobile's own browser the app answers directly.
 //   WalletConnect needs NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID (cloud.reown.com). Without it only the extension
 //   works, and the app shows a warning (see walletConnectReady and <WalletConnectNotice>).
 // A local end-to-end test build (NEXT_PUBLIC_E2E_TEST_SIGNER=1) swaps in a test signer that asks the Playwright
-// process to sign with the seed steward keys; the keys never enter the page. The flag is inlined at build time,
-// so other builds drop the test signer entirely, and next.config.ts refuses to build production with it set.
+// process to sign with the seed steward keys (or, for donors, a separate funded donor key); the keys never enter the
+// page. The flag is inlined at build time, so other builds drop the test signer entirely, and next.config.ts refuses
+// to build production with it set.
 
-export interface StewardSigner {
+export interface WalletSigner {
   /** Asks for the account to use (Freighter's access prompt); throws with a user-facing message. */
   connect(): Promise<string>;
   signTransaction(xdr: string, address: string): Promise<string>;
 }
+
+/** @deprecated name kept for steward callers; same interface as WalletSigner. */
+export type StewardSigner = WalletSigner;
 
 /** True when this build can reach the Freighter mobile app (the WalletConnect project id is set). */
 export const walletConnectReady = !!publicConfig.walletConnectProjectId;
@@ -44,7 +49,7 @@ function loadKit(): Promise<Loaded> {
       const origin = window.location.origin;
       walletConnect = new WalletConnectModule({
         projectId: publicConfig.walletConnectProjectId,
-        metadata: { name: "intereliJ", description: "Steward sign-in and stage approvals", url: origin, icons: [`${origin}/favicon.ico`] },
+        metadata: { name: "intereliJ", description: "Sign in, donations and stage approvals", url: origin, icons: [`${origin}/favicon.ico`] },
         allowedChains: [isTestnet ? WalletConnectTargetChain.TESTNET : WalletConnectTargetChain.PUBLIC],
       });
     }
@@ -68,7 +73,7 @@ async function ready(module: ModuleInterface) {
 const message = (e: unknown, fallback: string) =>
   e && typeof e === "object" && "message" in e && typeof e.message === "string" && e.message ? e.message : fallback;
 
-const freighter: StewardSigner = {
+const freighter: WalletSigner = {
   async connect() {
     const { kit, extension, walletConnect } = await loadKit();
     // The extension when it is there (computers). Phones have no extensions, and Freighter mobile's own
@@ -89,7 +94,7 @@ const freighter: StewardSigner = {
     }
     if (!walletConnect) {
       throw new Error(
-        "Freighter is not installed. On a computer, add the Freighter extension and reload. Signing in with the Freighter phone app is not set up on this site yet.",
+        "Freighter is not installed. On a computer, add the Freighter extension and reload. Connecting the Freighter phone app is not set up on this site yet.",
       );
     }
     kit.setWallet(walletConnect.productId);
@@ -106,9 +111,9 @@ const freighter: StewardSigner = {
     try {
       active = kit.selectedModule;
     } catch {
-      throw new Error("Sign in with Freighter again, then retry.");
+      throw new Error("Connect Freighter again, then retry.");
     }
-    if (!active) throw new Error("Sign in with Freighter again, then retry.");
+    if (!active) throw new Error("Connect Freighter again, then retry.");
     if (walletConnect && active.productId === walletConnect.productId) await ready(walletConnect);
     try {
       const { signedTxXdr } = await kit.signTransaction(xdr, { networkPassphrase: publicConfig.networkPassphrase, address });
@@ -119,21 +124,33 @@ const freighter: StewardSigner = {
   },
 };
 
-type E2EBridge = { __e2eStewardAddress?: () => Promise<string>; __e2eStewardSign?: (xdr: string) => Promise<string> };
+// One bridge per role, so a donor test never signs with a steward key (and the other way round).
+type Role = "steward" | "donor";
+const BRIDGE: Record<Role, { address: string; sign: string }> = {
+  steward: { address: "__e2eStewardAddress", sign: "__e2eStewardSign" },
+  donor: { address: "__e2eDonorAddress", sign: "__e2eDonorSign" },
+};
+type BridgeFn = (arg?: string) => Promise<string>;
 
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 
-const e2eTestSigner: StewardSigner = {
-  async connect() {
-    // Second guard after next.config.ts: only ever on a local server.
-    if (!LOCAL_HOSTS.includes(window.location.hostname)) throw new Error("The e2e test signer only runs on localhost");
-    const w = window as unknown as E2EBridge;
-    if (!w.__e2eStewardAddress) throw new Error("E2E test signer bridge is missing");
-    return w.__e2eStewardAddress();
-  },
-  async signTransaction(xdr) {
-    return (window as unknown as E2EBridge).__e2eStewardSign!(xdr);
-  },
-};
+function bridge(role: Role, which: "address" | "sign"): BridgeFn {
+  // Second guard after next.config.ts: only ever on a local server.
+  if (!LOCAL_HOSTS.includes(window.location.hostname)) throw new Error("The e2e test signer only runs on localhost");
+  const fn = (window as unknown as Record<string, BridgeFn | undefined>)[BRIDGE[role][which]];
+  if (!fn) throw new Error(`E2E ${role} signer bridge is missing`);
+  return fn;
+}
 
-export const stewardSigner: StewardSigner = process.env.NEXT_PUBLIC_E2E_TEST_SIGNER === "1" ? e2eTestSigner : freighter;
+const e2eTestSigner = (role: Role): WalletSigner => ({
+  connect: () => bridge(role, "address")(),
+  signTransaction: (xdr) => bridge(role, "sign")(xdr),
+});
+
+const e2e = process.env.NEXT_PUBLIC_E2E_TEST_SIGNER === "1";
+
+/** Any Stellar wallet signing in this browser (donors paying from Freighter). */
+export const walletSigner: WalletSigner = e2e ? e2eTestSigner("donor") : freighter;
+
+/** Stewards: sign-in challenges and stage approvals. The same Freighter kit as walletSigner in real builds. */
+export const stewardSigner: WalletSigner = e2e ? e2eTestSigner("steward") : freighter;

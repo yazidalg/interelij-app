@@ -7,7 +7,8 @@ import type { DashProgram } from "@/lib/dashboard";
 import { saveProfile, useDonorProfile } from "@/lib/donor-profile";
 import type { FeedEvent } from "@/lib/feed";
 import { fmtDate, type T } from "@/lib/i18n";
-import { faith, formatIdr, formatUsdc } from "@/lib/program";
+import { formatFiat } from "@/lib/asean";
+import { currencyWord, faith, formatUsdc } from "@/lib/program";
 import { PHASE, holdThreshold } from "@/lib/stage-phase";
 import { DocLink } from "@/components/doc-viewer";
 import { ReportThumbs } from "@/components/stage/report-panel";
@@ -44,16 +45,16 @@ function explain(e: FeedEvent, t: T): string {
       );
     case "released":
       return t(
-        "The escrow sent this stage's USDC to the payout account, which pays the invoice in rupiah.",
-        "Escrow mengirim USDC tahap ini ke rekening pembayaran, yang lalu membayar nota dalam rupiah.",
+        `The escrow sent this stage's USDC to the payout account, which pays the invoice in ${currencyWord(e.currency)}.`,
+        `Escrow mengirim USDC tahap ini ke rekening pembayaran, yang lalu membayar nota dalam ${currencyWord(e.currency)}.`,
       );
     case "payout":
       return e.mock
         ? t(
-            "The rupiah leg is simulated while the payout provider's sandbox is down; the USDC transfer to it is real.",
-            "Bagian rupiah disimulasikan selama sandbox penyedia pembayaran mati; transfer USDC ke sana nyata.",
+            `The ${currencyWord(e.fiatCurrency)} leg is simulated while the payout provider's sandbox is down; the USDC transfer to it is real.`,
+            `Bagian ${currencyWord(e.fiatCurrency)} disimulasikan selama sandbox penyedia pembayaran mati; transfer USDC ke sana nyata.`,
           )
-        : t("The payout provider paid the invoice in rupiah.", "Penyedia pembayaran membayar nota dalam rupiah.");
+        : t(`The payout provider paid the invoice in ${currencyWord(e.fiatCurrency)}.`, `Penyedia pembayaran membayar nota dalam ${currencyWord(e.fiatCurrency)}.`);
     case "donation":
       return t("An anonymous donation reached the escrow.", "Sebuah donasi anonim masuk ke escrow.");
     case "report":
@@ -86,7 +87,11 @@ export function NewsDetail({ e, program, t, locale, onClose }: { e: FeedEvent; p
             <Icon name="close" />
           </button>
         )}
-        <p className="nd-kind">{t(...KIND[e.type])}</p>
+        <p className="nd-kind">
+          {e.type === "payout" && e.fiatCurrency !== "IDR"
+            ? t(`Paid out in ${e.fiatCurrency}`, `Dibayarkan dalam ${e.fiatCurrency}`)
+            : t(...KIND[e.type])}
+        </p>
         <h2>
           {e.programName}
           {e.stageTitle && <span> · {t("Stage", "Tahap")} {(e.stage ?? 0) + 1}</span>}
@@ -99,7 +104,7 @@ export function NewsDetail({ e, program, t, locale, onClose }: { e: FeedEvent; p
             <div>
               <dt>{t("Amount", "Jumlah")}</dt>
               <dd>
-                {formatIdr(stage.amountIdr)}
+                {formatFiat(stage.amountFiat, e.currency)}
                 <span>{formatUsdc(stage.amountUsdc)}</span>
               </dd>
             </div>
@@ -156,7 +161,7 @@ export function NewsDetail({ e, program, t, locale, onClose }: { e: FeedEvent; p
                   <span className="stage-no">{i + 1}</span>
                   <span className="nd-stage-name">
                     {s.title}
-                    <span className="subtle">{formatIdr(s.amountIdr)}</span>
+                    <span className="subtle">{formatFiat(s.amountFiat, e.currency)}</span>
                   </span>
                   <span className={`pill ${PHASE[s.status].pill}`}>{t(PHASE[s.status].en, PHASE[s.status].id)}</span>
                 </li>

@@ -1,5 +1,6 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { z } from "zod";
+import { COUNTRY_CODES, countryOf, type CountryCode, type Currency } from "./asean";
 
 // "temple" is a pura (Hindu temple); klenteng and synagogue need migration 20261214000001_more_faiths.sql.
 export const WORSHIP_TYPES = ["mosque", "church", "temple", "vihara", "klenteng", "synagogue", "other"] as const;
@@ -24,65 +25,75 @@ export type PresetId = keyof typeof PRESETS;
 
 const gAddress = z.string().trim().refine((s) => StrKey.isValidEd25519PublicKey(s), "Must be a Stellar G-address");
 
+/** A positive amount in the program's currency: whole units, or cents for currencies that use them (checked below). */
+const fiatAmount = z.number().positive().refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6, "At most 2 decimals");
+/** Compare money in cents, so 0.1 + 0.2 adds up to 0.3. */
+const cents = (n: number) => Math.round(n * 100);
+
 export const createProgramSchema = z
   .object({
     name: z.string().trim().min(3).max(120),
     worshipType: z.enum(WORSHIP_TYPES),
+    country: z.enum(COUNTRY_CODES).default("ID"),
     city: z.string().trim().min(2).max(80),
     description: z.string().trim().min(10).max(2000),
-    targetIdr: z.number().int().positive(),
-    stages: z
-      .array(z.object({ title: z.string().trim().min(3).max(120), amountIdr: z.number().int().positive() }))
-      .length(2),
+    /** Target in the country's currency (rupiah for Indonesia). */
+    targetFiat: fiatAmount,
+    stages: z.array(z.object({ title: z.string().trim().min(3).max(120), amountFiat: fiatAmount })).length(2),
     preset: z.literal("collective-2-of-3"),
     stewards: z.array(gAddress).length(3),
     creator: gAddress,
   })
   .refine((p) => new Set(p.stewards).size === p.stewards.length, { message: "Stewards must be distinct", path: ["stewards"] })
   .refine((p) => p.stewards.includes(p.creator), { message: "The creating steward must be one of the three stewards", path: ["stewards"] })
-  .refine((p) => p.stages.reduce((s, x) => s + x.amountIdr, 0) === p.targetIdr, {
-    message: "Stage amounts must add up to the rupiah target",
+  .refine(
+    (p) => countryOf(p.country)!.fiatDecimals === 2 || [p.targetFiat, ...p.stages.map((s) => s.amountFiat)].every(Number.isInteger),
+    { message: "Use whole amounts for this currency", path: ["targetFiat"] },
+  )
+  .refine((p) => p.stages.reduce((s, x) => s + cents(x.amountFiat), 0) === cents(p.targetFiat), {
+    message: "Stage amounts must add up to the target",
     path: ["stages"],
   });
 
 export type CreateProgramInput = z.infer<typeof createProgramSchema>;
 
 /**
- * One steward account, one house of worship (even under the same foundation, and never across faiths).
- * A house is its faith, its city and its board of stewards: a board may run several programs for its own house,
+ * One steward account, one house of worship (even under the same foundation, and never across faiths or countries).
+ * A house is its faith, its country, its city and its board of stewards: a board may run several programs for its own house,
  * but an account already on another house's board cannot join this one. Returns the reason, or null.
  */
 export function houseConflict(
-  input: Pick<CreateProgramInput, "worshipType" | "city" | "stewards">,
-  existing: Pick<Program, "name" | "worshipType" | "city" | "stewards">[],
+  input: Pick<CreateProgramInput, "worshipType" | "city" | "stewards"> & { country?: string },
+  existing: Pick<Program, "name" | "worshipType" | "city" | "stewards" | "country">[],
 ): string | null {
   const city = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
   for (const p of existing) {
     const shared = input.stewards.filter((s) => p.stewards.includes(s));
     if (!shared.length) continue;
     const sameBoard = p.stewards.length === input.stewards.length && p.stewards.every((s) => input.stewards.includes(s));
-    if (p.worshipType === input.worshipType && city(p.city) === city(input.city) && sameBoard) continue;
+    const sameCountry = (p.country ?? "ID") === (input.country ?? "ID");
+    if (p.worshipType === input.worshipType && sameCountry && city(p.city) === city(input.city) && sameBoard) continue;
     return `Steward ${shared[0].slice(0, 4)}…${shared[0].slice(-4)} already serves another house of worship (${p.name}). Each steward account serves one house of worship only; use a separate account for this one.`;
   }
   return null;
 }
 
-/** Rupiah to USDC at an indicative rate, rounded to cents (Trustless Work takes plain numbers). */
-export function idrToUsdc(idr: number, idrPerUsdc: number): number {
-  return Math.round((idr / idrPerUsdc) * 100) / 100;
-}
-
-export type Stage = { title: string; amountIdr: number; amountUsdc: number };
+/** A stage's amount in the program's currency, and its USDC size fixed at creation. */
+export type Stage = { title: string; amountFiat: number; amountUsdc: number };
 
 export type Program = {
   id: string;
   createdAt: string;
   name: string;
   worshipType: WorshipType;
+  /** Where the house of worship is; its payouts are in that country's currency. */
+  country: CountryCode;
+  currency: Currency;
   city: string;
   description: string;
-  targetIdr: number;
-  idrPerUsdc: number;
+  /** Target in `currency`, and the market rate (currency per USDC) used to size the stages in USDC. */
+  targetFiat: number;
+  fiatPerUsdc: number;
   stages: Stage[];
   preset: PresetId;
   stewards: string[];
@@ -109,7 +120,9 @@ export type Donation = {
   commitmentTxHash: string | null;
 };
 
-export const formatIdr = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
+/** How copy names a currency: "rupiah" (the same word in English and Indonesian), else its code, e.g. "MYR". */
+export const currencyWord = (currency: string) => (currency === "IDR" ? "rupiah" : currency);
+
 // USDC amounts follow the language switch (1,600 USDC in English, 1.600 USDC in Indonesian). useLang() sets the
 // locale while rendering, so a whole tree formats alike; the server and the first (hydrating) render use English.
 let numberLocale = "en-US";
@@ -118,7 +131,7 @@ export const setNumberLocale = (locale: string) => {
 };
 export const formatUsdc = (n: number, locale = numberLocale) => `${n.toLocaleString(locale, { maximumFractionDigits: 2 })} USDC`;
 
-/** A Gaian (or labelled mock) USDC to IDR payout for a released stage. */
+/** A Gaian (or labelled mock) USDC to local currency payout for a released stage. */
 export type PayoutRecord = {
   mock: boolean;
   orderId: string;

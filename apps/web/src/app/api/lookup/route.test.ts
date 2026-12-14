@@ -19,19 +19,21 @@ const view = {
     id: "prog1",
     name: "Masjid Al-Ikhlas roof",
     worshipType: "mosque",
+    country: "ID",
+    currency: "IDR",
     city: "Bandung",
     escrowContractId: "CESCROW1",
     stewards: ["GSECRET_STEWARD"],
     stages: [
-      { title: "Materials", amountIdr: 81_500, amountUsdc: 5 },
-      { title: "Labor", amountIdr: 81_500, amountUsdc: 5 },
+      { title: "Materials", amountFiat: 81_500, amountUsdc: 5 },
+      { title: "Labor", amountFiat: 81_500, amountUsdc: 5 },
     ],
   } as unknown as Program,
   escrow: { balanceUsdc: 5 },
   stages: [
     {
       status: "released",
-      state: { status: "released", releaseTxHash: "c".repeat(64), payout: { fiatAmount: 80_768, status: "completed", mock: true, orderId: "mock_1" } },
+      state: { status: "released", releaseTxHash: "c".repeat(64), payout: { fiatAmount: 80_768, fiatCurrency: "IDR", status: "completed", mock: true, orderId: "mock_1" } },
       objections: { objections: 1, donors: 4, held: false, windowOpen: false },
     },
     { status: "funding", state: null, objections: { objections: 0, donors: 4, held: false, windowOpen: false } },
@@ -78,18 +80,21 @@ describe("GET /api/lookup", () => {
       txHash: "a".repeat(64),
       commitmentTxHash: "b".repeat(64),
     });
-    expect(body.program).toEqual({ id: "prog1", name: "Masjid Al-Ikhlas roof", worshipType: "mosque", city: "Bandung", escrowContractId: "CESCROW1" });
+    expect(body.program).toEqual({
+      id: "prog1", name: "Masjid Al-Ikhlas roof", worshipType: "mosque", country: "ID", currency: "IDR", city: "Bandung",
+      escrowContractId: "CESCROW1",
+    });
     expect(body.stages).toEqual([
       {
         title: "Materials",
-        amountIdr: 81_500,
+        amountFiat: 81_500,
         amountUsdc: 5,
         status: "released",
         objections: { objections: 1, donors: 4, held: false },
         releaseTxHash: "c".repeat(64),
-        payout: { fiatAmount: 80_768, status: "completed", mock: true },
+        payout: { fiatAmount: 80_768, fiatCurrency: "IDR", status: "completed", mock: true },
       },
-      { title: "Labor", amountIdr: 81_500, amountUsdc: 5, status: "waiting", objections: { objections: 0, donors: 4, held: false }, releaseTxHash: null, payout: null },
+      { title: "Labor", amountFiat: 81_500, amountUsdc: 5, status: "waiting", objections: { objections: 0, donors: 4, held: false }, releaseTxHash: null, payout: null },
     ]);
   });
 

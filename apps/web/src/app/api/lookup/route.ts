@@ -39,18 +39,23 @@ export async function GET(request: NextRequest) {
       txHash: donation.txHash,
       commitmentTxHash: donation.commitmentTxHash,
     },
-    program: { id: p.id, name: p.name, worshipType: p.worshipType, city: p.city, escrowContractId: p.escrowContractId },
+    program: {
+      id: p.id, name: p.name, worshipType: p.worshipType, country: p.country, currency: p.currency, city: p.city,
+      escrowContractId: p.escrowContractId,
+    },
     escrow: view.escrow,
     stages: p.stages.map((s, i) => {
       const v = view.stages[i];
       return {
         title: s.title,
-        amountIdr: s.amountIdr,
+        amountFiat: s.amountFiat,
         amountUsdc: s.amountUsdc,
         status: stagePhase(v),
         objections: v.objections ? { objections: v.objections.objections, donors: v.objections.donors, held: v.objections.held } : null,
         releaseTxHash: v.state?.releaseTxHash ?? null,
-        payout: v.state?.payout ? { fiatAmount: v.state.payout.fiatAmount, status: v.state.payout.status, mock: v.state.payout.mock } : null,
+        payout: v.state?.payout
+          ? { fiatAmount: v.state.payout.fiatAmount, fiatCurrency: v.state.payout.fiatCurrency, status: v.state.payout.status, mock: v.state.payout.mock }
+          : null,
       };
     }),
   });

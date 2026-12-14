@@ -51,10 +51,11 @@ const PROGRAM = {
   worshipType: "mosque",
   city: "Bandung",
   description: "Replace the leaking roof and repaint the prayer hall before Ramadan.",
-  targetIdr: 326_000,
+  country: "ID",
+  targetFiat: 326_000,
   stages: [
-    { title: "Roof: materials and labor", amountIdr: 163_000 },
-    { title: "Prayer hall: paint and finishing", amountIdr: 163_000 },
+    { title: "Roof: materials and labor", amountFiat: 163_000 },
+    { title: "Prayer hall: paint and finishing", amountFiat: 163_000 },
   ],
   preset: "collective-2-of-3",
 };
