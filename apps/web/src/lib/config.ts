@@ -10,6 +10,8 @@ export const publicConfig = {
   idrPerUsdc: Number(process.env.NEXT_PUBLIC_IDR_PER_USDC ?? 16300),
   /** The marketing site (separate repo and Vercel project). Empty: the logo stays inside the app. */
   landingUrl: process.env.NEXT_PUBLIC_LANDING_URL ?? "",
+  /** WalletConnect (Reown) project id: lets stewards sign with the Freighter phone app. Empty: extension only. */
+  walletConnectProjectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? "",
   smartAccount: {
     wasmHash: process.env.NEXT_PUBLIC_SMART_ACCOUNT_WASM_HASH ?? "",
     webauthnVerifier: process.env.NEXT_PUBLIC_WEBAUTHN_VERIFIER_CONTRACT_ID ?? "",

@@ -4,6 +4,10 @@ packages:
   - spikes
 
 allowBuilds:
+  '@reown/appkit': false
   blake-hash: false
+  bufferutil: false
+  secp256k1: false
   sharp: true
   unrs-resolver: true
+  utf-8-validate: false

@@ -1,8 +1,8 @@
 import "server-only";
 import { Keypair } from "@stellar/stellar-sdk";
-import type { Program, StageState } from "@/lib/program";
+import type { Program, StageReport, StageState } from "@/lib/program";
 import { serverEnv } from "./env";
-import { saveInvoice } from "./files";
+import { saveInvoice, saveReportFile } from "./files";
 import { setObjectionWindow } from "./registry";
 import { getStore } from "./store";
 import { changeMilestoneStatus } from "./trustless-work";
@@ -37,6 +37,10 @@ export async function requestStage(input: { programId: string; stage: number; st
   if (input.stage > 0) {
     const prev = await getStore().getStage(program.id, input.stage - 1);
     if (prev?.status !== "released") throw new StageError(`Stage ${input.stage} must be released first`);
+    // Donors see how the last stage's money was used before more is asked for.
+    if (!(await getStore().getReport(program.id, input.stage - 1))) {
+      throw new StageError(`Post the report for stage ${input.stage} first: the paid receipt and photos of the work`);
+    }
   }
 
   const invoice = await saveInvoice(program.id, input.stage, input.invoice);
@@ -77,4 +81,37 @@ export async function requestStage(input: { programId: string; stage: number; st
   };
   await getStore().saveStage(next);
   return next;
+}
+
+export const MAX_REPORT_RECEIPTS = 4;
+export const MAX_REPORT_PHOTOS = 8;
+
+/**
+ * After a stage is released, a steward posts the paid receipt(s) and photos of the work. One report per stage; it
+ * unlocks the next stage's request. Files go to storage first, the row last, so a failed upload leaves nothing.
+ */
+export async function postReport(input: { programId: string; stage: number; steward: string; note: string; receipts: File[]; photos: File[] }) {
+  const { program, state } = await loadProgramStage(input.programId, input.stage);
+  assertSteward(program, input.steward);
+  if (state?.status !== "released") throw new StageError("Only a released stage can be reported");
+  const store = getStore();
+  if (await store.getReport(program.id, input.stage)) throw new StageError("This stage already has its report");
+  if (!input.receipts.length) throw new RangeError("Add the paid receipt");
+  if (!input.photos.length) throw new RangeError("Add at least one photo of the work");
+  if (input.receipts.length > MAX_REPORT_RECEIPTS) throw new RangeError(`At most ${MAX_REPORT_RECEIPTS} receipt files`);
+  if (input.photos.length > MAX_REPORT_PHOTOS) throw new RangeError(`At most ${MAX_REPORT_PHOTOS} photos`);
+
+  const receipts = await Promise.all(input.receipts.map((f) => saveReportFile(program.id, input.stage, "receipt", f)));
+  const photos = await Promise.all(input.photos.map((f) => saveReportFile(program.id, input.stage, "photo", f)));
+  const report: StageReport = {
+    programId: program.id,
+    stage: input.stage,
+    createdAt: new Date().toISOString(),
+    createdBy: input.steward,
+    note: input.note,
+    receipts,
+    photos,
+  };
+  await store.insertReport(report);
+  return report;
 }

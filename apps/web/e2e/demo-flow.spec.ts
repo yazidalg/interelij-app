@@ -159,7 +159,7 @@ test("/lookup finds the donation by receipt code", async () => {
   await page.getByRole("button", { name: "Look up" }).click();
   await expect(page.getByText(receiptCode, { exact: true })).toBeVisible();
   await expect(page.getByText(/1 USDC on/)).toBeVisible();
-  await expect(page.getByText(/Requested, donors can object/)).toBeVisible();
+  await expect(page.getByText(/Objections open/)).toBeVisible();
   await shot("lookup");
 });
 

@@ -1,52 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { expert, shortId } from "@/lib/config";
+import { DocLink, type DocItem } from "@/components/doc-viewer";
+import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import type { DashProgram, DashStage, DashboardData } from "@/lib/dashboard";
-import { formatIdr, formatUsdc } from "@/lib/program";
+import { useLang, type T } from "@/lib/i18n";
+import { faith, formatIdr, formatUsdc } from "@/lib/program";
+import { PHASE, holdThreshold, signable } from "@/lib/stage-phase";
+import { InfoTip } from "@/components/proto/info-tip";
 
 // Public dashboard in the team prototype's design (dashboard/ at the repo root), on real data: escrow
 // balances and milestone flags from Stellar, objections from the registry contract, payouts from Supabase.
 // Bilingual like the prototype; the choice is remembered in this browser only.
 
-type Lang = "en" | "id";
-const LANG_KEY = "ij-lang";
-const langEvent = "ij:lang";
-const langStore = {
-  get: (): Lang => {
-    try {
-      return localStorage.getItem(LANG_KEY) === "id" ? "id" : "en";
-    } catch {
-      return "en";
-    }
-  },
-  set: (l: Lang) => {
-    try {
-      localStorage.setItem(LANG_KEY, l);
-    } catch {
-      // private mode: the switch still works for this page view
-    }
-    window.dispatchEvent(new Event(langEvent));
-  },
-  subscribe: (cb: () => void) => {
-    window.addEventListener(langEvent, cb);
-    return () => window.removeEventListener(langEvent, cb);
-  },
-};
-
-const WORSHIP: Record<string, [string, string]> = {
-  mosque: ["Mosque", "Masjid"],
-  church: ["Church", "Gereja"],
-  temple: ["Temple", "Pura"],
-  vihara: ["Vihara", "Vihara"],
-  other: ["House of worship", "Rumah ibadah"],
-};
-
 export function DashboardView({ data }: { data: DashboardData }) {
-  const lang = useSyncExternalStore(langStore.subscribe, langStore.get, () => "en" as Lang);
-  const t = (en: string, id: string) => (lang === "id" ? id : en);
+  const { lang, t } = useLang();
+  const steward = useStewardWallet();
   const { totals, programs, payouts } = data;
+  // Signed-in stewards see what waits for their signature first, with a link to sign it.
+  const mine = steward.address
+    ? programs.flatMap((p) =>
+        p.stewards.includes(steward.address!)
+          ? p.stages.flatMap((s, i) => (signable(s.status) && !s.signerAddresses.includes(steward.address!) ? [{ p, s, n: i + 1 }] : []))
+          : [],
+      )
+    : [];
 
   return (
     <div lang={lang}>
@@ -56,21 +36,32 @@ export function DashboardView({ data }: { data: DashboardData }) {
             <p className="eyebrow">{t("Public dashboard · Stellar testnet", "Dasbor publik · Stellar testnet")}</p>
             <h1>{t("Every rupiah traced, without revealing who gave it.", "Setiap rupiah tercatat, tanpa membuka siapa pemberinya.")}</h1>
             <p className="lead">
-              {t(
+            {t("Live from the escrows, the objection registry and the payouts.", "Langsung dari escrow, registri keberatan, dan pencairan.")}
+            <InfoTip label={t("More about this", "Penjelasan")}>{t(
                 "Live from the escrows, the objection registry and the payouts. Every number links to a Stellar transaction you can check yourself.",
                 "Langsung dari escrow, registri keberatan, dan pencairan. Setiap angka terhubung ke transaksi Stellar yang bisa Anda periksa sendiri.",
-              )}
-            </p>
-          </div>
-          <div className="lang" role="group" aria-label={t("Language", "Bahasa")}>
-            <button type="button" aria-pressed={lang === "id"} onClick={() => langStore.set("id")}>
-              ID
-            </button>
-            <button type="button" aria-pressed={lang === "en"} onClick={() => langStore.set("en")}>
-              EN
-            </button>
+              )}</InfoTip>
+          </p>
           </div>
         </header>
+        {mine.length > 0 && (
+          <div className="notice" role="status">
+            <p>
+              <b>{t(`${mine.length} stage(s) wait for your signature.`, `${mine.length} tahap menunggu tanda tangan Anda.`)}</b>{" "}
+              {mine.map(({ p, s, n }, i) => (
+                <span key={`${p.id}-${n}`}>
+                  {i > 0 && " · "}
+                  <Link className="underline" href={`/programs/${p.id}#stage-${n}`}>
+                    {p.name}, {t("stage", "tahap")} {n}: {s.title}
+                  </Link>
+                </span>
+              ))}
+            </p>
+            <Link className="btn btn-primary" href="/board/approvals">
+              {t("Open the board", "Buka papan pengurus")}
+            </Link>
+          </div>
+        )}
       </div>
 
       <section className="band" aria-label={t("Totals", "Ringkasan")}>
@@ -95,10 +86,11 @@ export function DashboardView({ data }: { data: DashboardData }) {
         <section className="sec" id="programs" aria-labelledby="programs-h">
           <h2 id="programs-h">{t("Programs", "Program")}</h2>
           <p className="lead">
-            {t(
+            {t("Paid out one stage at a time, after the stewards approve.", "Dibayar per tahap, setelah pengurus menyetujui.")}
+            <InfoTip label={t("More about this", "Penjelasan")}>{t(
               "Donations wait in an escrow and are paid out one stage at a time, after the stewards approve. Donor names are never stored.",
               "Donasi ditahan di escrow dan dibayar satu tahap demi satu tahap, setelah pengurus menyetujui. Nama donatur tidak pernah disimpan.",
-            )}
+            )}</InfoTip>
           </p>
           {programs.length === 0 ? (
             <p className="empty">{t("No programs yet.", "Belum ada program.")}</p>
@@ -114,10 +106,11 @@ export function DashboardView({ data }: { data: DashboardData }) {
         <section className="sec" id="payouts" aria-labelledby="payouts-h">
           <h2 id="payouts-h">{t("Payouts", "Pencairan")}</h2>
           <p className="lead">
-            {t(
+            {t("Released stages, paid out in rupiah.", "Tahap yang cair, dibayar dalam rupiah.")}
+            <InfoTip label={t("More about this", "Penjelasan")}>{t(
               "Released stages, paid out in rupiah. The payout provider's sandbox is down, so the rupiah settlement is simulated (MOCK); the USDC transfers are real.",
               "Tahap yang sudah dicairkan, dibayar dalam rupiah. Sandbox penyedia pembayaran sedang mati, jadi penyelesaian rupiah disimulasikan (MOCK); transfer USDC-nya nyata.",
-            )}
+            )}</InfoTip>
           </p>
           {payouts.length === 0 ? (
             <p className="empty">{t("No stage has been released yet.", "Belum ada tahap yang dicairkan.")}</p>
@@ -177,11 +170,12 @@ export function DashboardView({ data }: { data: DashboardData }) {
           <section className="sec" id="stewards" aria-labelledby="stewards-h">
             <h2 id="stewards-h">{t("Stewards", "Pengurus")}</h2>
             <p className="lead">
-              {t(
+            {t("2 of 3 stewards sign every release.", "2 dari 3 pengurus menandatangani setiap pencairan.")}
+            <InfoTip label={t("More about this", "Penjelasan")}>{t(
                 "Each program's approver is a Stellar account whose only signers are its 3 stewards. Stellar itself rejects an approval with fewer than 2 signatures.",
                 "Penyetuju tiap program adalah akun Stellar yang penandatangannya hanya 3 pengurus. Stellar sendiri menolak persetujuan dengan kurang dari 2 tanda tangan.",
-              )}
-            </p>
+              )}</InfoTip>
+          </p>
             <div className="boards">
               {programs.map((p) => (
                 <div className="board" key={p.id}>
@@ -233,20 +227,20 @@ function Total({ value, label }: { value: string; label: string }) {
   );
 }
 
-type T = (en: string, id: string) => string;
-
 function ProgramCard({ p, t }: { p: DashProgram; t: T }) {
   const [copied, setCopied] = useState(false);
   const pct = p.totalUsdc ? Math.min(100, (p.raisedUsdc / p.totalUsdc) * 100) : 0;
   const full = p.raisedUsdc >= p.totalUsdc;
-  const [en, id] = WORSHIP[p.worshipType] ?? WORSHIP.other;
+  const f = faith(p.worshipType);
+  // Every stage invoice of this program, so the viewer moves between them.
+  const DOCS = (p: DashProgram): DocItem[] => p.stages.flatMap((x, k) => (x.invoiceUrl ? [{ url: x.invoiceUrl, name: `${t("Stage", "Tahap")} ${k + 1}: ${x.title}` }] : []));
   return (
     <article className="prog">
       <div className="prog-head">
         <div>
           <h3>{p.name}</h3>
           <p>
-            {t(en, id)} · {p.city} · {p.description}
+            {f.label} · {p.city} · {p.description}
           </p>
         </div>
         {full && <span className="pill pill-released">{t("Fully funded", "Dana penuh")}</span>}
@@ -264,7 +258,7 @@ function ProgramCard({ p, t }: { p: DashProgram; t: T }) {
       </div>
       <ol className="stages">
         {p.stages.map((s, i) => (
-          <StageRow key={i} n={i + 1} s={s} approvalsTarget={p.approvalsTarget} t={t} />
+          <StageRow key={i} programId={p.id} n={i + 1} s={s} approvalsTarget={p.approvalsTarget} t={t} docs={DOCS(p)} />
         ))}
       </ol>
       <div className="prog-foot">
@@ -291,40 +285,48 @@ function ProgramCard({ p, t }: { p: DashProgram; t: T }) {
   );
 }
 
-function StageRow({ n, s, approvalsTarget, t }: { n: number; s: DashStage; approvalsTarget: number; t: T }) {
-  const pill = {
-    released: ["pill-released", t("Paid out", "Sudah dibayar")],
-    approved: ["pill-pending", t("Approved, releasing", "Disetujui, dicairkan")],
-    objections: ["pill-pending", t("Awaiting approval", "Menunggu persetujuan")],
-    held: ["pill-held", t("On hold", "Ditahan")],
-    locked: ["pill-locked", t("Locked", "Terkunci")],
-  }[s.status];
-  const needed = Math.max(1, Math.ceil(s.donors / 3));
+function StageRow({ programId, n, s, approvalsTarget, t, docs }: { programId: string; n: number; s: DashStage; approvalsTarget: number; t: T; docs: DocItem[] }) {
+  const phase = PHASE[s.status];
+  const href = `/programs/${programId}#stage-${n}`;
+  const open = s.status === "objections" || s.status === "approval" || s.status === "held";
   return (
     <li className={`stage${s.status === "released" ? " is-done" : ""}`}>
       <span className="stage-no">{n}</span>
       <span className="stage-name">
-        {s.title}
-        {(s.status === "objections" || s.status === "held") && (
+        <Link href={href}>{s.title}</Link>
+        {open && (
           <span className="subtle">
             {t(`${s.signers} of ${approvalsTarget} approvals`, `${s.signers} dari ${approvalsTarget} persetujuan`)} ·{" "}
             {t(`${s.objections} of ${s.donors} donors objected`, `${s.objections} dari ${s.donors} donatur keberatan`)}{" "}
-            {t(`(holds at ${needed})`, `(ditahan di ${needed})`)}
+            {t(`(holds at ${holdThreshold(s.donors)})`, `(ditahan di ${holdThreshold(s.donors)})`)}
           </span>
+        )}
+        {s.status === "objections" && (
+          <Link className="subtle underline" href={href}>
+            {t("Donated? Object anonymously, or sign as a steward", "Sudah donasi? Ajukan keberatan anonim, atau tanda tangani sebagai pengurus")}
+          </Link>
         )}
         {s.status === "released" && s.releaseTxHash && (
           <a className="subtle underline" href={expert.tx(s.releaseTxHash)} target="_blank" rel="noreferrer">
             {t("Released to the payout account", "Dicairkan ke rekening pembayaran")}
           </a>
         )}
+        {s.report && (
+          <DocLink
+            className="subtle underline"
+            items={[...s.report.receipts, ...s.report.photos].map((f, k) => ({ url: f.url, name: `${s.title} · ${k + 1}` }))}
+          >
+            {t("Proof of the work", "Bukti pengerjaan")}
+          </DocLink>
+        )}
         {s.invoiceUrl && (
-          <a className="subtle underline" href={s.invoiceUrl} target="_blank" rel="noreferrer">
+          <DocLink className="subtle underline" items={docs} index={Math.max(0, docs.findIndex((d) => d.url === s.invoiceUrl))}>
             {t("Invoice", "Nota")}
-          </a>
+          </DocLink>
         )}
       </span>
       <span className="stage-amt mono">{formatIdr(s.amountIdr)}</span>
-      <span className={`pill ${pill[0]}`}>{pill[1]}</span>
+      <span className={`pill ${phase.pill}`}>{t(phase.en, phase.id)}</span>
     </li>
   );
 }

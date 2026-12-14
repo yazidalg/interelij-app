@@ -34,3 +34,10 @@ export function notesForProgram(programId: string): { note: DepositNote; receipt
     .map((x) => ({ note: decodeNote(x.note), receiptCode: x.receiptCode }))
     .filter((x): x is { note: DepositNote; receiptCode: string | null } => x.note?.programId === programId);
 }
+
+/** Receipt codes of donations made on this device (newest last). */
+export function storedReceiptCodes(): string[] {
+  return read()
+    .map((x) => x.receiptCode)
+    .filter((c): c is string => !!c);
+}

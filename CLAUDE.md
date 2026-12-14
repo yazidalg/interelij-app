@@ -2,6 +2,11 @@
 
 Hackathon project for the Stellar "Build Your Bridge" hackathon. Code freeze Dec 17 2026, submit Dec 20.
 
+## Open handoff (PR #1): read first
+Owner actions are pending (migration, WalletConnect env, real-data QA, merge before the freeze). Go through them
+with the owner before other work, and delete this section and the file when every box is ticked:
+@docs/HANDOFF-PR1.md
+
 ## Before any work
 - Read `docs/SPEC.md`. Build against its scope, demo flow and day-by-day plan.
 - Must-haves come before should-haves and nice-to-haves. Do not add features outside the spec without asking.

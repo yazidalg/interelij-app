@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { expert, shortId } from "@/lib/config";
 import { ApiError, friendlyError, postJson } from "@/lib/errors";
 import { stewardSigner } from "@/lib/steward-signer";
+import { useLang } from "@/lib/i18n";
 import { formatIdr, formatUsdc, type PendingApproval, type Stage } from "@/lib/program";
+import { DocLink } from "@/components/doc-viewer";
 
 type Props = {
   programId: string;
@@ -25,6 +27,7 @@ const CONFIRM_WORD = "APPROVE";
 
 export function ApprovePanel({ programId, index, stage, steward, approvalsTarget, payoutAccount, invoiceUrl, pending, held }: Props) {
   const router = useRouter();
+  const { t } = useLang();
   const [confirming, setConfirming] = useState(false);
   const [checked, setChecked] = useState(false);
   const [typed, setTyped] = useState("");
@@ -36,11 +39,16 @@ export function ApprovePanel({ programId, index, stage, steward, approvalsTarget
   const alreadySigned = signers.includes(steward);
 
   async function signOnce(rebuild: boolean): Promise<"done" | "expired"> {
-    setBusy("Preparing the approval…");
+    setBusy(t("Preparing the approval…", "Menyiapkan persetujuan…"));
     const started = await postJson<{ approval: { xdr: string } }>(base, { rebuild });
-    setBusy("Confirm in Freighter…");
+    setBusy(t("Confirm in Freighter (on a phone, open the Freighter app)…", "Konfirmasi di Freighter (di HP, buka aplikasi Freighter)…"));
     const signedXdr = await stewardSigner.signTransaction(started.approval.xdr, steward);
-    setBusy("Recording your signature; at 2 of 3 this submits, releases and pays out (up to a minute)…");
+    setBusy(
+      t(
+        "Recording your signature; at 2 of 3 this submits, releases and pays out (up to a minute)…",
+        "Mencatat tanda tangan Anda; pada 2 dari 3 transaksi dikirim, dicairkan dan dibayarkan (hingga satu menit)…",
+      ),
+    );
     let res: { submitted: boolean; releaseError?: string };
     try {
       res = await postJson(`${base}/sign`, { signedXdr });
@@ -51,8 +59,8 @@ export function ApprovePanel({ programId, index, stage, steward, approvalsTarget
     if (res.releaseError) throw new Error(res.releaseError);
     setNotice(
       res.submitted
-        ? "Approved on Stellar by 2 of 3 stewards. The stage is being released."
-        : "Your signature is recorded. One more steward needs to sign.",
+        ? t("Approved on Stellar by 2 of 3 stewards. The stage is being released.", "Disetujui di Stellar oleh 2 dari 3 pengurus. Tahap sedang dicairkan.")
+        : t("Your signature is recorded. One more steward needs to sign.", "Tanda tangan Anda tercatat. Perlu satu pengurus lagi."),
     );
     return "done";
   }
@@ -62,8 +70,13 @@ export function ApprovePanel({ programId, index, stage, steward, approvalsTarget
     setNotice(null);
     try {
       if ((await signOnce(false)) === "expired") {
-        setNotice("This approval expired before enough stewards signed, so it was rebuilt. Every steward signs again, starting with you now.");
-        if ((await signOnce(true)) === "expired") throw new Error("The approval expired again. Please retry.");
+        setNotice(
+          t(
+            "This approval expired before enough stewards signed, so it was rebuilt. Every steward signs again, starting with you now.",
+            "Persetujuan ini kedaluwarsa sebelum cukup pengurus menandatangani, jadi dibuat ulang. Semua pengurus menandatangani lagi, dimulai dari Anda sekarang.",
+          ),
+        );
+        if ((await signOnce(true)) === "expired") throw new Error(t("The approval expired again. Please retry.", "Persetujuan kedaluwarsa lagi. Silakan ulangi."));
       }
       setConfirming(false);
       router.refresh();
@@ -77,10 +90,12 @@ export function ApprovePanel({ programId, index, stage, steward, approvalsTarget
   return (
     <div className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
       <p className="font-medium">
-        Steward approval: {signers.length} of {approvalsTarget} signed
+        {t(`Steward approval: ${signers.length} of ${approvalsTarget} signed`, `Persetujuan pengurus: ${signers.length} dari ${approvalsTarget} sudah tanda tangan`)}
       </p>
       {signers.length > 0 && (
-        <p className="text-muted-foreground">Signed by {signers.map((s) => (s === steward ? "you" : shortId(s))).join(", ")}.</p>
+        <p className="text-muted-foreground">
+          {t("Signed by", "Ditandatangani oleh")} {signers.map((s) => (s === steward ? t("you", "Anda") : shortId(s))).join(", ")}.
+        </p>
       )}
       {notice && <p>{notice}</p>}
       {error && (
@@ -90,49 +105,52 @@ export function ApprovePanel({ programId, index, stage, steward, approvalsTarget
       )}
 
       {held ? (
-        <p className="text-destructive">Approval is blocked while this stage is on hold.</p>
+        <p className="text-destructive">{t("Approval is blocked while this stage is on hold.", "Persetujuan diblokir selama tahap ini ditahan.")}</p>
       ) : alreadySigned ? (
-        <p className="text-muted-foreground">You have signed. Waiting for another steward.</p>
+        <p className="text-muted-foreground">{t("You have signed. Waiting for another steward.", "Anda sudah tanda tangan. Menunggu pengurus lain.")}</p>
       ) : !confirming ? (
-        <Button onClick={() => setConfirming(true)}>Review and approve</Button>
+        <Button onClick={() => setConfirming(true)}>{t("Review and approve", "Periksa dan setujui")}</Button>
       ) : (
         <div className="flex flex-col gap-3 rounded-lg border-2 border-destructive/40 p-3">
-          <p className="font-medium">You are approving a release of funds</p>
+          <p className="font-medium">{t("You are approving a release of funds", "Anda menyetujui pencairan dana")}</p>
           <ul className="list-disc pl-5">
             <li>
-              Stage {index + 1}: {stage.title}
+              {t("Stage", "Tahap")} {index + 1}: {stage.title}
             </li>
             <li>
-              {formatUsdc(stage.amountUsdc)} ({formatIdr(stage.amountIdr)}) leaves the escrow for the payout account{" "}
+              {formatUsdc(stage.amountUsdc)} ({formatIdr(stage.amountIdr)}) {t("leaves the escrow for the payout account", "keluar dari escrow ke rekening pembayaran")}{" "}
               <a className="font-mono underline" href={expert.account(payoutAccount)} target="_blank" rel="noreferrer">
                 {shortId(payoutAccount)}
               </a>
-              , then is paid out in rupiah.
+              {t(", then is paid out in rupiah.", ", lalu dibayarkan dalam rupiah.")}
             </li>
             <li>
-              Once {approvalsTarget} stewards sign, it is submitted to Stellar and cannot be undone.
+              {t(
+                `Once ${approvalsTarget} stewards sign, it is submitted to Stellar and cannot be undone.`,
+                `Setelah ${approvalsTarget} pengurus menandatangani, transaksi dikirim ke Stellar dan tidak bisa dibatalkan.`,
+              )}
             </li>
           </ul>
           <label className="flex items-start gap-2">
             <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-1" />
             <span>
-              I checked the{" "}
-              <a className="underline" href={invoiceUrl} target="_blank" rel="noreferrer">
-                invoice
-              </a>{" "}
-              and the work for this stage.
+              {t("I checked the", "Saya sudah memeriksa")}{" "}
+              <DocLink className="underline" items={[{ url: invoiceUrl, name: `${t("Stage", "Tahap")} ${index + 1}: ${stage.title}` }]}>
+                {t("invoice", "nota")}
+              </DocLink>{" "}
+              {t("and the work for this stage.", "dan pekerjaan untuk tahap ini.")}
             </span>
           </label>
           <label className="flex flex-col gap-1">
-            Type {CONFIRM_WORD} to continue
+            {t(`Type ${CONFIRM_WORD} to continue`, `Ketik ${CONFIRM_WORD} untuk melanjutkan`)}
             <input className="rounded-lg border bg-background px-3 py-2 font-mono text-base" value={typed} onChange={(e) => setTyped(e.target.value)} />
           </label>
           <div className="flex flex-wrap gap-2">
             <Button onClick={approve} disabled={!checked || typed.trim() !== CONFIRM_WORD || !!busy}>
-              {busy ?? "Sign approval with Freighter"}
+              {busy ?? t("Sign approval with Freighter", "Tanda tangani dengan Freighter")}
             </Button>
             <Button variant="outline" onClick={() => setConfirming(false)} disabled={!!busy}>
-              Cancel
+              {t("Cancel", "Batal")}
             </Button>
           </div>
         </div>

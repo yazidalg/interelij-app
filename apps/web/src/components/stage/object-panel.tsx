@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { expert } from "@/lib/config";
+import { useLang } from "@/lib/i18n";
 import { ApiError, api, friendlyError, postJson } from "@/lib/errors";
 import { notesForProgram } from "@/lib/notes";
 import { ObjectionInputError, proveObjection, type Snarkjs } from "@/lib/objection";
@@ -26,15 +27,16 @@ function loadSnarkjs(): Promise<Snarkjs> {
 }
 
 type Step = "idle" | "loading" | "proving" | "submitting";
-const STEP_LABEL: Record<Step, string> = {
-  idle: "Prove and object",
-  loading: "Loading the donor list…",
-  proving: "Building the proof in your browser (a few seconds)…",
-  submitting: "Verifying the proof on Stellar…",
+const STEP_LABEL: Record<Step, [string, string]> = {
+  idle: ["Prove and object", "Buktikan dan ajukan keberatan"],
+  loading: ["Loading the donor list…", "Memuat daftar donatur…"],
+  proving: ["Building the proof in your browser (a few seconds)…", "Membuat bukti di browser Anda (beberapa detik)…"],
+  submitting: ["Verifying the proof on Stellar…", "Memverifikasi bukti di Stellar…"],
 };
 
 export function ObjectPanel({ programId, stage }: { programId: string; stage: number }) {
   const router = useRouter();
+  const { t } = useLang();
   const [open, setOpen] = useState(false);
   const [secret, setSecret] = useState("");
   const [saved, setSaved] = useState<string[]>([]);
@@ -46,8 +48,8 @@ export function ObjectPanel({ programId, stage }: { programId: string; stage: nu
   async function object() {
     setError(null);
     const note = decodeNote(secret);
-    if (!note) return setError("That does not look like an intereliJ secret (ijsecret-…).");
-    if (note.programId !== programId) return setError("This secret belongs to a different program.");
+    if (!note) return setError(t("That does not look like an intereliJ secret (ijsecret-…).", "Itu bukan rahasia intereliJ (ijsecret-…)."));
+    if (note.programId !== programId) return setError(t("This secret belongs to a different program.", "Rahasia ini milik program lain."));
     try {
       setStep("loading");
       const [snarkjs, tree] = await Promise.all([
@@ -58,12 +60,12 @@ export function ObjectPanel({ programId, stage }: { programId: string; stage: nu
       const t0 = performance.now();
       const payload = await proveObjection(snarkjs, note, tree.leaves.map(BigInt), stage);
       setProofMs(Math.round(performance.now() - t0));
-      if (payload.root !== tree.root) throw new Error("The donor list is still syncing with Stellar. Try again in a moment.");
+      if (payload.root !== tree.root) throw new Error(t("The donor list is still syncing with Stellar. Try again in a moment.", "Daftar donatur masih menyinkron dengan Stellar. Coba lagi sebentar lagi."));
       setStep("submitting");
       setDone(await postJson<{ txHash: string; count: number }>(`/api/programs/${programId}/stages/${stage}/objections`, payload));
       router.refresh();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 422) setError(`Your proof was rejected: ${e.message} Check that the secret belongs to this program.`);
+      if (e instanceof ApiError && e.status === 422) setError(t(`Your proof was rejected: ${e.message} Check that the secret belongs to this program.`, `Bukti Anda ditolak: ${e.message} Pastikan rahasia ini milik program ini.`));
       else setError(e instanceof ObjectionInputError ? e.message : friendlyError(e));
     } finally {
       setStep("idle");
@@ -73,12 +75,19 @@ export function ObjectPanel({ programId, stage }: { programId: string; stage: nu
   if (done) {
     return (
       <div className="rounded-lg border p-3 text-sm">
-        <p className="font-medium">Objection verified on Stellar.</p>
+        <p className="font-medium">{t("Objection verified on Stellar.", "Keberatan terverifikasi di Stellar.")}</p>
         <p>
-          Nobody, including us, can tell which donor sent it. It is objection number {done.count} for this stage.{" "}
-          {proofMs !== null && <span data-testid="proof-time">Proof built in your browser in {(proofMs / 1000).toFixed(1)} s. </span>}
+          {t(
+            `Nobody, including us, can tell which donor sent it. It is objection number ${done.count} for this stage.`,
+            `Tidak ada yang tahu, termasuk kami, donatur mana yang mengirimnya. Ini keberatan ke-${done.count} untuk tahap ini.`,
+          )}{" "}
+          {proofMs !== null && (
+            <span data-testid="proof-time">
+              {t(`Proof built in your browser in ${(proofMs / 1000).toFixed(1)} s.`, `Bukti dibuat di browser Anda dalam ${(proofMs / 1000).toFixed(1)} dtk.`)}{" "}
+            </span>
+          )}
           <a className="underline" href={expert.tx(done.txHash)} target="_blank" rel="noreferrer">
-            View transaction
+            {t("View transaction", "Lihat transaksi")}
           </a>
         </p>
       </div>
@@ -94,7 +103,7 @@ export function ObjectPanel({ programId, stage }: { programId: string; stage: nu
           setOpen(true);
         }}
       >
-        Object anonymously
+        {t("Object anonymously", "Ajukan keberatan anonim")}
       </Button>
     );
   }
@@ -102,16 +111,18 @@ export function ObjectPanel({ programId, stage }: { programId: string; stage: nu
   const busy = step !== "idle";
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-dashed p-3">
-      <p className="text-sm font-medium">Object to this stage anonymously</p>
+      <p className="text-sm font-medium">{t("Object to this stage anonymously", "Ajukan keberatan anonim untuk tahap ini")}</p>
       <p className="text-sm text-muted-foreground">
-        Your browser proves you are one of the donors without revealing which one. Each donation can object once per
-        stage. Your secret never leaves this device.
+        {t(
+          "Your browser proves you are one of the donors without revealing which one. Each donation can object once per stage. Your secret never leaves this device.",
+          "Browser Anda membuktikan bahwa Anda salah satu donatur tanpa membuka yang mana. Tiap donasi bisa mengajukan keberatan sekali per tahap. Rahasia Anda tidak pernah keluar dari perangkat ini.",
+        )}
       </p>
       {saved.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {saved.map((s, i) => (
             <Button key={s} variant="secondary" size="sm" onClick={() => setSecret(s)} disabled={busy}>
-              Use saved donation {i + 1}
+              {t(`Use saved donation ${i + 1}`, `Pakai donasi tersimpan ${i + 1}`)}
             </Button>
           ))}
         </div>
@@ -119,7 +130,7 @@ export function ObjectPanel({ programId, stage }: { programId: string; stage: nu
       <textarea
         className="rounded-lg border bg-background px-3 py-2 font-mono text-base sm:text-xs"
         rows={3}
-        placeholder="Paste your secret: ijsecret-…"
+        placeholder={t("Paste your secret: ijsecret-…", "Tempel rahasia Anda: ijsecret-…")}
         value={secret}
         onChange={(e) => setSecret(e.target.value)}
         disabled={busy}
@@ -131,11 +142,11 @@ export function ObjectPanel({ programId, stage }: { programId: string; stage: nu
       )}
       {proofMs !== null && step !== "proving" && !done && (
         <p className="text-sm text-muted-foreground" data-testid="proof-time">
-          Proof built in your browser in {(proofMs / 1000).toFixed(1)} s.
+          {t(`Proof built in your browser in ${(proofMs / 1000).toFixed(1)} s.`, `Bukti dibuat di browser Anda dalam ${(proofMs / 1000).toFixed(1)} dtk.`)}
         </p>
       )}
       <Button size="lg" onClick={object} disabled={busy || !secret.trim()}>
-        {STEP_LABEL[step]}
+        {t(...STEP_LABEL[step])}
       </Button>
     </div>
   );

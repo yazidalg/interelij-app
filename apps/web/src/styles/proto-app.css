@@ -1,0 +1,215 @@
+/* App additions to the prototype styles (proto.css is generated; edit here instead). */
+
+/* Phone sign-in status (login page, steward pages) */
+.ij-dash .wc-warn { padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; }
+.ij-dash .wc-popup {
+  position: fixed; z-index: 80; right: 16px; bottom: 16px; max-width: 380px; padding: 16px; display: flex; flex-direction: column; gap: 8px;
+  background: var(--warn-bg); color: var(--warn-ink); border-radius: 14px; font-size: 14px;
+  box-shadow: 0 10px 30px color-mix(in oklab, #000 18%, transparent);
+}
+.ij-dash .wc-popup-h { font-weight: 600; font-size: 15px; }
+.ij-dash .wc-popup .btn { align-self: flex-start; }
+@media (max-width: 860px) { .ij-dash .wc-popup { left: 12px; right: 12px; bottom: 12px; max-width: none; } }
+
+/* Signed-in steward notice on the public dashboard */
+.ij-dash .notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; padding: 14px 16px; border-radius: 14px; background: color-mix(in oklab, var(--ink) 8%, #fff); font-size: 14.5px; }
+
+/* The app keeps the prototype shells inside the root layout's flex column */
+.ij-dash .ij-proto { flex: 1; min-height: 100vh; }
+/* Keeps the prototype's z-index:-1 photo backdrops above the .ij-dash background */
+.ij-dash .ij-proto { isolation: isolate; }
+.ij-dash .ij-proto .stage-name a { color: inherit; text-decoration: none; }
+.ij-dash .ij-proto .stage-name a:hover { text-decoration: underline; }
+.ij-dash .ij-proto .addr { font-family: var(--font-mono); font-size: 13px; }
+.ij-dash .ij-proto .gate { max-width: 520px; margin: 48px auto; display: flex; flex-direction: column; gap: 14px; }
+.ij-dash .ij-proto .program-embed { display: flex; flex-direction: column; gap: 12px; }
+.ij-dash .ij-proto .program-embed ol { list-style: none; padding: 0; }
+.ij-dash .ij-proto .map-box .leaflet-container, .ij-dash .ij-proto .map-box.leaflet-container { font: inherit; }
+.ij-dash .ij-proto .gate-top { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; }
+.ij-dash .ij-proto .gate-top .brand { color: var(--ink); }
+.ij-dash .ij-proto .wcard .link-btn { color: var(--p-inv-ink); margin-top: 8px; position: relative; }
+
+/* Explore: faith chips on wide screens, a dropdown on phones */
+.ij-dash .ij-proto select.faith-select { display: none; }
+@media (max-width: 600px) {
+  .ij-dash .ij-proto select.faith-select { display: block; }
+  .ij-dash .ij-proto .explore-bar .faith-chips { display: none; }
+}
+/* ij-theme.css makes .field a flex column (a label wrapper there); prototype .field is the input itself */
+.ij-dash .ij-proto .field { display: block; width: 100%; }
+/* Chrome puts the text of an appearance:none select at the top unless the box sets its own vertical rhythm */
+.ij-dash .ij-proto select.field { height: 40px; padding-top: 9px; padding-bottom: 9px; line-height: 20px; }
+
+/* Donor profile photo (local only) */
+.ij-dash .ij-proto .profile-photo { display: flex; align-items: center; gap: 18px; }
+.ij-dash .ij-proto .profile-photo .avatar { width: 72px; height: 72px; font-size: 24px; overflow: hidden; flex: none; }
+.ij-dash .ij-proto .profile-photo .avatar img, .ij-dash .ij-proto .me-chip .me-photo { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.ij-dash .ij-proto .me-chip { overflow: hidden; }
+.ij-dash .ij-proto .panel.profile-photo { flex-direction: row; align-items: center; max-width: 560px; width: 100%; }
+.ij-dash .ij-proto .profile-photo .stage-actions { margin-top: 10px; }
+.ij-dash .ij-proto .profile-form ~ .panel { max-width: 560px; width: 100%; }
+/* The trust line is one sentence in the app (the prototype's was shorter): keep the lock icon inline with it */
+.ij-dash .ij-proto .hrow-trust { display: block; }
+.ij-dash .ij-proto .hrow-trust .inline-ic { display: inline-block; vertical-align: -3px; margin-right: 4px; }
+/* ij-theme.css caps page titles at 18ch; the prototype's own heads set their width */
+.ij-dash .ij-proto h1 { max-width: none; }
+/* Follow as a full button in page heads (the prototype's round .follow is for cards) */
+.ij-dash .ij-proto .head-actions .follow { width: auto; height: 40px; border-radius: var(--r-btn); border: 0; }
+.ij-dash .ij-proto .head-actions .follow.is-on { background: var(--ink); color: var(--bg); }
+.ij-dash .ij-proto .head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Simple list rows (stewards, approver): avatar, label, address */
+.ij-dash .ij-proto .lrows { display: flex; flex-direction: column; }
+.ij-dash .ij-proto .lrow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line-soft); font-size: 14.5px; }
+.ij-dash .ij-proto .lrow:first-child { border-top: 0; }
+.ij-dash .ij-proto .lrow .mono { font-size: 13.5px; }
+
+/* "i" explanations: short subtitles, the long text one click away (components/proto/info-tip.tsx) */
+.ij-dash .info-tip { position: relative; display: inline-flex; vertical-align: middle; margin-left: 6px; }
+.ij-dash .info-btn {
+  width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+  font: 600 12px/1 var(--font-dm-mono), ui-monospace, monospace; font-style: italic; cursor: pointer; display: grid; place-items: center; padding: 0;
+}
+.ij-dash .info-btn[aria-expanded="true"], .ij-dash .info-btn:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.ij-dash .info-pop {
+  position: absolute; z-index: 60; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: min(320px, 80vw);
+  padding: 12px 14px; border-radius: 12px; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  box-shadow: 0 16px 32px -16px color-mix(in oklab, var(--ink) 45%, transparent);
+  font: 400 13.5px/1.5 var(--font-urbanist), system-ui, sans-serif; letter-spacing: 0; text-align: left; text-transform: none; white-space: normal;
+}
+/* Phones: a sheet above the bottom bar, full width, so it never runs off screen */
+@media (max-width: 860px) {
+  .ij-dash .info-pop { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(84px + env(safe-area-inset-bottom)); width: auto; transform: none; font-size: 14.5px; }
+}
+.ij-dash h1 .info-tip, .ij-dash h2 .info-tip { vertical-align: 0.35em; }
+
+/* Phone bottom bars: the board's main sections, and the plain pages' links */
+.ij-dash .bbar { display: none; }
+@media (max-width: 860px) {
+  .ij-dash .bbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in oklab, var(--card) 92%, transparent);
+    backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+  }
+  .ij-dash .bbar a, .ij-dash .bbar button {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--ink-soft); font: 500 11px/1.2 var(--font-urbanist), system-ui, sans-serif; text-decoration: none; cursor: pointer;
+  }
+  .ij-dash .bbar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .ij-dash .bbar .is-on { color: var(--ink); background: var(--surface); }
+  .ij-dash .bbar .count { position: absolute; top: 2px; right: calc(50% - 20px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 10px; line-height: 16px; }
+  .ij-dash .has-bbar, .ij-dash:has(.bbar-site) { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .ij-dash .ij-proto .top .menu-btn { display: none; }
+  .ij-dash .wc-popup { bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+
+/* Board top bar: the logo shows on phones, where the sidebar is hidden */
+.ij-dash .ij-proto .top-brand { display: none; }
+@media (max-width: 860px) {
+  .ij-dash .ij-proto .top-brand { display: inline-flex; margin-right: auto; }
+  .ij-dash .ij-proto .top .search { display: none; }
+}
+
+/* News: list on the left, details on the right (sticky, scrolls on its own); a full-screen sheet on phones */
+.ij-dash .ij-proto .news-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; align-items: start; }
+.ij-dash .ij-proto .news-split .news-list { margin: 0; }
+.ij-dash .ij-proto .news.is-pick { cursor: pointer; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
+.ij-dash .ij-proto .news.is-pick:hover { border-color: color-mix(in oklab, var(--ink) 35%, transparent); }
+.ij-dash .ij-proto .news.is-on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); background: color-mix(in oklab, var(--ink) 4%, var(--card)); }
+.ij-dash .ij-proto .news-aside { position: sticky; top: 84px; max-height: calc(100vh - 104px); overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); scrollbar-width: thin; }
+.ij-dash .ij-proto .nd-head { position: relative; padding: 20px 22px; background: var(--ink); color: var(--bg); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.ij-dash .ij-proto .nd-kind { font: 500 11.5px/1 var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: #e9d58a; margin-bottom: 10px; }
+.ij-dash .ij-proto .nd-head h2 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+.ij-dash .ij-proto .nd-head h2 span { font-weight: 400; color: var(--p-inv-muted); }
+.ij-dash .ij-proto .nd-sub { margin-top: 6px; font-size: 13.5px; color: var(--p-inv-muted); }
+.ij-dash .ij-proto .nd-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin-top: 16px; padding-top: 14px; border-top: 1px solid color-mix(in oklab, #fff 18%, transparent); }
+.ij-dash .ij-proto .nd-facts dt { font-size: 12px; color: var(--p-inv-muted); }
+.ij-dash .ij-proto .nd-facts dd { font: 500 15px/1.3 var(--font-mono); margin-top: 2px; }
+.ij-dash .ij-proto .nd-facts dd span { display: block; font: 400 12px var(--font-text); color: var(--p-inv-muted); }
+.ij-dash .ij-proto .nd-close { position: absolute; top: 12px; right: 12px; color: var(--bg); display: none; }
+.ij-dash .ij-proto .nd-body { padding: 4px 22px 22px; }
+.ij-dash .ij-proto .nd-body section { padding: 16px 0; border-bottom: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; }
+.ij-dash .ij-proto .nd-body section:last-child { border-bottom: 0; }
+.ij-dash .ij-proto .nd-body h3 { font-size: 15px; font-weight: 600; }
+.ij-dash .ij-proto .nd-quote { padding: 10px 12px; border-left: 3px solid var(--ink); background: var(--surface); border-radius: 0 10px 10px 0; font-size: 14px; }
+.ij-dash .ij-proto .nd-stages { display: flex; flex-direction: column; gap: 6px; }
+.ij-dash .ij-proto .nd-stages li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; }
+.ij-dash .ij-proto .nd-stages li.is-on { background: var(--surface); }
+.ij-dash .ij-proto .nd-stage-name { display: flex; flex-direction: column; font-weight: 600; font-size: 14px; }
+.ij-dash .ij-proto .nd-stage-name .subtle { font-weight: 400; font-size: 12.5px; }
+.ij-dash .ij-proto .nd-proof { display: flex; flex-direction: column; }
+.ij-dash .ij-proto .nd-proof li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 14px; }
+@media (max-width: 960px) {
+  .ij-dash .ij-proto .news-split { grid-template-columns: minmax(0, 1fr); }
+  .ij-dash .ij-proto .news-aside { display: none; }
+  .ij-dash .ij-proto .news-split.sheet-open .news-aside { display: block; position: fixed; inset: 0; z-index: 50; top: 0; max-height: none; border-radius: 0; border: 0; }
+  .ij-dash .ij-proto .news-split.sheet-open .nd-head { border-radius: 0; padding-top: 22px; }
+  .ij-dash .ij-proto .nd-close { display: inline-grid; }
+}
+
+/* Document viewer: frosted backdrop, zoomable invoice, arrows only where there is more (components/doc-viewer.tsx) */
+.ij-dash .dv {
+  position: fixed; inset: 0; z-index: 120; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  background: color-mix(in oklab, var(--ink) 38%, transparent); backdrop-filter: blur(14px) saturate(140%);
+  animation: ij-fade .18s ease;
+}
+.ij-dash .dv-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; color: #fff; }
+.ij-dash .dv-name { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ij-dash .dv-count { padding: 2px 8px; border-radius: 99px; background: color-mix(in oklab, #fff 18%, transparent); font-size: 12px; font-weight: 500; }
+.ij-dash .dv-tools { display: flex; align-items: center; gap: 6px; flex: none; }
+.ij-dash .dv-tools button, .ij-dash .dv-tools a {
+  display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 8px; border: 0; border-radius: 10px;
+  background: color-mix(in oklab, #fff 16%, transparent); color: #fff; font: 600 16px/1 var(--font-urbanist), system-ui, sans-serif; cursor: pointer; text-decoration: none;
+}
+.ij-dash .dv-tools button:hover, .ij-dash .dv-tools a:hover { background: color-mix(in oklab, #fff 28%, transparent); }
+.ij-dash .dv-tools button:disabled { opacity: .4; cursor: default; }
+.ij-dash .dv-tools .dv-pct { min-width: 58px; font-size: 13px; }
+.ij-dash .dv-tools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ij-dash .dv-stage { position: relative; overflow: hidden; display: grid; place-items: center; padding: 8px 64px; touch-action: none; }
+.ij-dash .dv-stage.is-zoomed { cursor: grab; }
+.ij-dash .dv-stage.is-zoomed:active { cursor: grabbing; }
+.ij-dash .dv-img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 24px 60px -20px #000; background: #fff; transition: transform .12s ease; user-select: none; }
+.ij-dash .dv-frame { width: min(900px, 100%); height: 100%; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 24px 60px -20px #000; }
+.ij-dash .dv-nav {
+  position: fixed; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border: 0; border-radius: 50%;
+  background: color-mix(in oklab, #fff 88%, transparent); color: var(--ink); font: 400 30px/1 var(--font-urbanist), system-ui, sans-serif;
+  display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 24px -10px #000;
+}
+.ij-dash .dv-prev { left: 14px; }
+.ij-dash .dv-next { right: 14px; }
+.ij-dash .dv-dots { display: flex; justify-content: center; gap: 6px; padding: 10px 0 calc(14px + env(safe-area-inset-bottom)); }
+.ij-dash .dv-dots span { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in oklab, #fff 40%, transparent); }
+.ij-dash .dv-dots span.is-on { background: #fff; width: 18px; border-radius: 4px; }
+@media (max-width: 600px) {
+  .ij-dash .dv-stage { padding: 4px 8px; }
+  .ij-dash .dv-nav { width: 40px; height: 40px; font-size: 26px; top: auto; bottom: calc(40px + env(safe-area-inset-bottom)); transform: none; }
+}
+
+/* News detail stage list: the prototype's phone rules give .stage-no and pills named grid areas; not here */
+.ij-dash .ij-proto .nd-stages .stage-no, .ij-dash .ij-proto .nd-stages .pill { grid-area: auto; grid-column: auto; justify-self: end; }
+.ij-dash .ij-proto .nd-stages .stage-no { justify-self: start; }
+@media (max-width: 960px) {
+  .ij-dash .ij-proto .news-split.sheet-open .news-aside { padding-bottom: env(safe-area-inset-bottom); }
+  .ij-dash .ij-proto .nd-head { padding: 18px 18px 16px; }
+  .ij-dash .ij-proto .nd-head h2 { font-size: 20px; padding-right: 36px; }
+  .ij-dash .ij-proto .nd-body { padding: 0 18px 24px; }
+  .ij-dash .ij-proto .nd-facts { gap: 10px 12px; }
+  .ij-dash .ij-proto .nd-proof li { flex-wrap: wrap; }
+}
+
+/* Stage reports: thumbnails of the paid receipt and work photos (components/stage/report-panel.tsx) */
+.ij-dash .rp { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; }
+.ij-dash .rp-h { font-weight: 600; }
+.ij-dash .rp-note { color: var(--ink-soft); }
+.ij-dash .rp-thumbs { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.ij-dash .rp-thumb {
+  position: relative; display: grid; place-items: center; width: 76px; height: 76px; padding: 0; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer;
+}
+.ij-dash .rp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ij-dash .rp-file { font: 600 12px var(--font-dm-mono), monospace; color: var(--ink); }
+.ij-dash .rp-tag { position: absolute; left: 4px; bottom: 4px; padding: 1px 5px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 10px; }
+.ij-dash .rp-del { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: color-mix(in oklab, #000 55%, transparent); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; }
+.ij-dash .rp-add { border-style: dashed; color: var(--ink-soft); display: flex; flex-direction: column; gap: 0; font-size: 22px; }
+.ij-dash .rp-add-t { font-size: 11px; }
+.ij-dash .rp-pick { display: flex; flex-direction: column; gap: 6px; }

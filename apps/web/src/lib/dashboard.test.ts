@@ -13,7 +13,7 @@ const program = (id: string, name: string): Program => ({
 const state = (over: Partial<StageState>): StageState =>
   ({ status: "requested", invoice: { url: "https://x/i.pdf" }, approval: null, releaseTxHash: null, releasedAt: null, payout: null, ...over }) as StageState;
 const stage = (status: StageView["status"], st: StageState | null, objections = 0, donors = 5, held = false): StageView => ({
-  status, state: st, objections: { objections, donors, held, windowOpen: !!st },
+  status, state: st, objections: { objections, donors, held, windowOpen: !!st }, report: null,
 });
 
 const released: ProgramView = {
@@ -54,7 +54,7 @@ describe("buildDashboard", () => {
 
   it("maps each stage to one public status", () => {
     expect(d.programs[0].stages.map((s) => s.status)).toEqual(["released", "objections"]);
-    expect(d.programs[1].stages.map((s) => s.status)).toEqual(["held", "locked"]);
+    expect(d.programs[1].stages.map((s) => s.status)).toEqual(["held", "waiting"]);
     expect(d.programs[0].stages[1].signers).toBe(1);
   });
 

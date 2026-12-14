@@ -1,14 +1,17 @@
 import "server-only";
 import { Keypair } from "@stellar/stellar-sdk";
-import { publicConfig } from "@/lib/config";
-import { PRESETS, idrToUsdc, type CreateProgramInput, type Program } from "@/lib/program";
+import { PRESETS, houseConflict, idrToUsdc, type CreateProgramInput, type Program } from "@/lib/program";
 import { serverEnv } from "./env";
+import { getIdrRate } from "./fx";
 import { createApproverAccount } from "./stellar";
 import { getStore } from "./store";
 import { deployMultiRelease } from "./trustless-work";
 
 /** On-chain setup succeeded but the database write did not. */
 export class ProgramSaveError extends Error {}
+
+/** A steward already serves another house of worship (see houseConflict). Nothing was created. */
+export class HouseConflictError extends Error {}
 
 const newProgramId = () => {
   const a = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -21,9 +24,13 @@ const newProgramId = () => {
  */
 export async function createProgram(input: CreateProgramInput): Promise<Program> {
   const preset = PRESETS[input.preset];
-  const idrPerUsdc = publicConfig.idrPerUsdc;
+  // Stage sizes in USDC use today's market rate (stored on the program); payouts use the provider's quote.
+  const idrPerUsdc = (await getIdrRate()).idrPerUsdc;
   const stages = input.stages.map((s) => ({ ...s, amountUsdc: idrToUsdc(s.amountIdr, idrPerUsdc) }));
   if (stages.some((s) => s.amountUsdc < 0.01)) throw new RangeError("Each stage must be worth at least 0.01 USDC");
+  // Checked before any transaction, so a refused program costs nothing on chain.
+  const conflict = houseConflict(input, await getStore().listPrograms());
+  if (conflict) throw new HouseConflictError(conflict);
 
   const releaseSigner = Keypair.fromSecret(serverEnv("RELEASE_SIGNER_SECRET"));
   const payoutAccount = serverEnv("PAYOUT_ACCOUNT_PUBLIC_KEY");

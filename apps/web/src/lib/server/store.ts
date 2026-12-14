@@ -2,7 +2,7 @@ import "server-only";
 import { TransactionBuilder } from "@stellar/stellar-sdk";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { publicConfig } from "@/lib/config";
-import type { Donation, ObjectionRecord, PayoutRecord, Program, StageState } from "@/lib/program";
+import type { Donation, ObjectionRecord, PayoutRecord, Program, StageReport, StageState } from "@/lib/program";
 import { isTestEnv, optionalEnv } from "./env";
 
 export interface Store {
@@ -20,6 +20,10 @@ export interface Store {
   saveStage(s: StageState): Promise<void>;
   insertObjection(o: ObjectionRecord): Promise<void>;
   listObjections(programId: string): Promise<ObjectionRecord[]>;
+  getReport(programId: string, stage: number): Promise<StageReport | null>;
+  listReports(programId: string): Promise<StageReport[]>;
+  /** Inserts a stage's report; there is one per stage, so a second insert fails. */
+  insertReport(r: StageReport): Promise<void>;
 }
 
 /** Hash of the unsigned approval tx: stable while signatures are added, so it identifies the attempt. */
@@ -52,6 +56,10 @@ type PayoutRow = {
   program_id: string; stage: number; mock: boolean; order_id: string; status: string; fiat_amount: number; fiat_currency: string;
   settlement_usdc: number; exchange_rate: number; deposit_tx_hash: string | null; updated_at: string;
   oracle_usdc_usd: number | null; oracle_timestamp: string | null; oracle_contract: string | null; oracle_stale: boolean | null;
+};
+type ReportRow = {
+  program_id: string; stage: number; created_at: string; created_by: string; note: string;
+  receipts: StageReport["receipts"]; photos: StageReport["photos"];
 };
 type ObjectionRow = {
   program_id: string; stage: number; nullifier_hash: string; tx_hash: string; count_after: number; created_at: string;
@@ -127,6 +135,15 @@ const toObjectionRow = (o: ObjectionRecord): ObjectionRow => ({
 const fromObjectionRow = (r: ObjectionRow): ObjectionRecord => ({
   programId: r.program_id, stage: r.stage, nullifierHash: r.nullifier_hash, txHash: r.tx_hash, countAfter: r.count_after,
   createdAt: iso(r.created_at),
+});
+
+const toReportRow = (r: StageReport): ReportRow => ({
+  program_id: r.programId, stage: r.stage, created_at: r.createdAt, created_by: r.createdBy, note: r.note, receipts: r.receipts,
+  photos: r.photos,
+});
+const fromReportRow = (r: ReportRow): StageReport => ({
+  programId: r.program_id, stage: r.stage, createdAt: iso(r.created_at), createdBy: r.created_by, note: r.note, receipts: r.receipts,
+  photos: r.photos,
 });
 
 /** Unwraps a Supabase result, naming the operation in the error so route logs say what failed. */
@@ -242,6 +259,18 @@ export class SupabaseStore implements Store {
     );
     return (rows as ObjectionRow[]).map(fromObjectionRow);
   }
+  async getReport(programId: string, stage: number) {
+    const rows = check("get report", await this.db.from("stage_reports").select("*").eq("program_id", programId).eq("stage", stage));
+    const row = (rows as ReportRow[])[0];
+    return row ? fromReportRow(row) : null;
+  }
+  async listReports(programId: string) {
+    const rows = check("list reports", await this.db.from("stage_reports").select("*").eq("program_id", programId).order("stage"));
+    return (rows as ReportRow[]).map(fromReportRow);
+  }
+  async insertReport(r: StageReport) {
+    check("insert report", await this.db.from("stage_reports").insert(toReportRow(r)));
+  }
 }
 
 // --- In memory: tests only. Real environments must use Supabase. ---
@@ -251,6 +280,7 @@ export class MemoryStore implements Store {
   donations: Donation[] = [];
   stages: StageState[] = [];
   objections: ObjectionRecord[] = [];
+  reports: StageReport[] = [];
 
   async insertProgram(p: Program) {
     if (this.programs.some((x) => x.id === p.id)) throw new Error("duplicate program");
@@ -295,6 +325,16 @@ export class MemoryStore implements Store {
     return structuredClone(
       this.objections.filter((x) => x.programId === programId).toSorted((a, b) => b.createdAt.localeCompare(a.createdAt)),
     );
+  }
+  async getReport(programId: string, stage: number) {
+    return structuredClone(this.reports.find((r) => r.programId === programId && r.stage === stage) ?? null);
+  }
+  async listReports(programId: string) {
+    return structuredClone(this.reports.filter((r) => r.programId === programId).toSorted((a, b) => a.stage - b.stage));
+  }
+  async insertReport(r: StageReport) {
+    if (this.reports.some((x) => x.programId === r.programId && x.stage === r.stage)) throw new Error("report exists");
+    this.reports.push(structuredClone(r));
   }
 }
 
