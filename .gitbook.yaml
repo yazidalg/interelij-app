@@ -1,6 +1,0 @@
-# GitBook Git Sync: publish the docs in docs/gitbook (not the repo README).
-root: ./docs/gitbook/
-
-structure:
-  readme: README.md
-  summary: SUMMARY.md
