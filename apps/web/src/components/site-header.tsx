@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useDonorWallet } from "@/components/wallet/donor-wallet";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { publicConfig, shortId } from "@/lib/config";
-import { Icon, type IconName } from "@/components/proto/icon";
+import { Icon, Ring, type IconName } from "@/components/proto/icon";
 import { LangSwitch, useLang } from "@/lib/i18n";
 
 // The start page, the donor app (/give, program pages) and the steward board (/board) have their own headers.
@@ -24,11 +24,13 @@ export function SiteHeader() {
     <header className="border-b">
       <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-3">
         {publicConfig.landingUrl ? (
-          <a href={publicConfig.landingUrl} className="font-semibold tracking-tight">
+          <a href={publicConfig.landingUrl} className="inline-flex items-center gap-2 font-semibold tracking-tight [&>svg]:size-[18px]">
+            <Ring />
             intereliJ
           </a>
         ) : (
-          <Link href="/" className="font-semibold tracking-tight">
+          <Link href="/" className="inline-flex items-center gap-2 font-semibold tracking-tight [&>svg]:size-[18px]">
+            <Ring />
             intereliJ
           </Link>
         )}
@@ -82,5 +84,6 @@ const BAR: [string, IconName, string, string][] = [
   ["/board", "board", "Board", "Pengurus"],
   ["/dashboard", "overview", "Dashboard", "Dasbor"],
   ["/lookup", "search", "Look up", "Cek"],
+  ["/programs/new", "plus", "New", "Baru"],
   ["/login", "user", "Log in", "Masuk"],
 ];

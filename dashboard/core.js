@@ -85,7 +85,7 @@
     eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z',
   };
   const icon = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[name] || ''}"/></svg>`;
-  const ring = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"/></svg>';
+  const ring = '<svg viewBox="-5.5 -0.5 271 271" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="130" cy="31.9" r="31.9"/><circle cx="190.6" cy="51.6" r="31.9"/><circle cx="228.1" cy="103.2" r="31.9"/><circle cx="228.1" cy="166.9" r="31.9"/><circle cx="190.6" cy="218.5" r="31.9"/><circle cx="130" cy="238.2" r="31.9"/><circle cx="69.4" cy="218.5" r="31.9"/><circle cx="31.9" cy="166.9" r="31.9"/><circle cx="31.9" cy="103.2" r="31.9"/><circle cx="69.4" cy="51.6" r="31.9"/></g></svg>';
 
   // ---------- Toast ----------
   let toastEl, toastTimer;
