@@ -15,9 +15,10 @@ PR: https://github.com/yazidalg/interelij-app/pull/1 (branch `feat/freighter-mob
 - [ ] **Apply the migration** `apps/web/supabase/migrations/20261214000002_stage_reports.sql` (table
       `stage_reports`). Without it, posting a stage report fails, and so does requesting any stage after a released
       one (the next stage now waits for the previous stage's report).
-- [ ] **WalletConnect project id** for Freighter on phones: create a free project at https://cloud.reown.com,
-      add `app.interelij.com` (and `localhost`) to its allowed domains, then set
-      `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` in `apps/web/.env.local` and on Vercel
+- [ ] **WalletConnect project id** for Freighter on phones: already created (Reown project "intereliJ", owned by
+      Rega's Google account; Rega sends the id on WhatsApp). It is a public client id:
+      `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=dbf998f8f8aed46be5dd00432de3083d`. Set it in `apps/web/.env.local` and
+      on Vercel for Production and Preview
       (`sh apps/web/scripts/vercel-env.sh https://app.interelij.com` copies it), and redeploy.
       Until it is set, `/login` and `/board` show a "phone sign-in not set up" warning and popup on purpose.
 - [ ] **QA on real data** (nobody has run these yet; the PR was only checked with local sample data):
