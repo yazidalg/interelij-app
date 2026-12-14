@@ -1,4 +1,4 @@
-// Stroke icons and the ring logo from the team prototype (dashboard/core.js), 24px grid.
+// Stroke icons and the prayer-bead logo from the team prototype (dashboard/core.js), 24px grid.
 const P = {
   overview: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
   programs: "M4 6h16M4 12h16M4 18h10",
@@ -38,15 +38,18 @@ export function Icon({ name, className }: { name: IconName; className?: string }
   );
 }
 
+// The logo: ten prayer beads in a ring (many faiths pray with beads; see the landing page's "Why prayer beads").
+const BEADS: [number, number][] = [
+  [130, 31.9], [190.6, 51.6], [228.1, 103.2], [228.1, 166.9], [190.6, 218.5],
+  [130, 238.2], [69.4, 218.5], [31.9, 166.9], [31.9, 103.2], [69.4, 51.6],
+];
+
 export function Ring() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="currentColor"
-        stroke="none"
-        fillRule="evenodd"
-        d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"
-      />
+    <svg viewBox="-5.5 -0.5 271 271" aria-hidden="true">
+      {BEADS.map(([cx, cy]) => (
+        <circle key={`${cx},${cy}`} cx={cx} cy={cy} r={31.9} fill="currentColor" stroke="none" />
+      ))}
     </svg>
   );
 }
