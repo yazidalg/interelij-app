@@ -18,9 +18,11 @@ alter table programs add constraint programs_country_currency_check
                                  ('VN', 'VND'), ('BN', 'BND'), ('KH', 'KHR'), ('LA', 'LAK'), ('MM', 'MMK')));
 
 update programs set target_fiat = target_idr, fiat_per_usdc = idr_per_usdc where target_fiat is null;
-alter table programs alter column target_fiat set not null;
-alter table programs alter column fiat_per_usdc set not null;
+-- Not "not null": a deploy still on the rupiah-only code writes target_idr/idr_per_usdc alone, and the app reads
+-- those as the fallback. Every program needs one of the two pairs.
 alter table programs add constraint programs_target_fiat_check check (target_fiat > 0);
+alter table programs add constraint programs_target_present_check
+  check ((target_fiat is not null and fiat_per_usdc is not null) or (target_idr is not null and idr_per_usdc is not null));
 
 -- Stages jsonb: [{title, amountIdr, amountUsdc}] gains amountFiat (same value for rupiah programs).
 update programs
