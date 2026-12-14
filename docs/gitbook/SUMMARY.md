@@ -22,13 +22,17 @@
 * [Payouts and rates](how-it-works/payouts-and-rates.md)
 * [Stellar components](how-it-works/stellar-components.md)
 
+## Project
+
+* [Proof it works](project/proof.md)
+* [Roadmap](project/roadmap.md)
+* [FAQ](project/faq.md)
+* [Glossary](project/glossary.md)
+* [Limitations](limitations.md)
+
 ## Developers
 
 * [Run it locally](developers/run-locally.md)
 * [API routes](developers/api.md)
 * [Testing](developers/testing.md)
 * [Deploy](developers/deploy.md)
-
-***
-
-* [Limitations](limitations.md)

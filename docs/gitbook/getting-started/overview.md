@@ -1,38 +1,88 @@
+---
+description: The life of a program, from the first donation to the paid receipt.
+icon: route
+---
+
 # How intereliJ works
 
-intereliJ has three kinds of people: **donors** who give, **stewards** who run a house of worship's project, and **anyone** who wants to check the numbers. Funds are USDC on Stellar; rupiah only appears at the very end, when a stage is paid out to the vendor.
+intereliJ has three kinds of people: **donors** who give, **stewards** who run a house of worship's project, and **anyone** who wants to check the numbers. Funds are USDC on Stellar. Local currency only appears at the very end, when a stage is paid out to the vendor.
 
 ## The life of a program
 
 ```mermaid
-flowchart TD
-  A[Steward creates a program<br/>target in rupiah, two stages, 2 of 3 stewards] --> B[Donors give USDC<br/>straight into the escrow]
-  B --> C[Steward requests stage 1<br/>with the invoice]
-  C --> D{Objection window<br/>a third of donors object?}
-  D -- yes --> H[Stage on hold<br/>no approval possible]
-  D -- no --> E[2 of 3 stewards approve<br/>in Freighter]
-  E --> F[Release from escrow<br/>and rupiah payout to the vendor]
-  F --> G[Steward posts the paid receipt<br/>and photos of the work]
-  G --> C2[Stage 2 can be requested]
+flowchart LR
+  A[Create program] --> B[Donors give]
+  B --> C[Request stage]
+  C --> D{A third of donors<br/>object?}
+  D -- yes --> H[Stage held]
+  D -- no --> E[2 of 3 approve]
+  E --> F[Release and payout]
+  F --> G[Report]
+  G --> C
 ```
 
-1. **A steward creates a program**: the house of worship, a rupiah target and its stages, and the two other stewards. intereliJ creates a Stellar account that only those three stewards control (any two must sign), and an escrow that only that account can approve.
-2. **Donors give** with a passkey wallet: Face ID or a fingerprint, no seed phrase, no fees to pay. The USDC goes straight into the escrow. The donor gets a receipt code like `IJ-7K3F` and a secret to keep.
-3. **A steward requests a stage** and uploads the invoice. This opens the objection window on Stellar.
-4. **Donors can object anonymously** with their secret. Each donation can object once per stage. If objections reach a third of donors, the stage is held.
-5. **Two of the three stewards approve.** Each signs in Freighter after a confirmation screen. One signature alone is refused by Stellar.
-6. **The stage is released and paid out**: USDC moves from the escrow to the payout account, the rate is checked against Reflector, and rupiah goes to the vendor's QR code.
-7. **The steward reports**: the paid receipt and photos of the work. Only then can the next stage be requested.
-8. **Anyone can check** every step on the program page, the public dashboard and Stellar Expert.
+{% stepper %}
+{% step %}
+### A steward creates a program
 
-## What is on chain, and what is private
+The house of worship, a rupiah target split into stages, and the two other stewards. intereliJ creates a Stellar account that only those three stewards control (any two must sign), and an escrow that only that account can approve.
+{% endstep %}
+
+{% step %}
+### Donors give
+
+With a passkey wallet: Face ID or a fingerprint, no seed phrase, no fees to pay. The USDC goes straight into the escrow. The donor gets a receipt code like `IJ-7K3F` and a secret to keep.
+{% endstep %}
+
+{% step %}
+### A steward requests a stage
+
+They upload the invoice. Its hash is recorded on the escrow, and the objection window opens on Stellar.
+{% endstep %}
+
+{% step %}
+### Donors can object anonymously
+
+With their secret, a donor proves they gave to this program without revealing which donation is theirs. Each donation can object once per stage. If objections reach a third of donors, the stage is held.
+{% endstep %}
+
+{% step %}
+### Two of the three stewards approve
+
+Each signs in Freighter after a confirmation screen. One signature alone is refused by Stellar itself.
+{% endstep %}
+
+{% step %}
+### The stage is released and paid out
+
+USDC moves from the escrow to the payout account, the USDC/USD rate is checked against Reflector, and rupiah goes to the vendor's QR code.
+{% endstep %}
+
+{% step %}
+### The steward reports
+
+The paid receipt and photos of the work. Only then can the next stage be requested.
+{% endstep %}
+
+{% step %}
+### Anyone can check
+
+Every step is on the program page, the public dashboard and Stellar Expert.
+{% endstep %}
+{% endstepper %}
+
+<figure><img src="../.gitbook/assets/program.png" alt="A program page: USDC in escrow, two stages, the donate panel, the 2 of 3 stewards and links to verify on Stellar"><figcaption><p>A program page: escrow balance, stages, stewards and links to verify every step on Stellar.</p></figcaption></figure>
+
+## What is public, and what is private
 
 | Public on Stellar | Private |
-|---|---|
+| --- | --- |
 | Every donation amount and the escrow balance | Which donor made an objection |
 | Each stage's invoice hash, approval and release | The donor's secret (it never leaves their device) |
-| The three stewards and the 2 of 3 rule | |
+| The three stewards and the 2 of 3 rule | Donor names (never stored) |
 | The number of objections per stage | |
 | The payout transaction and the oracle reading | |
 
-Funds stay fully transparent. Zero knowledge only hides **who** objected.
+{% hint style="success" %}
+**Funds stay fully transparent.** Zero knowledge only hides **who** objected, never where the money went.
+{% endhint %}
