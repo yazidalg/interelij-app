@@ -1,10 +1,7 @@
 $schema: https://api.gitbook.com/gitbook-docs.yaml
-version: 1
-
 site:
   title: intereliJ
   structure:
-    # The repository holds one documentation book: docs/gitbook (README.md + SUMMARY.md).
     - type: space
       key: space-docs
       title: Documentation
