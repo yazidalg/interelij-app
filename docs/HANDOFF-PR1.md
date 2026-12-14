@@ -22,7 +22,7 @@ PR: https://github.com/yazidalg/interelij-app/pull/1 (branch `feat/freighter-mob
       (`sh apps/web/scripts/vercel-env.sh https://app.interelij.com` copies it), and redeploy.
       Until it is set, `/login` and `/board` show a "phone sign-in not set up" warning and popup on purpose.
 - [ ] **QA on real data** (nobody has run these yet; the PR was only checked with local sample data):
-  - [ ] `pnpm --filter web e2e` locally with your `.env.local` (specs were updated for the new start page and
+  - [x] `pnpm --filter web e2e` locally with your `.env.local` (specs were updated for the new start page and
         the shared stage labels; screenshots in `apps/web/e2e/screenshots/*` will change and need regenerating).
   - [ ] Donor on a phone: passkey wallet, faucet, donate, receipt shows under My donations (`/give/mine`).
   - [ ] Anonymous objection with the saved secret on the program page.

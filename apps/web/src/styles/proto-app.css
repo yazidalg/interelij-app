@@ -213,3 +213,9 @@
 .ij-dash .rp-add { border-style: dashed; color: var(--ink-soft); display: flex; flex-direction: column; gap: 0; font-size: 22px; }
 .ij-dash .rp-add-t { font-size: 11px; }
 .ij-dash .rp-pick { display: flex; flex-direction: column; gap: 6px; }
+
+/* Town search in the hero: its suggestion list must sit above the photo credit (the .rise animation makes the
+   search its own stacking context, so the list's z-index alone does not lift it), and the credit never takes taps. */
+.ij-dash .ij-proto .town-search { z-index: 2; }
+.ij-dash .ij-proto .hero-credit { pointer-events: none; }
+.ij-dash .ij-proto .town-search input { scroll-margin-top: calc(var(--top) + 16px); }

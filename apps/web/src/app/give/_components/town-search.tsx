@@ -69,6 +69,11 @@ export function TownSearch({ placeholder, onPick, t }: { placeholder: string; on
         aria-controls="town-list"
         aria-autocomplete="list"
         value={q}
+        // On phones the search sits at the bottom of a tall hero, so its suggestions would open below the fold
+        // and under the sticky header once scrolled: bring it near the top while typing.
+        onFocus={(e) => {
+          if (window.matchMedia("(max-width: 760px)").matches) e.currentTarget.scrollIntoView({ block: "start", behavior: "smooth" });
+        }}
         onChange={(e) => {
           setQ(e.target.value);
           setActive(0);
