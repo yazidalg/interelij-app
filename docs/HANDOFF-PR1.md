@@ -9,13 +9,13 @@ PR: https://github.com/yazidalg/interelij-app/pull/1 (branch `feat/freighter-mob
 
 ## Owner actions (only you can do these: Vercel, Supabase and the testnet env are yours)
 
-- [ ] **Apply the migration** `apps/web/supabase/migrations/20261214000001_more_faiths.sql` to the Supabase
+- [x] **Apply the migration** `apps/web/supabase/migrations/20261214000001_more_faiths.sql` to the Supabase
       project (SQL editor, or `supabase db push`). It lets `programs.worship_type` take `klenteng` and
       `synagogue`. Without it, creating a Klenteng or Sinagoga program fails the database check.
-- [ ] **Apply the migration** `apps/web/supabase/migrations/20261214000002_stage_reports.sql` (table
+- [x] **Apply the migration** `apps/web/supabase/migrations/20261214000002_stage_reports.sql` (table
       `stage_reports`). Without it, posting a stage report fails, and so does requesting any stage after a released
       one (the next stage now waits for the previous stage's report).
-- [ ] **WalletConnect project id** for Freighter on phones: already created (Reown project "intereliJ", owned by
+- [x] **WalletConnect project id** for Freighter on phones: already created (Reown project "intereliJ", owned by
       Rega's Google account; Rega sends the id on WhatsApp). It is a public client id:
       `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=dbf998f8f8aed46be5dd00432de3083d`. Set it in `apps/web/.env.local` and
       on Vercel for Production and Preview
@@ -30,7 +30,7 @@ PR: https://github.com/yazidalg/interelij-app/pull/1 (branch `feat/freighter-mob
         Untested risk: Freighter mobile signing the SEP-10 challenge (a sequence-0 transaction). If it refuses,
         sign-in fails on phones only; the extension path is unchanged.
   - [ ] 2-of-3 approval with three Freighter accounts, release and (mock) payout.
-- [ ] **Review and merge PR #1** before the freeze. If it is too big to review in time, it splits cleanly into:
+- [x] **Review and merge PR #1** before the freeze. If it is too big to review in time, it splits cleanly into:
       Freighter mobile (`steward-signer.ts`, notices), the prototype UI (`/`, `/give`, `/board`, program page,
       styles), and the one-house-per-steward rule (`houseConflict` + migration + form lock).
 
