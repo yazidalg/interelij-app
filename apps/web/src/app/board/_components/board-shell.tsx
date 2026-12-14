@@ -168,11 +168,12 @@ export function BoardShell({ children }: { children: ReactNode }) {
             </form>
             <div className="top-actions">
               <LangSwitch t={t} lang={lang} />
-              <Link className="btn btn-quiet hide-sm" href="/programs/new">
+              {/* Phones: both live in the "More" menu opened from the bottom bar (proto-app.css). */}
+              <Link className="btn btn-quiet top-nav" href="/programs/new">
                 <Icon name="plus" />
                 {t("New program", "Program baru")}
               </Link>
-              <Link className="btn btn-primary" href="/dashboard">
+              <Link className="btn btn-primary top-nav" href="/dashboard">
                 {t("Public dashboard", "Dasbor publik")}
               </Link>
             </div>

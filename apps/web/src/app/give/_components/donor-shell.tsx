@@ -15,6 +15,8 @@ const TABS: [string, IconName, string, string][] = [
   ["/give/mine", "donations", "My donations", "Donasiku"],
   ["/give/news", "activity", "News", "Kabar"],
 ];
+// On phones the profile chip leaves the header and joins the bottom bar.
+const PROFILE: (typeof TABS)[number] = ["/give/profile", "user", "Profile", "Profil"];
 
 const initials = (name: string) =>
   name
@@ -56,7 +58,7 @@ export function DonorShell({ children }: { children: ReactNode }) {
           </nav>
           <div className="top-actions">
             <LangSwitch t={t} lang={lang} />
-            <Link className={`me-chip${path === "/give/profile" ? " is-on" : ""}`} href="/give/profile" aria-label={t("Profile", "Profil")}>
+            <Link className={`me-chip top-nav${path === "/give/profile" ? " is-on" : ""}`} href="/give/profile" aria-label={t("Profile", "Profil")}>
               {profile.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- a local data URL, nothing to optimise
                 <img className="me-photo" src={profile.photo} alt="" />
@@ -80,7 +82,7 @@ export function DonorShell({ children }: { children: ReactNode }) {
         <Link href="/">{t("Start page", "Halaman awal")}</Link> · <Link href="/dashboard">{t("Public dashboard", "Dasbor publik")}</Link>
       </footer>
       <nav className="bnav" aria-label={t("Main", "Utama")}>
-        {TABS.map(([href, icon, en, id]) => (
+        {[...TABS, PROFILE].map(([href, icon, en, id]) => (
           <Link key={href} href={href} className={path === href ? "is-on" : ""} aria-current={path === href ? "page" : undefined}>
             <Icon name={icon} />
             <span>{t(en, id)}</span>

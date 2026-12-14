@@ -84,5 +84,6 @@ const BAR: [string, IconName, string, string][] = [
   ["/board", "board", "Board", "Pengurus"],
   ["/dashboard", "overview", "Dashboard", "Dasbor"],
   ["/lookup", "search", "Look up", "Cek"],
+  ["/programs/new", "plus", "New", "Baru"],
   ["/login", "user", "Log in", "Masuk"],
 ];
