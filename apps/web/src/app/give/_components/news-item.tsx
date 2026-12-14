@@ -4,7 +4,8 @@ import Link from "next/link";
 import { expert } from "@/lib/config";
 import type { FeedEvent } from "@/lib/feed";
 import { fmtDate, type T } from "@/lib/i18n";
-import { faith, formatIdr, formatUsdc } from "@/lib/program";
+import { formatFiat } from "@/lib/asean";
+import { currencyWord, faith, formatUsdc } from "@/lib/program";
 import { DocLink } from "@/components/doc-viewer";
 
 // A news item for donors, from recorded events only (requests with invoices, approvals, releases, payouts, new programs).
@@ -26,7 +27,7 @@ export function NewsItem({ e, t, locale, selected, onSelect }: { e: FeedEvent; t
       body = (
         <>
           <p>
-            {formatIdr(e.amountIdr)}. {e.note && `“${e.note}” `}
+            {formatFiat(e.amountFiat, e.currency)}. {e.note && `“${e.note}” `}
             {t("Donors can object anonymously while the stewards sign.", "Donatur bisa mengajukan keberatan anonim selama pengurus menandatangani.")}
           </p>
           <p>
@@ -53,8 +54,20 @@ export function NewsItem({ e, t, locale, selected, onSelect }: { e: FeedEvent; t
       break;
     case "payout":
       kind = "out";
-      title = t(`${formatIdr(e.fiatAmount)} paid out in rupiah`, `${formatIdr(e.fiatAmount)} dibayarkan dalam rupiah`);
-      body = <p>{e.mock ? t("Simulated rupiah settlement (payout sandbox down); the USDC transfer is real.", "Penyelesaian rupiah disimulasikan (sandbox pembayaran mati); transfer USDC-nya nyata.") : e.status}</p>;
+      title = t(
+        `${formatFiat(e.fiatAmount, e.fiatCurrency)} paid out in ${currencyWord(e.fiatCurrency)}`,
+        `${formatFiat(e.fiatAmount, e.fiatCurrency)} dibayarkan dalam ${currencyWord(e.fiatCurrency)}`,
+      );
+      body = (
+        <p>
+          {e.mock
+            ? t(
+                `Simulated ${currencyWord(e.fiatCurrency)} settlement (payout sandbox down); the USDC transfer is real.`,
+                `Penyelesaian ${currencyWord(e.fiatCurrency)} disimulasikan (sandbox pembayaran mati); transfer USDC-nya nyata.`,
+              )
+            : e.status}
+        </p>
+      );
       break;
     case "report":
       kind = "report";

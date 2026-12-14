@@ -4,7 +4,7 @@ import { Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Donation, Program, StageState } from "@/lib/program";
 import { extendTimeBound } from "./approvals";
-import { MemoryStore, SupabaseStore, supabaseAdmin, type Store } from "./store";
+import { MemoryStore, SupabaseStore, fromProgramRow, supabaseAdmin, toProgramRow, type ProgramRow, type Store } from "./store";
 
 // One contract, two stores. Supabase runs only with RUN_SUPABASE_TESTS=1 and the Supabase env exported:
 //   set -a && . ./.env.local && set +a && RUN_SUPABASE_TESTS=1 npx vitest run src/lib/server/store.test.ts
@@ -13,9 +13,9 @@ const xdr = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "__fixture
 const run = Math.random().toString(36).slice(2, 8);
 
 const program = (id: string): Program => ({
-  id, createdAt: new Date().toISOString(), name: "Test mosque", worshipType: "mosque", city: "Bandung",
-  description: "Store contract test", targetIdr: 163_000, idrPerUsdc: 16_300,
-  stages: [{ title: "A", amountIdr: 81_500, amountUsdc: 5 }, { title: "B", amountIdr: 81_500, amountUsdc: 5 }],
+  id, createdAt: new Date().toISOString(), name: "Test mosque", worshipType: "mosque", country: "ID", currency: "IDR",
+  city: "Bandung", description: "Store contract test", targetFiat: 163_000, fiatPerUsdc: 16_300,
+  stages: [{ title: "A", amountFiat: 81_500, amountUsdc: 5 }, { title: "B", amountFiat: 81_500, amountUsdc: 5 }],
   preset: "collective-2-of-3", stewards: ["GA", "GB", "GC"], approvalsTarget: 2, creator: "GA",
   approverAccount: "GAPPROVER", approverTxHash: "a".repeat(64), escrowContractId: `C${id}`, deployTxHash: "b".repeat(64),
   payoutAccount: "GPAYOUT",
@@ -99,6 +99,31 @@ describe.each(stores)("%s", (_, make) => {
     await s.insertObjection(o);
     await s.insertObjection(o);
     expect(await s.listObjections(p.id)).toEqual([o]);
+  });
+});
+
+describe("program rows", () => {
+  it("reads a row from before the ASEAN migration as an Indonesian rupiah program", () => {
+    const p = program("old");
+    // As stored before the migration: no country columns, stages with amountIdr only.
+    const row = toProgramRow(p, false);
+    const old = { ...row, created_at: p.createdAt, stages: p.stages.map(({ title, amountFiat, amountUsdc }) => ({ title, amountIdr: amountFiat, amountUsdc })) };
+    expect(old).not.toHaveProperty("country");
+    expect(fromProgramRow(old as ProgramRow)).toEqual(p);
+  });
+
+  it("keeps the rupiah columns for rupiah programs and leaves them empty for other currencies", () => {
+    const idr = toProgramRow(program("idr"), false);
+    expect(idr).not.toHaveProperty("country");
+    expect(idr).toMatchObject({ target_idr: 163_000, idr_per_usdc: 16_300 });
+    expect(idr.stages[0]).toMatchObject({ amountIdr: 81_500, amountFiat: 81_500 });
+
+    const myr: Program = { ...program("myr"), country: "MY", currency: "MYR", targetFiat: 44.5, fiatPerUsdc: 4.45,
+      stages: [{ title: "A", amountFiat: 22.25, amountUsdc: 5 }, { title: "B", amountFiat: 22.25, amountUsdc: 5 }] };
+    const row = toProgramRow(myr);
+    expect(row).toMatchObject({ country: "MY", currency: "MYR", target_fiat: 44.5, fiat_per_usdc: 4.45, target_idr: null, idr_per_usdc: null });
+    expect(row.stages[0]).not.toHaveProperty("amountIdr");
+    expect(fromProgramRow(row)).toEqual(myr);
   });
 });
 

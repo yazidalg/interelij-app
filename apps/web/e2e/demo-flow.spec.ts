@@ -105,6 +105,12 @@ test("donor creates a passkey wallet, gets test USDC, donates and gets a receipt
   await expect(donate.getByTestId("wallet-balance")).toHaveText(/0 USDC/);
   await shot("passkey-wallet-ready");
 
+  // The funding box shows the full smart-wallet address to send USDC to, and its QR code on request.
+  await expect(donate.getByTestId("wallet-address")).toHaveText(/^C[A-Z2-7]{55}$/);
+  await donate.getByRole("button", { name: "Show QR code" }).click();
+  await expect(donate.getByTestId("wallet-qr")).toBeVisible();
+  await shot("fund-wallet-qr");
+
   await donate.getByRole("button", { name: /Get 10 test USDC/ }).click();
   await expect(donate.getByText("Test USDC received.")).toBeVisible();
   await expect(donate.getByTestId("wallet-balance")).toHaveText(/10 USDC/);

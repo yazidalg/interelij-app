@@ -16,7 +16,7 @@ const program = {
   approverAccount: "GAPPROVER",
   stewards: stewards.map((k) => k.publicKey()),
   approvalsTarget: 2,
-  stages: [{ title: "Materials", amountIdr: 81_500, amountUsdc: 5 }],
+  stages: [{ title: "Materials", amountFiat: 81_500, amountUsdc: 5 }],
 } as unknown as Program;
 let state: StageState | null;
 

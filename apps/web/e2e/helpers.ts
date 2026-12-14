@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
-import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import type { BrowserContext, Page, TestInfo } from "@playwright/test";
 
 export const WEB_DIR = path.resolve(__dirname, "..");
@@ -118,7 +118,7 @@ export async function addVirtualAuthenticator(page: Page) {
 }
 
 /**
- * Bridge for the e2e test signer (src/lib/steward-signer.ts): the page asks this Node process for the active
+ * Steward bridge for the e2e test signer (stewardSigner in src/lib/steward-signer.ts): the page asks this Node process for the active
  * steward's address and signature, so secret keys never enter the browser. `active()` picks the steward.
  */
 export async function installStewardBridge(context: BrowserContext, active: () => Keypair) {
@@ -128,6 +128,37 @@ export async function installStewardBridge(context: BrowserContext, active: () =
     tx.sign(active());
     return tx.toXdr();
   });
+}
+
+/**
+ * Donor side of the e2e test signer (walletSigner in src/lib/steward-signer.ts): a separate bridge from the
+ * stewards', so a donor test can never sign with a steward key.
+ */
+export async function installDonorBridge(context: BrowserContext, donor: Keypair) {
+  await context.exposeFunction("__e2eDonorAddress", async () => donor.publicKey());
+  await context.exposeFunction("__e2eDonorSign", async (xdr: string) => {
+    const tx = TransactionBuilder.fromXdr(xdr, Networks.TESTNET);
+    tx.sign(donor);
+    return tx.toXdr();
+  });
+}
+
+/**
+ * A fresh testnet donor account as a Freighter user would have it: XLM from Friendbot and a USDC trustline
+ * (the issuer from .env.local). It holds no USDC yet; the test gets it from the app's faucet button.
+ */
+export async function createTrustingDonor(): Promise<Keypair> {
+  const donor = Keypair.random();
+  const res = await fetch(`https://friendbot.stellar.org/?addr=${donor.publicKey()}`);
+  if (!res.ok) throw new Error(`friendbot failed: ${res.status}`);
+  const horizon = new Horizon.Server(env.NEXT_PUBLIC_STELLAR_HORIZON_URL ?? "https://horizon-testnet.stellar.org");
+  const trust = new TransactionBuilder(await horizon.loadAccount(donor.publicKey()), { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+    .setTimeout(60)
+    .addOperation(Operation.changeTrust({ asset: new Asset("USDC", env.NEXT_PUBLIC_USDC_ISSUER) }))
+    .build();
+  trust.sign(donor);
+  await horizon.submitTransaction(trust);
+  return donor;
 }
 
 /** A tiny but valid PDF used as the invoice. */

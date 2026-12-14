@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HttpGaianClient, MOCK_FEE_BPS, MockGaianClient, canonicalBody, gaianSignature } from "./gaian";
+import { HttpGaianClient, MOCK_FEE_BPS, MockGaianClient, canonicalBody, gaianSignature, getGaianClient } from "./gaian";
 
 describe("Gaian v2 request signing", () => {
   it("sorts top-level keys and serializes compactly", () => {
@@ -49,8 +49,10 @@ describe("HttpGaianClient", () => {
 });
 
 describe("MockGaianClient (labelled mock)", () => {
-  it("quotes at the indicative rate minus its fee and marks itself as a mock", async () => {
-    const m = new MockGaianClient("GDEPOSIT", 16300, () => 1_000);
+  const rates = async (c: string) => ({ IDR: 16300, MYR: 4.45, VND: 25_400 })[c as "IDR"];
+
+  it("quotes at the market rate minus its fee and marks itself as a mock", async () => {
+    const m = new MockGaianClient("GDEPOSIT", rates, () => 1_000);
     expect(m.mock).toBe(true);
     const q = await m.quote({ fiatAmount: 81_500 });
     expect(q.exchangeRate).toBeCloseTo(16300 * (1 - MOCK_FEE_BPS / 10_000));
@@ -58,11 +60,35 @@ describe("MockGaianClient (labelled mock)", () => {
     expect(q.fiatCurrency).toBe("IDR");
   });
 
+  it("quotes in the program country's currency", async () => {
+    const m = new MockGaianClient("GDEPOSIT", rates, () => 1_000);
+    const q = await m.quote({ fiatAmount: 22.25, country: "MY" });
+    expect(q).toMatchObject({ fiatCurrency: "MYR", fiatAmount: 22.25 });
+    expect(q.exchangeRate).toBeCloseTo(4.45 * (1 - MOCK_FEE_BPS / 10_000));
+    expect(q.settlementUsdc).toBe(5.03);
+    expect(q.quoteId).toMatch(/_MYR$/);
+    expect((await m.quote({ fiatAmount: 127_000, country: "VN" })).fiatCurrency).toBe("VND");
+  });
+
   it("settles a processing order after a short delay", async () => {
     let now = 1_000;
-    const m = new MockGaianClient("GDEPOSIT", 16300, () => now);
+    const m = new MockGaianClient("GDEPOSIT", rates, () => now);
     expect(await m.status("mock_1000_abc")).toMatchObject({ status: "processing", terminal: false });
     now += 20_000;
     expect(await m.status("mock_1000_abc")).toMatchObject({ status: "completed", terminal: true, ok: true });
+  });
+});
+
+describe("getGaianClient", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("uses live Gaian only where it pays out, and the labelled mock elsewhere", () => {
+    vi.stubEnv("GAIAN_MODE", "live");
+    for (const k of ["GAIAN_API_URL", "GAIAN_API_KEY", "GAIAN_API_SECRET", "GAIAN_USER_ID"]) vi.stubEnv(k, "x");
+    vi.stubEnv("GAIAN_MOCK_DEPOSIT_ADDRESS", "GDEPOSIT");
+    expect(getGaianClient("ID").mock).toBe(false);
+    expect(getGaianClient("VN").mock).toBe(false);
+    expect(getGaianClient("MY").mock).toBe(true);
+    expect(getGaianClient("ID", true).mock).toBe(true);
   });
 });

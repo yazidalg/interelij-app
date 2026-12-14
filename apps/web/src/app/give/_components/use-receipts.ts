@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useDonorProfile } from "@/lib/donor-profile";
 import { storedReceiptCodes } from "@/lib/notes";
+import type { CountryCode, Currency } from "@/lib/asean";
 import type { StagePhase } from "@/lib/stage-phase";
 
 // The donor's receipts with live status from /api/lookup: codes of donations made on this device (saved with the
@@ -10,8 +11,8 @@ import type { StagePhase } from "@/lib/stage-phase";
 
 export type LookupResult = {
   donation: { receiptCode: string; amountUsdc: number; createdAt: string; txHash: string };
-  program: { id: string; name: string; worshipType: string; city: string };
-  stages: { title: string; amountIdr: number; amountUsdc: number; status: StagePhase }[];
+  program: { id: string; name: string; worshipType: string; country: CountryCode; currency: Currency; city: string };
+  stages: { title: string; amountFiat: number; amountUsdc: number; status: StagePhase }[];
 };
 
 export type Receipt = { code: string; result: LookupResult | null; error: string | null };

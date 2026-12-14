@@ -6,10 +6,11 @@ import { Icon } from "@/components/proto/icon";
 import { ApprovePanel } from "@/components/stage/approve-panel";
 import { StageCard } from "@/components/stage/stage-card";
 import { expert, shortId } from "@/lib/config";
-import type { DashProgram, DashStage } from "@/lib/dashboard";
+import { formatFiat } from "@/lib/asean";
+import { allRupiah, formatPaid, paidByCurrency, type DashProgram, type DashStage } from "@/lib/dashboard";
 import type { FeedEvent } from "@/lib/feed";
 import { fmtDate, useLang, type T } from "@/lib/i18n";
-import { faith, formatIdr, formatUsdc } from "@/lib/program";
+import { currencyWord, faith, formatUsdc } from "@/lib/program";
 import { PHASE, holdThreshold, signable } from "@/lib/stage-phase";
 import { useBoard, waitingForMe } from "./board-context";
 import { InfoTip } from "@/components/proto/info-tip";
@@ -19,7 +20,6 @@ import { DocLink } from "@/components/doc-viewer";
 // Not ported, because the app has no data for them yet: payee QRIS details, photo reports, "hold and ask",
 // public answers, temporary committees, branches and paid plans. Steward names are not stored, only addresses.
 
-const PAID = ["completed", "success"];
 const heldOf = (p: DashProgram) => p.raisedUsdc - p.stages.reduce((n, s) => n + (s.status === "released" ? s.amountUsdc : 0), 0);
 
 function Pill({ s, t }: { s: DashStage; t: T }) {
@@ -102,7 +102,7 @@ function StageRows({ p, t }: { p: DashProgram; t: T }) {
               {s.status === "released" || s.status === "approved" ? p.approvalsTarget : s.signers}/{p.approvalsTarget}
             </b>
           </span>
-          <span className="stage-amt mono">{formatIdr(s.amountIdr)}</span>
+          <span className="stage-amt mono">{formatFiat(s.amountFiat, p.currency)}</span>
           <Pill s={s} t={t} />
           <span className="stage-when subtle">
             {s.status === "objections" || s.status === "approval" || s.status === "held"
@@ -133,7 +133,7 @@ export function BoardOverview() {
   )[0];
   const held = ps.reduce((n, p) => n + heldOf(p), 0);
   const released = ps.reduce((n, p) => n + p.stages.reduce((m, s) => m + (s.status === "released" ? s.amountUsdc : 0), 0), 0);
-  const rupiah = data.payouts.reduce((n, x) => n + (PAID.includes(x.status) ? x.fiatAmount : 0), 0);
+  const paid = paidByCurrency(data.payouts);
   const openObj = ps.reduce((n, p) => n + p.stages.reduce((m, s) => m + (signable(s.status) || s.status === "held" ? s.objections : 0), 0), 0);
 
   let attention: React.ReactNode;
@@ -150,7 +150,7 @@ export function BoardOverview() {
           <h2 id="att-title">
             {p.name} · {t("Stage", "Tahap")} {index + 1} · {s.title}
           </h2>
-          <p className="att-amount mono">{formatIdr(s.amountIdr)}</p>
+          <p className="att-amount mono">{formatFiat(s.amountFiat, p.currency)}</p>
           <p className="att-copy">
             {left === 1
               ? t(
@@ -190,7 +190,7 @@ export function BoardOverview() {
               <dd>
                 <span className="mono">{shortId(p.payoutAccount)}</span>
                 <br />
-                <span className="subtle">{t("payout account, then rupiah", "rekening pembayaran, lalu rupiah")}</span>
+                <span className="subtle">{t(`payout account, then ${currencyWord(p.currency)}`, `rekening pembayaran, lalu ${currencyWord(p.currency)}`)}</span>
               </dd>
             </div>
           </dl>
@@ -241,7 +241,7 @@ export function BoardOverview() {
           <h2 id="att-title">
             {p.name} · {t("Stage", "Tahap")} {i + 1} · {s.title}
           </h2>
-          <p className="att-amount mono">{formatIdr(s.amountIdr)}</p>
+          <p className="att-amount mono">{formatFiat(s.amountFiat, p.currency)}</p>
           <p className="att-copy">
             {t(`Waiting for ${left} more signature(s). Nothing else needs you right now.`, `Menunggu ${left} tanda tangan lagi. Tidak ada lagi yang perlu Anda kerjakan sekarang.`)}
           </p>
@@ -263,7 +263,7 @@ export function BoardOverview() {
           <h2 id="att-title">
             {p.name} · {t("Stage", "Tahap")} {i + 1} · {s.title}
           </h2>
-          <p className="att-amount mono">{formatIdr(s.amountIdr)}</p>
+          <p className="att-amount mono">{formatFiat(s.amountFiat, p.currency)}</p>
           <p className="att-copy">
             {t(
               "Released and paid. Post the paid receipt and photos of the work so donors can see them; the next stage can be requested after that.",
@@ -287,7 +287,7 @@ export function BoardOverview() {
           <h2 id="att-title">
             {p.name} · {t("Stage", "Tahap")} {i + 1} · {s.title}
           </h2>
-          <p className="att-amount mono">{formatIdr(s.amountIdr)}</p>
+          <p className="att-amount mono">{formatFiat(s.amountFiat, p.currency)}</p>
           <p className="att-copy">
             {t(
               "Request this stage with the invoice or quote. Donors can object while the stewards sign.",
@@ -336,7 +336,7 @@ export function BoardOverview() {
           <p className="fig-label">{t("Released", "Sudah cair")}</p>
           <p className="fig-value mono">{formatUsdc(released)}</p>
           <p className="fig-note">
-            {formatIdr(rupiah)} {t("paid in rupiah", "dibayar dalam rupiah")}
+            {formatPaid(paid)} {allRupiah(paid) ? t("paid in rupiah", "dibayar dalam rupiah") : t("paid in local currency", "dibayar dalam mata uang lokal")}
           </p>
         </Link>
         <Link className="figure" href="/board/donations">
@@ -435,7 +435,7 @@ export function BoardPrograms() {
               <p>
                 <span className="mono">{formatUsdc(p.raisedUsdc)}</span>{" "}
                 <span className="subtle">
-                  {t("of", "dari")} {formatUsdc(p.totalUsdc)} ({formatIdr(p.targetIdr)}) · {p.donations} {t("donations", "donasi")}
+                  {t("of", "dari")} {formatUsdc(p.totalUsdc)} ({formatFiat(p.targetFiat, p.currency)}) · {p.donations} {t("donations", "donasi")}
                 </span>
               </p>
             </div>
@@ -546,6 +546,7 @@ export function BoardProgram({ id }: { id: string }) {
               programId={pr.id}
               index={i}
               stage={s}
+              currency={pr.currency}
               view={view.stages[i]}
               stewards={pr.stewards}
               approvalsTarget={pr.approvalsTarget}
@@ -594,7 +595,7 @@ export function BoardApprovals() {
                     <Link href={`/board/programs/${p.id}#stage-${i + 1}`}>{p.name}</Link> · {t("Stage", "Tahap")} {i + 1} · {s.title}
                   </h3>
                   <p className="aitem-amt mono">
-                    {formatIdr(s.amountIdr)} <span className="subtle">· {formatUsdc(s.amountUsdc)}</span>
+                    {formatFiat(s.amountFiat, p.currency)} <span className="subtle">· {formatUsdc(s.amountUsdc)}</span>
                   </p>
                   <dl className="kv kv-inline">
                     <div>
@@ -634,6 +635,7 @@ export function BoardApprovals() {
                       programId={p.id}
                       index={i}
                       stage={v.program.stages[i]}
+                      currency={v.program.currency}
                       steward={me}
                       approvalsTarget={p.approvalsTarget}
                       payoutAccount={p.payoutAccount}
@@ -755,17 +757,22 @@ export function BoardDonations() {
 export function BoardPayouts() {
   const { data } = useBoard();
   const { t, locale } = useLang();
+  // Rupiah wording while every program is Indonesian; "local currency" once another currency is in the mix.
+  const rp = data.programs.every((p) => p.currency === "IDR");
   const next = data.programs.flatMap((p) => p.stages.flatMap((s, i) => (s.status !== "released" ? [{ p, s, i }] : [])));
   return (
     <>
       <div className="page-head">
         <p className="eyebrow">{t("Payouts", "Pencairan")}</p>
-        <h1>{t("Released stages, paid in rupiah", "Tahap yang cair, dibayar dalam rupiah")}</h1>
+        <h1>{rp ? t("Released stages, paid in rupiah", "Tahap yang cair, dibayar dalam rupiah") : t("Released stages, paid in local currency", "Tahap yang cair, dibayar dalam mata uang lokal")}</h1>
         <p className="lead">
-          {t("Released USDC, paid out in rupiah.", "USDC yang cair, dibayarkan dalam rupiah.")}
-          <InfoTip label={t("More about this", "Penjelasan")}>{t(
+          {rp ? t("Released USDC, paid out in rupiah.", "USDC yang cair, dibayarkan dalam rupiah.") : t("Released USDC, paid out in local currency.", "USDC yang cair, dibayarkan dalam mata uang lokal.")}
+          <InfoTip label={t("More about this", "Penjelasan")}>{rp ? t(
             "The escrow releases USDC to the payout account, which converts it to rupiah. While the provider's sandbox is down the rupiah leg is simulated (MOCK); the USDC transfers are real.",
             "Escrow mencairkan USDC ke rekening pembayaran, yang mengubahnya ke rupiah. Selama sandbox penyedia mati, bagian rupiah disimulasikan (MOCK); transfer USDC-nya nyata.",
+          ) : t(
+            "The escrow releases USDC to the payout account, which converts it to the program's local currency. While the provider's sandbox is down, and in countries it does not serve, that leg is simulated (MOCK); the USDC transfers are real.",
+            "Escrow mencairkan USDC ke rekening pembayaran, yang mengubahnya ke mata uang lokal program. Selama sandbox penyedia mati, dan di negara yang belum dilayaninya, bagian itu disimulasikan (MOCK); transfer USDC-nya nyata.",
           )}</InfoTip>
         </p>
       </div>
@@ -793,7 +800,7 @@ export function BoardPayouts() {
                       </span>
                     </td>
                     <td className="num mono">
-                      {formatIdr(x.fiatAmount)}
+                      {formatFiat(x.fiatAmount, x.fiatCurrency)}
                       <span className="usdc">{formatUsdc(x.settlementUsdc)}</span>
                     </td>
                     <td>
@@ -837,7 +844,7 @@ export function BoardPayouts() {
                   <span>
                     <b>{p.name}</b> · {t("stage", "tahap")} {i + 1}: {s.title}
                   </span>
-                  <span className="mono">{formatIdr(s.amountIdr)}</span>
+                  <span className="mono">{formatFiat(s.amountFiat, p.currency)}</span>
                   <Pill s={s} t={t} />
                 </Link>
               </li>
@@ -946,7 +953,7 @@ function Feed({ events, t, locale }: { events: FeedEvent[]; t: T; locale: string
           case "requested":
             what = (
               <>
-                <span className="mono">{shortId(e.by)}</span> {t("requested release of", "mengajukan pencairan")} {ref} ({formatIdr(e.amountIdr)})
+                <span className="mono">{shortId(e.by)}</span> {t("requested release of", "mengajukan pencairan")} {ref} ({formatFiat(e.amountFiat, e.currency)})
               </>
             );
             break;
@@ -964,7 +971,10 @@ function Feed({ events, t, locale }: { events: FeedEvent[]; t: T; locale: string
             break;
           case "payout":
             kind = "out";
-            what = t(`${formatIdr(e.fiatAmount)} paid out in rupiah for ${ref}`, `${formatIdr(e.fiatAmount)} dibayarkan dalam rupiah untuk ${ref}`) + (e.mock ? " (MOCK)" : "");
+            what = t(
+              `${formatFiat(e.fiatAmount, e.fiatCurrency)} paid out in ${currencyWord(e.fiatCurrency)} for ${ref}`,
+              `${formatFiat(e.fiatAmount, e.fiatCurrency)} dibayarkan dalam ${currencyWord(e.fiatCurrency)} untuk ${ref}`,
+            ) + (e.mock ? " (MOCK)" : "");
             tx = e.txHash;
             break;
         }

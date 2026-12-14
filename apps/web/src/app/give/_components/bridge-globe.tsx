@@ -29,8 +29,8 @@ export function BridgeGlobe({ places, home, from, t }: { places: Point[]; home: 
     let lastW = 0;
     let dragX: number | null = null;
     let dragPhi = 0;
-    // Face the middle of the bridge, or home, or Indonesia.
-    let phi = phiFor(from && home ? (from.lng + home.lng) / 2 : home ? home.lng + 4 : 118);
+    // Face the middle of the bridge, or home, or Southeast Asia (about 110° E, from Myanmar to the Philippines).
+    let phi = phiFor(from && home ? (from.lng + home.lng) / 2 : home ? home.lng + 4 : 110);
 
     const markers = [
       ...places.map((p) => ({ location: at(p), size: 0.022 })),

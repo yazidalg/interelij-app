@@ -45,7 +45,7 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
   const ht = profile.hometown;
 
   const withDist = data.programs.map((p) => {
-    const at = placeOf(p.city);
+    const at = placeOf(p.city, p.country);
     return { p, d: ht && at ? km(ht, at) : null };
   });
   const near = ht ? withDist.filter((x) => x.d !== null && x.d <= NEAR_KM).sort((a, b) => a.d! - b.d!) : withDist;
@@ -56,7 +56,14 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
   const living = DIASPORA.find((c) => c.name === profile.livingIn);
   const photo = !ht || townShort(ht.name) === "Tarakan" ? TARAKAN : null;
   // Dots on the globe: the towns of registered programs, one per town.
-  const globePlaces = [...new Map(data.programs.flatMap((p) => (placeOf(p.city) ? [[p.city, placeOf(p.city)!] as const] : []))).values()];
+  const globePlaces = [
+    ...new Map(
+      data.programs.flatMap((p) => {
+        const at = placeOf(p.city, p.country);
+        return at ? [[`${p.country}|${p.city}`, at] as const] : [];
+      }),
+    ).values(),
+  ];
 
   return (
     <>

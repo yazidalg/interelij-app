@@ -8,8 +8,9 @@ import { StageCard } from "@/components/stage/stage-card";
 import { expert, shortId } from "@/lib/config";
 import { saveProfile, useDonorProfile } from "@/lib/donor-profile";
 import { fmtDate, useLang } from "@/lib/i18n";
-import { rateSource, useIdrRate } from "@/lib/use-rate";
-import { faith, formatIdr, formatUsdc, idrToUsdc } from "@/lib/program";
+import { rateSource, useFiatRate } from "@/lib/use-rate";
+import { countryOf, fiatToUsdc, formatFiat } from "@/lib/asean";
+import { currencyWord, faith, formatUsdc } from "@/lib/program";
 import type { ProgramView } from "@/lib/server/program-view";
 import { InfoTip } from "@/components/proto/info-tip";
 
@@ -25,8 +26,10 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
   const { t, locale } = useLang();
   const profile = useDonorProfile();
   const [copied, setCopied] = useState(false);
-  const rate = useIdrRate();
   const { program: p, escrow, donations } = view;
+  const rate = useFiatRate(p.currency);
+  const money = (n: number) => formatFiat(n, p.currency);
+  const country = countryOf(p.country);
   const f = faith(p.worshipType);
   const totalUsdc = p.stages.reduce((s, x) => s + x.amountUsdc, 0);
   const released = p.stages.reduce((s, x, i) => s + (view.stages[i].status === "released" ? x.amountUsdc : 0), 0);
@@ -42,6 +45,7 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
         <div>
           <p className="eyebrow">
             {f.label} · {t(f.en, f.id)} · {p.city}
+            {p.country !== "ID" && country ? `, ${t(country.name.en, country.name.id)}` : ""}
           </p>
           <h1>{p.name}</h1>
           <p className="lead">{p.description}</p>
@@ -75,7 +79,7 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
           <p className="fig-label">{t("In escrow", "Di escrow")}</p>
           <p className="fig-value mono">{escrow ? formatUsdc(escrow.balanceUsdc) : t("Unavailable", "Tidak terbaca")}</p>
           <p className="fig-note">
-            {escrow && rate ? `≈ ${formatIdr(Math.round(escrow.balanceUsdc * rate.idrPerUsdc))} · ` : ""}
+            {escrow && rate ? `≈ ${money(escrow.balanceUsdc * rate.perUsdc)} · ` : ""}
             {t("Locked until 2 of 3 stewards sign", "Terkunci sampai 2 dari 3 pengurus tanda tangan")}
           </p>
         </div>
@@ -88,7 +92,7 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
             </span>
           )}
           <p className="fig-note">
-            {t("of", "dari")} {formatUsdc(totalUsdc)} · {formatIdr(p.targetIdr)}
+            {t("of", "dari")} {formatUsdc(totalUsdc)} · {money(p.targetFiat)}
           </p>
         </div>
         <div className="figure">
@@ -103,14 +107,16 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
       <p className="hint">
         {rate
           ? t(
-              `Today 1 USDC ≈ ${formatIdr(Math.round(rate.idrPerUsdc))} (${rateSource(rate, t)}).`,
-              `Hari ini 1 USDC ≈ ${formatIdr(Math.round(rate.idrPerUsdc))} (${rateSource(rate, t)}).`,
+              `Today 1 USDC ≈ ${money(rate.perUsdc)} (${rateSource(rate, t)}).`,
+              `Hari ini 1 USDC ≈ ${money(rate.perUsdc)} (${rateSource(rate, t)}).`,
             )
-          : t("Rupiah target at the rate set when the program was created.", "Target rupiah dengan kurs saat program dibuat.")}
+          : p.currency === "IDR"
+            ? t("Rupiah target at the rate set when the program was created.", "Target rupiah dengan kurs saat program dibuat.")
+            : t(`${currencyWord(p.currency)} target at the rate set when the program was created.`, `Target ${currencyWord(p.currency)} dengan kurs saat program dibuat.`)}
         <InfoTip label={t("About the rate", "Tentang kurs")}>
         {t(
-          `Target ${formatIdr(p.targetIdr)}, about ${formatUsdc(idrToUsdc(p.targetIdr, p.idrPerUsdc))} at the indicative rate of ${formatIdr(p.idrPerUsdc)} per USDC used when the program was created.`,
-          `Target ${formatIdr(p.targetIdr)}, sekitar ${formatUsdc(idrToUsdc(p.targetIdr, p.idrPerUsdc))} dengan kurs indikatif ${formatIdr(p.idrPerUsdc)} per USDC saat program dibuat.`,
+          `Target ${money(p.targetFiat)}, about ${formatUsdc(fiatToUsdc(p.targetFiat, p.fiatPerUsdc))} at the indicative rate of ${money(p.fiatPerUsdc)} per USDC used when the program was created.`,
+          `Target ${money(p.targetFiat)}, sekitar ${formatUsdc(fiatToUsdc(p.targetFiat, p.fiatPerUsdc))} dengan kurs indikatif ${money(p.fiatPerUsdc)} per USDC saat program dibuat.`,
         )}
         </InfoTip>
       </p>
@@ -136,6 +142,7 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
               programId={p.id}
               index={i}
               stage={s}
+              currency={p.currency}
               view={view.stages[i]}
               stewards={p.stewards}
               approvalsTarget={p.approvalsTarget}
@@ -147,7 +154,7 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
       </section>
 
       <div className="program-embed">
-        <DonatePanel programId={p.id} escrowContractId={p.escrowContractId} />
+        <DonatePanel programId={p.id} escrowContractId={p.escrowContractId} currency={p.currency} />
       </div>
 
       <section className="panel">

@@ -4,9 +4,9 @@ import type { ProgramView, StageView } from "@/lib/server/program-view";
 import { buildDashboard } from "./dashboard";
 
 const program = (id: string, name: string): Program => ({
-  id, name, createdAt: "2026-12-11T00:00:00.000Z", worshipType: "mosque", city: "Bandung", description: "Roof",
-  targetIdr: 326_000, idrPerUsdc: 16_300,
-  stages: [{ title: "Roof", amountIdr: 163_000, amountUsdc: 10 }, { title: "Paint", amountIdr: 163_000, amountUsdc: 10 }],
+  id, name, createdAt: "2026-12-11T00:00:00.000Z", worshipType: "mosque", country: "ID", currency: "IDR", city: "Bandung",
+  description: "Roof", targetFiat: 326_000, fiatPerUsdc: 16_300,
+  stages: [{ title: "Roof", amountFiat: 163_000, amountUsdc: 10 }, { title: "Paint", amountFiat: 163_000, amountUsdc: 10 }],
   preset: "collective-2-of-3", stewards: ["GA", "GB", "GC"], approvalsTarget: 2, creator: "GA", approverAccount: "GAPPROVER",
   approverTxHash: "a", escrowContractId: `C${id}`, deployTxHash: "b", payoutAccount: "GPAYOUT",
 });
@@ -45,7 +45,8 @@ describe("buildDashboard", () => {
       programs: 2,
       heldUsdc: 10, // a failed escrow read (null) counts as nothing, never as a guess
       releasedUsdc: 10,
-      rupiahPaid: 161_536,
+      paidUsdc: 9.96,
+      paidFiat: [{ currency: "IDR", amount: 161_536 }],
       deposits: 8,
       objections: 2,
       stagesOnHold: 1,
@@ -67,15 +68,24 @@ describe("buildDashboard", () => {
     expect(d.payouts).toEqual([
       {
         programId: "p1", programName: "Masjid A", stageTitle: "Roof", date: "2026-12-11T10:00:00.000Z",
-        fiatAmount: 161_536, settlementUsdc: 9.96, status: "completed", mock: true, usdcUsd: 1.0003,
+        fiatAmount: 161_536, fiatCurrency: "IDR", settlementUsdc: 9.96, status: "completed", mock: true, usdcUsd: 1.0003,
         payoutAccount: "GPAYOUT", releaseTxHash: "rel1", depositTxHash: "dep1",
       },
     ]);
   });
 
-  it("only counts completed payouts as rupiah paid", () => {
+  it("only counts completed payouts as paid", () => {
     const processing = structuredClone(released);
     processing.stages[0].state!.payout!.status = "processing";
-    expect(buildDashboard([processing]).totals.rupiahPaid).toBe(0);
+    expect(buildDashboard([processing]).totals).toMatchObject({ paidUsdc: 0, paidFiat: [] });
+  });
+
+  it("totals USDC paid across currencies but never adds different currencies together", () => {
+    const myr = structuredClone(released);
+    myr.program = { ...program("p3", "Masjid KL"), country: "MY", currency: "MYR" };
+    myr.stages[0].state!.payout = { ...myr.stages[0].state!.payout!, fiatAmount: 44.3, fiatCurrency: "MYR", settlementUsdc: 9.96 };
+    const { totals } = buildDashboard([myr, released]);
+    expect(totals.paidUsdc).toBe(19.92);
+    expect(totals.paidFiat).toEqual([{ currency: "IDR", amount: 161_536 }, { currency: "MYR", amount: 44.3 }]);
   });
 });

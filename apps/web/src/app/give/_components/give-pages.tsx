@@ -33,7 +33,7 @@ export function GiveExplore({ data }: { data: DashboardData }) {
   const list = data.programs
     .filter((p) => (!only || p.worshipType === only) && (!s || `${p.name} ${p.city} ${p.description}`.toLowerCase().includes(s)))
     .map((p) => {
-      const at = placeOf(p.city);
+      const at = placeOf(p.city, p.country);
       return { p, d: ht && at ? km(ht, at) : null };
     })
     .sort((a, b) => (a.d ?? Infinity) - (b.d ?? Infinity));

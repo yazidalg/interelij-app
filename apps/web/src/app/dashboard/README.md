@@ -4,9 +4,9 @@ The public dashboard, built from the team's prototype (`dashboard/` at the repo 
 
 ## What it shows
 
-- **Totals**: rupiah paid out, USDC held in escrow, USDC released, anonymous donations (registry deposits), verified objections, programs, stages on hold.
+- **Totals**: local currency paid out (per currency, never summed across currencies; USDC paid out when more than rupiah is involved), USDC held in escrow, USDC released, anonymous donations (registry deposits), verified objections, programs, stages on hold.
 - **Programs**: one card per program with progress, stages (status pill, approvals so far, objections versus the one-third hold, invoice and release links), and buttons to donate (`/programs/[id]`) or copy the link.
-- **Payouts** ("Pencairan"): released stages with rupiah amount, USDC, oracle reading, MOCK label, and links to the release and payout transactions.
+- **Payouts** ("Pencairan"): released stages with the local currency amount, USDC, oracle reading, MOCK label, and links to the release and payout transactions.
 - **Stewards** ("Pengurus"): each program's 3 stewards and the 2-of-3 approver account, linked to Stellar Expert.
 - English and Indonesian, switched in the page header (remembered per browser).
 

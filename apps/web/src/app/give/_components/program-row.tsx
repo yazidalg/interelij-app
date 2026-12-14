@@ -5,7 +5,8 @@ import { Icon, Ring } from "@/components/proto/icon";
 import type { DashProgram } from "@/lib/dashboard";
 import { saveProfile, useDonorProfile } from "@/lib/donor-profile";
 import type { T } from "@/lib/i18n";
-import { faith, formatIdr, formatUsdc } from "@/lib/program";
+import { formatFiat } from "@/lib/asean";
+import { faith, formatUsdc } from "@/lib/program";
 import { townShort } from "@/lib/places";
 
 // One program in the donor list (the prototype's "hrow" card). Real numbers: raised = escrow balance plus released.
@@ -42,7 +43,7 @@ export function ProgramRow({ p, dist, t, onFocus }: { p: DashProgram; dist: numb
         <p className="hrow-nums">
           <span className="mono">{formatUsdc(p.raisedUsdc)}</span>{" "}
           <span className="subtle">
-            {t("of", "dari")} {formatUsdc(p.totalUsdc)} ({formatIdr(p.targetIdr)})
+            {t("of", "dari")} {formatUsdc(p.totalUsdc)} ({formatFiat(p.targetFiat, p.currency)})
           </span>
         </p>
         <p className="hrow-trust">

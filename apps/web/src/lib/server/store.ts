@@ -2,10 +2,16 @@ import "server-only";
 import { TransactionBuilder } from "@stellar/stellar-sdk";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { publicConfig } from "@/lib/config";
-import type { Donation, ObjectionRecord, PayoutRecord, Program, StageReport, StageState } from "@/lib/program";
+import { countryOf, type CountryCode, type Currency } from "@/lib/asean";
+import type { Donation, ObjectionRecord, PayoutRecord, Program, Stage, StageReport, StageState } from "@/lib/program";
 import { isTestEnv, optionalEnv } from "./env";
 
+/** Migration that gives programs a country and currency. Rupiah programs work without it; others need it. */
+export const ASEAN_MIGRATION = "20261215000001_asean_currency.sql";
+
 export interface Store {
+  /** False while the ASEAN currency migration is not applied: only Indonesian (rupiah) programs can be saved. */
+  acceptsAnyCountry(): Promise<boolean>;
   insertProgram(p: Program): Promise<void>;
   getProgram(id: string): Promise<Program | null>;
   listPrograms(): Promise<Program[]>;
@@ -32,9 +38,13 @@ const approvalId = (xdr: string) =>
 
 // --- Supabase Postgres (apps/web/supabase/migrations) ---
 
-type ProgramRow = {
+/** Stages as stored: amountFiat since the ASEAN migration, amountIdr before it (and still, for rupiah programs). */
+type StageJson = { title: string; amountFiat?: number; amountIdr?: number; amountUsdc: number };
+/** country, currency, target_fiat and fiat_per_usdc are missing until the ASEAN migration is applied. */
+export type ProgramRow = {
   id: string; created_at: string; name: string; worship_type: Program["worshipType"]; city: string; description: string;
-  target_idr: number; idr_per_usdc: number; stages: Program["stages"]; preset: Program["preset"]; stewards: string[];
+  country?: CountryCode; currency?: Currency; target_fiat?: number | null; fiat_per_usdc?: number | null;
+  target_idr: number | null; idr_per_usdc: number | null; stages: StageJson[]; preset: Program["preset"]; stewards: string[];
   approvals_target: number; creator: string; approver_account: string; approver_tx_hash: string;
   escrow_contract_id: string; deploy_tx_hash: string; payout_account: string;
 };
@@ -69,20 +79,37 @@ type ObjectionRow = {
 const iso = (t: string) => new Date(t).toISOString();
 const isoOrNull = (t: string | null) => (t === null ? null : iso(t));
 
-const toProgramRow = (p: Program): ProgramRow => ({
-  id: p.id, created_at: p.createdAt, name: p.name, worship_type: p.worshipType, city: p.city, description: p.description,
-  target_idr: p.targetIdr, idr_per_usdc: p.idrPerUsdc, stages: p.stages, preset: p.preset, stewards: p.stewards,
-  approvals_target: p.approvalsTarget, creator: p.creator, approver_account: p.approverAccount,
-  approver_tx_hash: p.approverTxHash, escrow_contract_id: p.escrowContractId, deploy_tx_hash: p.deployTxHash,
-  payout_account: p.payoutAccount,
-});
-const fromProgramRow = (r: ProgramRow): Program => ({
-  id: r.id, createdAt: iso(r.created_at), name: r.name, worshipType: r.worship_type, city: r.city, description: r.description,
-  targetIdr: Number(r.target_idr), idrPerUsdc: Number(r.idr_per_usdc), stages: r.stages, preset: r.preset,
-  stewards: r.stewards, approvalsTarget: r.approvals_target, creator: r.creator, approverAccount: r.approver_account,
-  approverTxHash: r.approver_tx_hash, escrowContractId: r.escrow_contract_id, deployTxHash: r.deploy_tx_hash,
-  payoutAccount: r.payout_account,
-});
+/**
+ * Rupiah programs keep target_idr, idr_per_usdc and amountIdr filled, so they read the same with or without the
+ * ASEAN migration. The new columns are written only when `withCountry` (the migration is applied).
+ */
+export const toProgramRow = (p: Program, withCountry = true): ProgramRow => {
+  const idr = p.currency === "IDR";
+  const stages: StageJson[] = p.stages.map((s) => (idr ? { ...s, amountIdr: s.amountFiat } : { ...s }));
+  return {
+    id: p.id, created_at: p.createdAt, name: p.name, worship_type: p.worshipType, city: p.city, description: p.description,
+    ...(withCountry ? { country: p.country, currency: p.currency, target_fiat: p.targetFiat, fiat_per_usdc: p.fiatPerUsdc } : {}),
+    target_idr: idr ? p.targetFiat : null, idr_per_usdc: idr ? p.fiatPerUsdc : null, stages, preset: p.preset,
+    stewards: p.stewards, approvals_target: p.approvalsTarget, creator: p.creator, approver_account: p.approverAccount,
+    approver_tx_hash: p.approverTxHash, escrow_contract_id: p.escrowContractId, deploy_tx_hash: p.deployTxHash,
+    payout_account: p.payoutAccount,
+  };
+};
+/** Rows from before the ASEAN migration have no country columns: they are Indonesian, in rupiah. */
+export const fromProgramRow = (r: ProgramRow): Program => {
+  const country = countryOf(r.country ?? "ID") ?? countryOf("ID")!;
+  return {
+    id: r.id, createdAt: iso(r.created_at), name: r.name, worshipType: r.worship_type,
+    country: country.code, currency: r.currency ?? country.currency, city: r.city, description: r.description,
+    targetFiat: Number(r.target_fiat ?? r.target_idr), fiatPerUsdc: Number(r.fiat_per_usdc ?? r.idr_per_usdc),
+    stages: r.stages.map(
+      (s): Stage => ({ title: s.title, amountFiat: Number(s.amountFiat ?? s.amountIdr), amountUsdc: Number(s.amountUsdc) }),
+    ),
+    preset: r.preset, stewards: r.stewards, approvalsTarget: r.approvals_target, creator: r.creator,
+    approverAccount: r.approver_account, approverTxHash: r.approver_tx_hash, escrowContractId: r.escrow_contract_id,
+    deployTxHash: r.deploy_tx_hash, payoutAccount: r.payout_account,
+  };
+};
 const toDonationRow = (d: Donation): DonationRow => ({
   receipt_code: d.receiptCode, program_id: d.programId, tx_hash: d.txHash, amount_usdc: d.amountUsdc,
   created_at: d.createdAt, commitment: d.commitment, leaf_index: d.leafIndex, commitment_tx_hash: d.commitmentTxHash,
@@ -147,16 +174,32 @@ const fromReportRow = (r: ReportRow): StageReport => ({
 });
 
 /** Unwraps a Supabase result, naming the operation in the error so route logs say what failed. */
-function check<T>(what: string, res: { data: T; error: { message: string } | null }): T {
+function check<T>(what: string, res: { data: T; error: { message: string; code?: string } | null }): T {
   if (res.error) throw new Error(`Supabase ${what}: ${res.error.message}`);
   return res.data;
 }
 
+/** Postgres "undefined column" (42703), or PostgREST not finding the column in its schema cache (PGRST204). */
+const missingColumn = (e: { code?: string } | null) => e?.code === "42703" || e?.code === "PGRST204";
+
 export class SupabaseStore implements Store {
   constructor(private db: SupabaseClient) {}
 
+  private countryColumns: boolean | undefined;
+  async acceptsAnyCountry() {
+    if (this.countryColumns) return true;
+    const res = await this.db.from("programs").select("country").limit(1);
+    if (missingColumn(res.error)) return (this.countryColumns = false);
+    check("check programs.country", res);
+    return (this.countryColumns = true);
+  }
+
   async insertProgram(p: Program) {
-    const res = await this.db.from("programs").insert(toProgramRow(p));
+    const withCountry = await this.acceptsAnyCountry();
+    if (!withCountry && p.country !== "ID") {
+      throw new Error(`Supabase insert program: programs outside Indonesia need migration ${ASEAN_MIGRATION}`);
+    }
+    const res = await this.db.from("programs").insert(toProgramRow(p, withCountry));
     // A retried insert whose first response was lost: the row is already there.
     if (res.error?.code === "23505" && (await this.getProgram(p.id))) return;
     check("insert program", res);
@@ -282,6 +325,9 @@ export class MemoryStore implements Store {
   objections: ObjectionRecord[] = [];
   reports: StageReport[] = [];
 
+  async acceptsAnyCountry() {
+    return true;
+  }
   async insertProgram(p: Program) {
     if (this.programs.some((x) => x.id === p.id)) throw new Error("duplicate program");
     this.programs.push(structuredClone(p));

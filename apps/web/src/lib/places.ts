@@ -1,11 +1,19 @@
-// Places for the donor app, from the team prototype (dashboard/app.js and seed.js): Indonesian regencies and cities
-// (approximate centres) for picking a home town, and the cities where the diaspora works, for the "bridge home".
-// Programs only store a city name, so a program is placed on the map at its city centre when the name matches.
+import type { CountryCode } from "./asean";
 
-export type Place = { name: string; province: string; lat: number; lng: number };
+// Places for the donor app: Indonesian regencies and cities from the team prototype (dashboard/app.js and seed.js),
+// plus the capital and major cities of the other ASEAN countries (approximate centres), for picking a home town and
+// a program's city; and the cities where the diaspora works, for the "bridge home". Programs only store a city name
+// and a country, so a program is placed on the map at its city centre when the name matches.
 
-export const PLACES: Place[] = (
-  [
+/** `province` is the first-level region (state, province, region) the town is in. */
+export type Place = { name: string; province: string; country: CountryCode; lat: number; lng: number };
+
+type Row = readonly [name: string, province: string, lat: number, lng: number];
+const rows = (country: CountryCode, list: readonly Row[]): Place[] =>
+  list.map(([name, province, lat, lng]) => ({ name, province, country, lat, lng }));
+
+export const PLACES: Place[] = [
+  ...rows("ID", [
     ["Kota Tarakan", "Kalimantan Utara", 3.3, 117.633],
     ["Tanjung Selor", "Kalimantan Utara", 2.837, 117.367],
     ["Nunukan", "Kalimantan Utara", 4.136, 117.667],
@@ -48,8 +56,80 @@ export const PLACES: Place[] = (
     ["Kota Ambon", "Maluku", -3.695, 128.181],
     ["Kota Jayapura", "Papua", -2.533, 140.717],
     ["Kota Sorong", "Papua Barat Daya", -0.876, 131.255],
-  ] as const
-).map(([name, province, lat, lng]) => ({ name, province, lat, lng }));
+  ]),
+  ...rows("MY", [
+    ["Kuala Lumpur", "Wilayah Persekutuan", 3.139, 101.687],
+    ["Shah Alam", "Selangor", 3.073, 101.519],
+    ["George Town", "Pulau Pinang", 5.414, 100.329],
+    ["Ipoh", "Perak", 4.598, 101.09],
+    ["Johor Bahru", "Johor", 1.493, 103.741],
+    ["Melaka", "Melaka", 2.19, 102.25],
+    ["Kota Bharu", "Kelantan", 6.125, 102.238],
+    ["Kuching", "Sarawak", 1.554, 110.359],
+    ["Kota Kinabalu", "Sabah", 5.98, 116.074],
+    ["Sandakan", "Sabah", 5.839, 118.117],
+    ["Tawau", "Sabah", 4.245, 117.891],
+  ]),
+  ...rows("SG", [["Singapore", "Singapore", 1.352, 103.82]]),
+  ...rows("PH", [
+    ["Manila", "Metro Manila", 14.599, 120.984],
+    ["Quezon City", "Metro Manila", 14.676, 121.044],
+    ["Baguio", "Benguet", 16.402, 120.596],
+    ["Iloilo City", "Iloilo", 10.72, 122.562],
+    ["Cebu City", "Cebu", 10.316, 123.885],
+    ["Cagayan de Oro", "Misamis Oriental", 8.454, 124.632],
+    ["Davao City", "Davao del Sur", 7.191, 125.455],
+    ["Zamboanga City", "Zamboanga del Sur", 6.921, 122.079],
+  ]),
+  ...rows("TH", [
+    ["Bangkok", "Bangkok", 13.756, 100.502],
+    ["Chiang Mai", "Chiang Mai", 18.788, 98.985],
+    ["Nakhon Ratchasima", "Nakhon Ratchasima", 14.98, 102.098],
+    ["Khon Kaen", "Khon Kaen", 16.432, 102.824],
+    ["Udon Thani", "Udon Thani", 17.416, 102.787],
+    ["Phuket", "Phuket", 7.88, 98.392],
+    ["Hat Yai", "Songkhla", 7.009, 100.475],
+    ["Pattani", "Pattani", 6.87, 101.25],
+  ]),
+  ...rows("VN", [
+    ["Hà Nội", "Hà Nội", 21.029, 105.854],
+    ["Hải Phòng", "Hải Phòng", 20.845, 106.688],
+    ["Huế", "Thừa Thiên Huế", 16.464, 107.591],
+    ["Đà Nẵng", "Đà Nẵng", 16.054, 108.202],
+    ["Nha Trang", "Khánh Hòa", 12.239, 109.197],
+    ["Thành phố Hồ Chí Minh", "Thành phố Hồ Chí Minh", 10.823, 106.63],
+    ["Cần Thơ", "Cần Thơ", 10.045, 105.747],
+  ]),
+  ...rows("BN", [
+    ["Bandar Seri Begawan", "Brunei-Muara", 4.903, 114.94],
+    ["Tutong", "Tutong", 4.803, 114.649],
+    ["Kuala Belait", "Belait", 4.583, 114.231],
+  ]),
+  ...rows("KH", [
+    ["Phnom Penh", "Phnom Penh", 11.556, 104.928],
+    ["Siem Reap", "Siem Reap", 13.363, 103.856],
+    ["Battambang", "Battambang", 13.096, 103.202],
+    ["Kampong Cham", "Kampong Cham", 11.993, 105.464],
+    ["Sihanoukville", "Preah Sihanouk", 10.609, 103.53],
+  ]),
+  ...rows("LA", [
+    ["Vientiane", "Vientiane Prefecture", 17.976, 102.633],
+    ["Luang Prabang", "Luang Prabang", 19.886, 102.135],
+    ["Savannakhet", "Savannakhet", 16.556, 104.75],
+    ["Pakse", "Champasak", 15.12, 105.799],
+  ]),
+  ...rows("MM", [
+    ["Naypyidaw", "Naypyidaw Union Territory", 19.763, 96.079],
+    ["Yangon", "Yangon", 16.841, 96.174],
+    ["Mandalay", "Mandalay", 21.959, 96.089],
+    ["Bago", "Bago", 17.335, 96.481],
+    ["Mawlamyine", "Mon", 16.491, 97.628],
+    ["Taunggyi", "Shan", 20.789, 97.038],
+  ]),
+];
+
+/** The built-in towns of one country. */
+export const placesIn = (country: CountryCode): Place[] => PLACES.filter((p) => p.country === country);
 
 export const DIASPORA: { name: string; country: string; lat: number; lng: number }[] = (
   [
@@ -68,20 +148,25 @@ export const DIASPORA: { name: string; country: string; lat: number; lng: number
   ] as const
 ).map(([name, country, lat, lng]) => ({ name, country, lat, lng }));
 
-/** "Kota Tarakan" and "Kabupaten Bone" read as "Tarakan" and "Bone". */
-export const townShort = (n: string) => String(n || "").replace(/^(Kota|Kabupaten)\s+/i, "").trim();
+/** "Kota Tarakan" and "Kabupaten Bone" read as "Tarakan" and "Bone". Malaysia's Kota Kinabalu and Kota Bharu keep "Kota". */
+export const townShort = (n: string) => String(n || "").replace(/^(Kota|Kabupaten)\s+(?!(Kinabalu|Bharu)\b)/i, "").trim();
 
-const norm = (s: string) => townShort(s).toLowerCase().replace(/[^a-z]/g, "");
+/** Lower case without accents, so "Đà Nẵng", "Da Nang" and "da nang" compare equal. Đ has no decomposition. */
+export const fold = (s: string) =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase();
 
-/** The place a program city name refers to, if it is in the list. */
-export function placeOf(city: string): Place | null {
+const norm = (s: string) => fold(townShort(s)).replace(/[^a-z0-9]/g, "");
+
+/** The place a program city name refers to, if it is in the list; only that country's towns when it is given. */
+export function placeOf(city: string, country?: string): Place | null {
   const c = norm(city);
   if (!c) return null;
-  return PLACES.find((p) => norm(p.name) === c) ?? PLACES.find((p) => c.includes(norm(p.name)) || norm(p.name).includes(c)) ?? null;
+  const list = country ? PLACES.filter((p) => p.country === country) : PLACES;
+  return list.find((p) => norm(p.name) === c) ?? list.find((p) => c.includes(norm(p.name)) || norm(p.name).includes(c)) ?? null;
 }
 
-/** Lower case, no "Kota"/"Kabupaten", letters and spaces only: what town matching compares. */
-const plain = (s: string) => townShort(s).toLowerCase().replace(/[^a-z ]/g, "").trim();
+/** Lower case without accents, no "Kota"/"Kabupaten", letters, digits and spaces only: what town matching compares. */
+const plain = (s: string) => fold(townShort(s)).replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
 
 /** Edit distance with an early exit, for tolerating a typo or two. */
 function distance(a: string, b: string, max: number): number {
@@ -110,7 +195,7 @@ export function matchScore(q: string, p: Place): number | null {
   const n = plain(p.name);
   if (n.startsWith(s)) return 0 + n.length / 100;
   if (n.split(" ").some((w) => w.startsWith(s))) return 1 + n.length / 100;
-  if (n.includes(s) || `${n} ${p.province.toLowerCase()}`.includes(s)) return 2 + n.length / 100;
+  if (n.includes(s) || `${n} ${plain(p.province)}`.includes(s)) return 2 + n.length / 100;
   if (s.length >= 3) {
     const d = distance(s, n.slice(0, s.length), s.length >= 6 ? 2 : 1);
     if (d <= (s.length >= 6 ? 2 : 1)) return 3 + d;
@@ -129,13 +214,14 @@ export function rankPlaces(q: string, list: Place[], limit = 8): Place[] {
     .sort((a, b) => a.score - b.score)
     .map(({ p }) => p)
     .filter((p) => {
-      const id = `${plain(p.name)}|${p.province.toLowerCase()}`;
+      const id = `${plain(p.name)}|${plain(p.province)}|${p.country}`;
       return seen.has(id) ? false : (seen.add(id), true);
     })
     .slice(0, limit);
 }
 
-export const searchPlaces = (q: string): Place[] => rankPlaces(q, PLACES, 6);
+/** Built-in suggestions, from one country's towns when it is given. */
+export const searchPlaces = (q: string, country?: CountryCode): Place[] => rankPlaces(q, country ? placesIn(country) : PLACES, 6);
 
 /** Great-circle distance in km. */
 export function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {

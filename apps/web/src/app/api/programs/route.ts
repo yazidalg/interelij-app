@@ -1,6 +1,6 @@
 import { createProgramSchema } from "@/lib/program";
 import { requireSession } from "@/lib/server/auth";
-import { HouseConflictError, ProgramSaveError, createProgram } from "@/lib/server/programs";
+import { HouseConflictError, MigrationPendingError, ProgramSaveError, createProgram } from "@/lib/server/programs";
 import { StageError } from "@/lib/server/stages";
 import { getStore } from "@/lib/server/store";
 import { TrustlessWorkError } from "@/lib/server/trustless-work";
@@ -34,6 +34,7 @@ export async function POST(request: Request) {
   } catch (e) {
     if (e instanceof RangeError) return Response.json({ error: e.message }, { status: 400 });
     if (e instanceof HouseConflictError) return Response.json({ error: e.message }, { status: 409 });
+    if (e instanceof MigrationPendingError) return Response.json({ error: e.message }, { status: 503 });
     if (e instanceof TrustlessWorkError) return Response.json({ error: e.message }, { status: 502 });
     if (e instanceof ProgramSaveError) return Response.json({ error: e.message }, { status: 500 });
     console.error("create program failed", e);
