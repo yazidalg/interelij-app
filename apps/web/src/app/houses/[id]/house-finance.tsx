@@ -102,6 +102,39 @@ function useWidth<E extends HTMLElement>() {
   return [ref, w] as const;
 }
 
+/**
+ * Smooth path through the points (monotone cubic, Fritsch-Carlson): it passes through every point exactly and never
+ * swings above or below its neighbours, so the curve shows no peak or dip that did not happen.
+ */
+function smoothPath(pts: [number, number][]): string {
+  const n = pts.length;
+  if (n < 2) return n ? `M${pts[0][0]},${pts[0][1]}` : "";
+  const dx = pts.slice(1).map((p, i) => p[0] - pts[i][0]);
+  const slope = pts.slice(1).map((p, i) => (dx[i] ? (p[1] - pts[i][1]) / dx[i] : 0));
+  const m = pts.map((_, i) => (i === 0 ? slope[0] : i === n - 1 ? slope[n - 2] : slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2));
+  for (let i = 0; i < n - 1; i++) {
+    if (!slope[i]) {
+      m[i] = 0;
+      m[i + 1] = 0;
+      continue;
+    }
+    const a = m[i] / slope[i];
+    const b = m[i + 1] / slope[i];
+    const h = Math.hypot(a, b);
+    if (h > 3) {
+      m[i] = (3 / h) * a * slope[i];
+      m[i + 1] = (3 / h) * b * slope[i];
+    }
+  }
+  const f = (v: number) => v.toFixed(1);
+  let d = `M${f(pts[0][0])},${f(pts[0][1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const t = dx[i] / 3;
+    d += `C${f(pts[i][0] + t)},${f(pts[i][1] + m[i] * t)} ${f(pts[i + 1][0] - t)},${f(pts[i + 1][1] - m[i + 1] * t)} ${f(pts[i + 1][0])},${f(pts[i + 1][1])}`;
+  }
+  return d;
+}
+
 /** Line of the escrow balance: up with every donation, down with every release. Hover or tap for details. */
 function BalanceChart({ points, t, locale }: { points: Point[]; t: T; locale: string }) {
   const [wrap, width] = useWidth<HTMLDivElement>();
@@ -115,8 +148,24 @@ function BalanceChart({ points, t, locale }: { points: Point[]; t: T; locale: st
   const yMax = yTicks[yTicks.length - 1] || 1;
   const x = (at: number) => pad.l + ((at - x0) / Math.max(1, x1 - x0)) * (w - pad.l - pad.r);
   const y = (v: number) => H - pad.b - (v / yMax) * (H - pad.t - pad.b);
-  // Steps, not slopes: the balance holds until the next donation or release, then jumps.
-  const line = points.map((p, i) => (i ? `H${x(p.at).toFixed(1)}V${y(p.balance).toFixed(1)}` : `M${x(p.at).toFixed(1)},${y(p.balance).toFixed(1)}`)).join("");
+  // A smooth wave: the balance stays level until a donation or release, then eases up or down to its new value.
+  // A held point just before each change keeps the curve from drifting early; points on one pixel are merged.
+  const xy: [number, number][] = [];
+  for (const p of points) {
+    const px = x(p.at);
+    const py = y(p.balance);
+    const prev = xy[xy.length - 1];
+    if (prev && px - prev[0] < 0.5) {
+      prev[1] = py;
+      continue;
+    }
+    if (prev && py !== prev[1]) {
+      const ease = Math.min((px - prev[0]) / 2, 36);
+      if (px - ease - prev[0] >= 0.5) xy.push([px - ease, prev[1]]);
+    }
+    xy.push([px, py]);
+  }
+  const line = smoothPath(xy);
   const area = `${line}L${x(x1).toFixed(1)},${y(0)}L${x(x0).toFixed(1)},${y(0)}Z`;
   const xLabels = [x0, (x0 + x1) / 2, x1];
   const last = points[points.length - 1];
@@ -166,8 +215,14 @@ function BalanceChart({ points, t, locale }: { points: Point[]; t: T; locale: st
               {fmtDate(new Date(at).toISOString(), locale)}
             </text>
           ))}
-          <path d={area} fill={IN} fillOpacity={0.1} stroke="none" />
-          <path d={line} fill="none" stroke={IN} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          <defs>
+            <linearGradient id="hf-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={IN} stopOpacity={0.28} />
+              <stop offset="100%" stopColor={IN} stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
+          <path d={area} fill="url(#hf-fill)" stroke="none" />
+          <path d={line} fill="none" stroke={IN} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
           {points.map((p, i) =>
             p.flow ? <circle key={i} cx={x(p.at)} cy={y(p.balance)} r={hover === i ? 6 : 4} fill={p.flow.kind === "in" ? IN : OUT} className="dot" /> : null,
           )}
