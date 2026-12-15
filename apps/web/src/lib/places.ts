@@ -148,6 +148,31 @@ export const DIASPORA: { name: string; country: string; lat: number; lng: number
   ] as const
 ).map(([name, country, lat, lng]) => ({ name, country, lat, lng }));
 
+/**
+ * Countries a donor can say they live in (the profile's "Living in" list). Only the code is sent with a donation,
+ * and only aggregate totals per country are ever shown. lat/lng: where the globe draws the country's arc from.
+ */
+export const DONOR_COUNTRIES = {
+  MY: { en: "Malaysia", id: "Malaysia", lat: 3.14, lng: 101.69 },
+  BN: { en: "Brunei", id: "Brunei", lat: 4.9031, lng: 114.9398 },
+  SG: { en: "Singapore", id: "Singapura", lat: 1.35, lng: 103.82 },
+  TW: { en: "Taiwan", id: "Taiwan", lat: 25.03, lng: 121.56 },
+  HK: { en: "Hong Kong", id: "Hong Kong", lat: 22.32, lng: 114.17 },
+  KR: { en: "South Korea", id: "Korea Selatan", lat: 37.57, lng: 126.98 },
+  SA: { en: "Saudi Arabia", id: "Arab Saudi", lat: 24.71, lng: 46.68 },
+  AE: { en: "United Arab Emirates", id: "Uni Emirat Arab", lat: 25.2, lng: 55.27 },
+} as const;
+export type DonorCountry = keyof typeof DONOR_COUNTRIES;
+export const isDonorCountry = (c: unknown): c is DonorCountry => typeof c === "string" && Object.hasOwn(DONOR_COUNTRIES, c);
+
+/** Country code of a "Living in" city from DIASPORA, or null. */
+export function donorCountryOf(livingIn: string): DonorCountry | null {
+  const d = DIASPORA.find((x) => x.name === livingIn);
+  if (!d) return null;
+  const hit = (Object.keys(DONOR_COUNTRIES) as DonorCountry[]).find((k) => DONOR_COUNTRIES[k].en === d.country);
+  return hit ?? null;
+}
+
 /** "Kota Tarakan" and "Kabupaten Bone" read as "Tarakan" and "Bone". Malaysia's Kota Kinabalu and Kota Bharu keep "Kota". */
 export const townShort = (n: string) => String(n || "").replace(/^(Kota|Kabupaten)\s+(?!(Kinabalu|Bharu)\b)/i, "").trim();
 

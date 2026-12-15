@@ -5,6 +5,7 @@ import { ContractError, RegistryErrorCode, registerCommitment } from "@/lib/serv
 import { DonationVerifyError, verifyUsdcDeposit } from "@/lib/server/stellar";
 import { getStore } from "@/lib/server/store";
 import { FIELD_P } from "@/lib/zk";
+import { isDonorCountry } from "@/lib/places";
 
 // Waits on Stellar transactions (submit + poll); several in a row on some paths.
 export const maxDuration = 60;
@@ -15,11 +16,15 @@ const bodySchema = z.object({
     .string()
     .regex(/^\d{1,78}$/, "commitment must be a decimal field element")
     .refine((c) => BigInt(c) < FIELD_P, "commitment must be below the BN254 field modulus"),
+  /** Optional, from the donor's profile: where they live, for the per-country totals on house pages. */
+  country: z.string().refine(isDonorCountry, "country must be one of the listed donor countries").optional(),
 });
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/programs/[id]/donations">) {
   const { id } = await ctx.params;
-  return Response.json({ donations: await getStore().listDonations(id) });
+  // The donor's country is never listed per donation, only summed per country on house pages.
+  const donations = (await getStore().listDonations(id)).map((d) => ({ ...d, donorCountry: undefined }));
+  return Response.json({ donations });
 }
 
 /**
@@ -77,6 +82,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/programs/[i
     commitment: commitment.toString(),
     leafIndex: registered.leafIndex,
     commitmentTxHash: registered.txHash,
+    donorCountry: parsed.data.country ?? null,
   };
   const donation = await store.insertDonation(candidate);
   return Response.json({ donation }, { status: donation === candidate ? 201 : 200 });

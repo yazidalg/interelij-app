@@ -118,6 +118,8 @@ export type Donation = {
   /** Leaf position in the program's Merkle tree, and the registration tx. */
   leafIndex: number | null;
   commitmentTxHash: string | null;
+  /** Where the donor lives, if they chose to share it (a DONOR_COUNTRIES code). Shown only as totals per country. */
+  donorCountry?: string | null;
 };
 
 /** How copy names a currency: "rupiah" (the same word in English and Indonesian), else its code, e.g. "MYR". */

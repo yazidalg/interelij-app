@@ -113,6 +113,13 @@ describe("POST /api/programs/[id]/donations", () => {
     expect((await post("prog1", { txHash: HASH, commitment: COMMITMENT })).status).toBe(502);
   });
 
+  it("keeps the donor's country when shared, and refuses a country outside the list", async () => {
+    const res = await post("prog1", { txHash: HASH, commitment: COMMITMENT, country: "HK" });
+    expect(res.status).toBe(201);
+    expect(donations[0].donorCountry).toBe("HK");
+    expect((await post("prog1", { txHash: "d".repeat(64), commitment: COMMITMENT, country: "US" })).status).toBe(400);
+  });
+
   it("returns 404 for an unknown program", async () => {
     expect((await post("nope", { txHash: HASH, commitment: COMMITMENT })).status).toBe(404);
     expect(verifyUsdcDeposit).not.toHaveBeenCalled();
@@ -135,5 +142,14 @@ describe("GET /api/programs/[id]/donations", () => {
     await post("prog1", { txHash: HASH, commitment: COMMITMENT });
     const res = await GET(new Request("http://test"), { params: Promise.resolve({ id: "prog2" }) });
     expect((await res.json()).donations).toEqual([]);
+  });
+
+  it("never lists a donor's country per donation", async () => {
+    await post("prog1", { txHash: HASH, commitment: COMMITMENT, country: "MY" });
+    const res = await GET(new Request("http://test"), { params: Promise.resolve({ id: "prog1" }) });
+    const text = await res.text();
+    expect(text).toContain(HASH);
+    expect(text).not.toContain("MY");
+    expect(text).not.toContain("donorCountry");
   });
 });

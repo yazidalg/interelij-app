@@ -17,6 +17,8 @@ export async function donateWith(input: {
   escrowContractId: string;
   amount: number;
   send: SendUsdc;
+  /** Where the donor lives (a DONOR_COUNTRIES code), only when they agreed to share it. */
+  country?: string | null;
   onRecording?: () => void;
 }): Promise<DonationReceipt> {
   // The secret never leaves this browser; only Poseidon(secret, nullifier) goes to the server and chain.
@@ -27,6 +29,7 @@ export async function donateWith(input: {
   const json = await postJson<{ donation: Donation }>(`/api/programs/${input.programId}/donations`, {
     txHash,
     commitment: commitmentOf(note).toString(),
+    ...(input.country ? { country: input.country } : {}),
   });
   saveNote(note, json.donation.receiptCode);
   return { donation: json.donation, note };

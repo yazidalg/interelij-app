@@ -5,7 +5,8 @@ import type { Globe } from "cobe";
 import type { T } from "@/lib/i18n";
 
 // The "bridge home" globe from the prototype (dashboard/globe.js, cobe): dots at the towns of registered programs,
-// the donor's home town, and an arc from where they work to home. Spins slowly, can be dragged, pauses off screen,
+// the donor's home town, and an arc from where they work to home (or, on a house page, from every donor country to
+// the house). Spins slowly, can be dragged, pauses off screen,
 // and stays still for people who prefer reduced motion.
 
 type Point = { lat: number; lng: number };
@@ -13,10 +14,25 @@ const INK: [number, number, number] = [6 / 255, 82 / 255, 92 / 255];
 const phiFor = (lng: number) => (3 * Math.PI) / 2 - (lng * Math.PI) / 180;
 const at = (p: Point): [number, number] => [p.lat, p.lng];
 
-export function BridgeGlobe({ places, home, from, t }: { places: Point[]; home: Point | null; from: Point | null; t: T }) {
+export function BridgeGlobe({
+  places,
+  home,
+  from,
+  sources = [],
+  label,
+  t,
+}: {
+  places: Point[];
+  home: Point | null;
+  from: Point | null;
+  /** More arc starts, each drawn to `home` (donor countries on a house page). */
+  sources?: Point[];
+  label?: string;
+  t: T;
+}) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const key = JSON.stringify({ places, home, from });
+  const key = JSON.stringify({ places, home, from, sources });
 
   useEffect(() => {
     const el = canvas.current;
@@ -30,14 +46,16 @@ export function BridgeGlobe({ places, home, from, t }: { places: Point[]; home: 
     let dragX: number | null = null;
     let dragPhi = 0;
     // Face the middle of the bridge, or home, or Southeast Asia (about 110° E, from Myanmar to the Philippines).
-    let phi = phiFor(from && home ? (from.lng + home.lng) / 2 : home ? home.lng + 4 : 110);
+    const starts = [...(from ? [from] : []), ...sources];
+    const mid = starts.length && home ? (starts.reduce((s, p) => s + p.lng, 0) / starts.length + home.lng) / 2 : null;
+    let phi = phiFor(mid ?? (home ? home.lng + 4 : 110));
 
     const markers = [
       ...places.map((p) => ({ location: at(p), size: 0.022 })),
       ...(home ? [{ location: at(home), size: 0.045 }] : []),
-      ...(from ? [{ location: at(from), size: 0.035 }] : []),
+      ...starts.map((p) => ({ location: at(p), size: 0.035 })),
     ];
-    const arcs = from && home ? [{ from: at(from), to: at(home) }] : [];
+    const arcs = home ? starts.map((p) => ({ from: at(p), to: at(home) })) : [];
 
     const loop = () => {
       if (!globe) return;
@@ -135,13 +153,13 @@ export function BridgeGlobe({ places, home, from, t }: { places: Point[]; home: 
       el.removeEventListener("pointercancel", onUp);
       teardown();
     };
-    // `key` stands for places, home and from: rebuild the globe only when the points change.
+    // `key` stands for places, home, from and sources: rebuild the globe only when the points change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  const label = from && home ? t("Globe with your bridge home", "Globe dengan jembatanmu ke kampung") : t("Globe with the houses of worship on intereliJ", "Globe dengan rumah ibadah di intereliJ");
+  const name = label ?? (from && home ? t("Globe with your bridge home", "Globe dengan jembatanmu ke kampung") : t("Globe with the houses of worship on intereliJ", "Globe dengan rumah ibadah di intereliJ"));
   return (
-    <div className="globe-wrap" ref={wrap} role="img" aria-label={label}>
+    <div className="globe-wrap" ref={wrap} role="img" aria-label={name}>
       <canvas ref={canvas} />
       <p className="globe-fallback">{t("This browser can’t draw the globe.", "Browser ini tidak bisa menampilkan globe.")}</p>
     </div>

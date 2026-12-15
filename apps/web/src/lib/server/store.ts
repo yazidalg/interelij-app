@@ -51,6 +51,8 @@ export type ProgramRow = {
 type DonationRow = {
   receipt_code: string; program_id: string; tx_hash: string; amount_usdc: number; created_at: string; commitment: string | null;
   leaf_index: number | null; commitment_tx_hash: string | null;
+  /** Missing until migration 20261216000002_donor_country.sql. */
+  donor_country?: string | null;
 };
 type StageRow = {
   program_id: string; stage: number; status: StageState["status"]; requested_by: string; requested_at: string; note: string;
@@ -113,10 +115,12 @@ export const fromProgramRow = (r: ProgramRow): Program => {
 const toDonationRow = (d: Donation): DonationRow => ({
   receipt_code: d.receiptCode, program_id: d.programId, tx_hash: d.txHash, amount_usdc: d.amountUsdc,
   created_at: d.createdAt, commitment: d.commitment, leaf_index: d.leafIndex, commitment_tx_hash: d.commitmentTxHash,
+  ...(d.donorCountry ? { donor_country: d.donorCountry } : {}),
 });
 const fromDonationRow = (r: DonationRow): Donation => ({
   receiptCode: r.receipt_code, programId: r.program_id, txHash: r.tx_hash, amountUsdc: Number(r.amount_usdc),
   createdAt: iso(r.created_at), commitment: r.commitment, leafIndex: r.leaf_index, commitmentTxHash: r.commitment_tx_hash,
+  donorCountry: r.donor_country ?? null,
 });
 const toStageRow = (s: StageState): StageRow => ({
   program_id: s.programId, stage: s.stage, status: s.status, requested_by: s.requestedBy, requested_at: s.requestedAt,
@@ -214,10 +218,11 @@ export class SupabaseStore implements Store {
   }
 
   async insertDonation(d: Donation) {
-    check(
-      "insert donation",
-      await this.db.from("donations").upsert(toDonationRow(d), { onConflict: "tx_hash", ignoreDuplicates: true }),
-    );
+    const upsert = (row: DonationRow) => this.db.from("donations").upsert(row, { onConflict: "tx_hash", ignoreDuplicates: true });
+    let res = await upsert(toDonationRow(d));
+    // Before the donor-country migration the column is missing: keep the donation, drop the country.
+    if (missingColumn(res.error) && d.donorCountry) res = await upsert(toDonationRow({ ...d, donorCountry: null }));
+    check("insert donation", res);
     const row = check("read donation", await this.db.from("donations").select("*").eq("tx_hash", d.txHash).single());
     return fromDonationRow(row as DonationRow);
   }
