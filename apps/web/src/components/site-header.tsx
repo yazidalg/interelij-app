@@ -8,9 +8,9 @@ import { publicConfig, shortId } from "@/lib/config";
 import { Icon, Ring, type IconName } from "@/components/proto/icon";
 import { LangSwitch, useLang } from "@/lib/i18n";
 
-// The start page, the donor app (/give, program pages) and the steward board (/board) have their own headers.
+// The start page, the donor app (/give, program and house pages) and the steward board (/board) have their own headers.
 const OWN_SHELL = (path: string) =>
-  path === "/" || path.startsWith("/give") || path.startsWith("/board") || (path.startsWith("/programs/") && path !== "/programs/new");
+  path === "/" || path.startsWith("/give") || path.startsWith("/board") || path.startsWith("/houses/") || (path.startsWith("/programs/") && path !== "/programs/new");
 
 export function SiteHeader() {
   const path = usePathname();

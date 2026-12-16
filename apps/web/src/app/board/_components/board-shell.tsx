@@ -8,6 +8,7 @@ import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { WalletConnectPopup, WalletConnectStatus } from "@/components/wallet/walletconnect-notice";
 import { expert, shortId } from "@/lib/config";
 import { LangSwitch, useLang } from "@/lib/i18n";
+import { houseId } from "@/lib/house";
 import { faith } from "@/lib/program";
 import { normalizeReceiptCode } from "@/lib/receipt";
 import { useBoard, waitingForMe } from "./board-context";
@@ -23,6 +24,7 @@ const NAV: [string, IconName, string, string][] = [
   ["/board/objections", "objections", "Objections", "Keberatan"],
   ["/board/activity", "activity", "Activity log", "Riwayat"],
   ["/board/stewards", "board", "Stewards", "Pengurus"],
+  ["/board/house", "pin", "House profile", "Profil rumah ibadah"],
 ];
 
 export function BoardShell({ children }: { children: ReactNode }) {
@@ -117,7 +119,7 @@ export function BoardShell({ children }: { children: ReactNode }) {
               );
             })}
           </nav>
-          <Link className="nav-item nav-out" href="/dashboard" target="_blank">
+          <Link className="nav-item nav-out" href={board.views[0] ? `/houses/${houseId(board.views[0].program.stewards)}` : "/dashboard"} target="_blank">
             <Icon name="external" />
             {t("Public page", "Halaman publik")}
           </Link>

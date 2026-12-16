@@ -13,6 +13,7 @@ import { countryOf, fiatToUsdc, formatFiat } from "@/lib/asean";
 import { currencyWord, faith, formatUsdc } from "@/lib/program";
 import type { ProgramView } from "@/lib/server/program-view";
 import { InfoTip } from "@/components/proto/info-tip";
+import { houseId } from "@/lib/house";
 
 // Public program page in the donor app's look (the prototype's public.html): where donors give, object and verify.
 
@@ -39,7 +40,8 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
   return (
     <>
       <p className="crumbs">
-        <Link href="/give/explore">{t("Explore", "Jelajah")}</Link> / {p.name}
+        <Link href="/give/explore">{t("Explore", "Jelajah")}</Link> /{" "}
+        <Link href={`/houses/${houseId(p.stewards)}`}>{t("House of worship", "Rumah ibadah")}</Link> / {p.name}
       </p>
       <div className="page-head row">
         <div>
@@ -49,6 +51,12 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
           </p>
           <h1>{p.name}</h1>
           <p className="lead">{p.description}</p>
+          <p className="house-link">
+            <Link href={`/houses/${houseId(p.stewards)}`}>
+              <Icon name="pin" />
+              {t("House of worship profile, contacts and other programs", "Profil rumah ibadah, kontak dan program lainnya")}
+            </Link>
+          </p>
         </div>
         <div className="head-actions">
           <a className="btn btn-primary" href="#donate">
@@ -171,6 +179,9 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
             </h2>
             <p className="panel-sub">{t("2 of 3 must sign to release money.", "2 dari 3 harus tanda tangan untuk mencairkan dana.")}</p>
           </div>
+          <Link className="btn btn-quiet btn-sm" href={`/houses/${houseId(p.stewards)}`}>
+            {t("House profile", "Profil rumah ibadah")}
+          </Link>
         </header>
         <ul className="lrows">
           {p.stewards.map((s, i) => (

@@ -12,6 +12,8 @@ import { useLang } from "@/lib/i18n";
 import { formatFiat, type Currency } from "@/lib/asean";
 import { rateSource, useFiatRate } from "@/lib/use-rate";
 import { formatUsdc } from "@/lib/program";
+import { useDonorProfile } from "@/lib/donor-profile";
+import { DONOR_COUNTRIES, donorCountryOf } from "@/lib/places";
 import { donateWith, type DonationReceipt, type SendUsdc } from "./donate/donate-core";
 import { FundWallet } from "./donate/fund-wallet";
 import { SecretBackup } from "./donate/secret-backup";
@@ -231,6 +233,9 @@ function DonateForm(props: {
   const [error, setError] = useState<string | null>(null);
   const [faucetTx, setFaucetTx] = useState<string | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
+  // The donor's "Living in" from their profile (kept on this device). Shared as a country only if they keep this on.
+  const country = donorCountryOf(useDonorProfile().livingIn);
+  const [shareCountry, setShareCountry] = useState(true);
 
   const refreshBalance = useCallback(async () => {
     try {
@@ -270,7 +275,14 @@ function DonateForm(props: {
     if (balance !== null && amount > balance) return setError(t(INSUFFICIENT_USDC, INSUFFICIENT_ID));
     try {
       setStep("sending");
-      const receipt = await donateWith({ programId, escrowContractId, amount, send, onRecording: () => setStep("recording") });
+      const receipt = await donateWith({
+        programId,
+        escrowContractId,
+        amount,
+        send,
+        country: shareCountry ? country : null,
+        onRecording: () => setStep("recording"),
+      });
       setStep("idle");
       onDonated(receipt);
     } catch (e) {
@@ -306,6 +318,17 @@ function DonateForm(props: {
         </p>
       )}
       {tooMuch && <p className="text-sm text-destructive">{t(INSUFFICIENT_USDC, INSUFFICIENT_ID)}</p>}
+      {country && (
+        <label className="flex items-start gap-2 text-sm text-muted-foreground">
+          <input type="checkbox" className="mt-1" checked={shareCountry} onChange={(e) => setShareCountry(e.target.checked)} disabled={busy} />
+          <span>
+            {t(
+              `Count this gift under ${DONOR_COUNTRIES[country].en} in the house's donor-country totals. Only the country, never your name.`,
+              `Hitung donasi ini untuk ${DONOR_COUNTRIES[country].id} di total negara penyumbang rumah ibadah. Hanya negaranya, tidak pernah nama Anda.`,
+            )}
+          </span>
+        </label>
+      )}
       <Button size="lg" className="self-start" onClick={donate} disabled={busy || !(amount > 0) || tooMuch}>
         {step === "sending"
           ? t(...SENDING_LABEL[payer])
