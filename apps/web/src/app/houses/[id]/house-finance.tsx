@@ -306,9 +306,12 @@ function CountryBars({ house, t }: { house: HouseView; t: T }) {
         );
       })}
       {house.unknownUsdc > 0 && (
-        <li className="cb-unknown" title={t("Donors who did not share a country", "Donatur yang tidak menyertakan negara")}>
+        <li className="cb-unknown" title={t(
+            "Donors who did not share a country, and countries with too few donations to show without pointing at one donor",
+            "Donatur yang tidak menyertakan negara, dan negara dengan terlalu sedikit donasi untuk ditampilkan tanpa menunjuk satu donatur",
+          )}>
           <span className="cb-rank" />
-          <span className="cb-name">{t("Not shared", "Tidak disebutkan")}</span>
+          <span className="cb-name">{t("Not shared or too few", "Tidak disebutkan atau terlalu sedikit")}</span>
           <span className="cb-track">
             <span className="cb-bar" style={{ width: `${(house.unknownUsdc / max) * 100}%` }} />
           </span>

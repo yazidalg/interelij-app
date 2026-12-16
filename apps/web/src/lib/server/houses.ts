@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { houseId, cleanHouseFields, cleanHouseLinks, type HouseLinkKey, type HouseLinks, type HousePhoto, type HouseProfile } from "@/lib/house";
+import { houseId, sumDonorCountries, cleanHouseFields, cleanHouseLinks, type HouseLinkKey, type HouseLinks, type HousePhoto, type HouseProfile } from "@/lib/house";
 import type { CountryCode } from "@/lib/asean";
 import type { WorshipType } from "@/lib/program";
 import { isTestEnv } from "./env";
@@ -8,7 +8,7 @@ import { saveHousePhoto } from "./files";
 import { loadViews } from "./overview";
 import type { ProgramView } from "./program-view";
 import { getStore, supabaseAdmin } from "./store";
-import { isDonorCountry, type DonorCountry } from "@/lib/places";
+import { type DonorCountry } from "@/lib/places";
 
 // House of worship profiles, table houses (supabase/migrations/20261216000001_houses.sql). Until that migration
 // is applied the pages still work from the programs alone, and saving answers 503 with what to apply.
@@ -134,25 +134,12 @@ export type HouseView = {
   unknownUsdc: number;
 };
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
-
 /** Sums the shared donor countries of these programs on the server, so no single donation's country leaves it. */
 async function donorCountries(views: ProgramView[]) {
   const store = getStore();
   const lists = await Promise.all(views.map((v) => store.listDonations(v.program.id).catch(() => [])));
-  const by = new Map<DonorCountry, { usdc: number; donations: number }>();
-  let counted = 0;
-  for (const d of lists.flat()) {
-    if (!isDonorCountry(d.donorCountry)) continue;
-    const row = by.get(d.donorCountry) ?? { usdc: 0, donations: 0 };
-    row.usdc += d.amountUsdc;
-    row.donations += 1;
-    by.set(d.donorCountry, row);
-    counted += d.amountUsdc;
-  }
   const total = views.reduce((s, v) => s + v.donations.reduce((n, d) => n + d.amountUsdc, 0), 0);
-  const countries = [...by].map(([code, r]) => ({ code, usdc: round2(r.usdc), donations: r.donations })).sort((a, b) => b.usdc - a.usdc);
-  return { countries, unknownUsdc: round2(Math.max(0, total - counted)) };
+  return sumDonorCountries(lists.flat(), total);
 }
 
 /** The house with this id, from its programs (newest first). Null when no program has this board. */
