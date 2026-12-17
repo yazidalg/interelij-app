@@ -8,12 +8,13 @@ import dynamic from "next/dynamic";
 import { Icon, Ring } from "@/components/proto/icon";
 import { countryOf } from "@/lib/asean";
 import { expert, shortId } from "@/lib/config";
+import { formatFiat } from "@/lib/asean";
 import { buildDashboard, type DashProgram } from "@/lib/dashboard";
 import { saveProfile, useDonorProfile } from "@/lib/donor-profile";
 import { houseLinkHref, houseMapHref, houseProgramHref, type HouseLinkKey } from "@/lib/house";
 import { fmtDate, useLang, type T } from "@/lib/i18n";
 import { townShort } from "@/lib/places";
-import { faith, formatUsdc } from "@/lib/program";
+import { faith } from "@/lib/program";
 import type { HouseView } from "@/lib/server/houses";
 import { HouseFinance } from "./house-finance";
 
@@ -82,7 +83,7 @@ function ProgramCard({ p, house, t, locale }: { p: DashProgram; house: string; t
         {p.name}
       </Link>
       <p className="hp-card-place">
-        {formatUsdc(p.raisedUsdc)} {t("of", "dari")} {formatUsdc(p.totalUsdc)}
+        {formatFiat(p.totalUsdc ? (p.raisedUsdc * p.targetFiat) / p.totalUsdc : 0, p.currency)} {t("of", "dari")} {formatFiat(p.targetFiat, p.currency)}
       </p>
     </li>
   );
@@ -130,7 +131,11 @@ export function HousePublic({ house }: { house: HouseView }) {
   const running = programs.filter((x) => !done(x));
   const finished = programs.filter(done);
   const donations = programs.reduce((s, x) => s + x.donations, 0);
-  const raised = programs.reduce((s, x) => s + x.raisedUsdc, 0);
+  // In the house's currency, at each program's target rate (as on the program and its cards).
+  const raisedText = formatFiat(
+    programs.reduce((s, x) => s + (x.totalUsdc ? (x.raisedUsdc * x.targetFiat) / x.totalUsdc : 0), 0),
+    programs[0]?.currency ?? "IDR",
+  );
   const links = p?.links ?? {};
   const mapHref = houseMapHref(links, p?.address ?? "", house.city);
   const contacts = CONTACTS.filter(([k]) => (k === "maps" ? mapHref : links[k]));
@@ -180,7 +185,7 @@ export function HousePublic({ house }: { house: HouseView }) {
           {house.name} - {townShort(house.city)}, {country ? t(country.name.en, country.name.id) : house.country}
         </h1>
         <p className="hp-meta">
-          {f.label} · {t(`${donations} donations`, `${donations} donasi`)} · {t(`${formatUsdc(raised)} raised`, `${formatUsdc(raised)} terkumpul`)}
+          {f.label} · {t(`${donations} donations`, `${donations} donasi`)} · {t(`${raisedText} raised`, `${raisedText} terkumpul`)}
         </p>
         {p?.address && <p className="hp-address">{p.address}</p>}
         {contacts.length > 0 && (

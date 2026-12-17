@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DonatePanel } from "@/components/donate-panel";
 import { Icon } from "@/components/proto/icon";
 import { StageCard } from "@/components/stage/stage-card";
@@ -13,6 +13,7 @@ import { currencyWord, formatUsdc } from "@/lib/program";
 import type { ProgramView } from "@/lib/server/program-view";
 import { InfoTip } from "@/components/proto/info-tip";
 import { houseId } from "@/lib/house";
+import { HowProtected } from "@/components/proto/how-protected";
 
 // One program inside the house page's Finance tab (it used to be its own page, /programs/[id], which now forwards
 // here): figures, stages (request, anonymous objection, approval, report), the donate panel, the on-chain addresses
@@ -31,10 +32,28 @@ export function ProgramSection({ view }: { view: ProgramView }) {
   const { program: p, escrow, donations } = view;
   const rate = useFiatRate(p.currency);
   const money = (n: number) => formatFiat(n, p.currency);
+  // Donors count in their own currency: figures lead with it, at the rate the target was set at, so raised and
+  // released add up to the target (today's market rate is shown below them).
+  const per = p.fiatPerUsdc;
   const totalUsdc = p.stages.reduce((s, x) => s + x.amountUsdc, 0);
   const released = p.stages.reduce((s, x, i) => s + (view.stages[i].status === "released" ? x.amountUsdc : 0), 0);
   const raised = escrow ? escrow.balanceUsdc + released : null;
   const following = profile.follows.includes(p.id);
+  // Phones: a Donate bar above the bottom navigation while neither the header's Donate button nor the donate box
+  // is on screen, so giving stays one tap away from the stages and the finance figures.
+  const headDonate = useRef<HTMLButtonElement>(null);
+  const [bar, setBar] = useState(false);
+  useEffect(() => {
+    const targets = [headDonate.current, document.getElementById("donate")].filter((x): x is HTMLElement => !!x);
+    const seen = new Map<Element, boolean>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) seen.set(e.target, e.isIntersecting);
+      setBar(![...seen.values()].some(Boolean));
+    });
+    targets.forEach((x) => io.observe(x));
+    return () => io.disconnect();
+  }, []);
+  const toDonate = () => document.getElementById("donate")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
     <>
@@ -48,7 +67,7 @@ export function ProgramSection({ view }: { view: ProgramView }) {
         </div>
         <div className="head-actions">
           {/* Scroll, not "#donate": the page's tab lives in the URL hash. */}
-          <button className="btn btn-primary" type="button" onClick={() => document.getElementById("donate")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+          <button ref={headDonate} className="btn btn-primary" type="button" onClick={toDonate}>
             {t("Donate", "Donasi")}
           </button>
           <button
@@ -77,30 +96,31 @@ export function ProgramSection({ view }: { view: ProgramView }) {
 
       <section className="figures figures-3">
         <div className="figure">
-          <p className="fig-label">{t("In escrow", "Di escrow")}</p>
-          <p className="fig-value mono">{escrow ? formatUsdc(escrow.balanceUsdc) : t("Unavailable", "Tidak terbaca")}</p>
+          <p className="fig-label">{t("Held safely", "Ditahan aman")}</p>
+          <p className="fig-value mono">{escrow ? money(escrow.balanceUsdc * per) : t("Unavailable", "Tidak terbaca")}</p>
           <p className="fig-note">
-            {escrow && rate ? `≈ ${money(escrow.balanceUsdc * rate.perUsdc)} · ` : ""}
+            {escrow ? `${formatUsdc(escrow.balanceUsdc)} · ` : ""}
             {t("Locked until 2 of 3 stewards sign", "Terkunci sampai 2 dari 3 pengurus tanda tangan")}
           </p>
         </div>
         <div className="figure">
           <p className="fig-label">{t("Raised", "Terkumpul")}</p>
-          <p className="fig-value mono">{raised !== null ? formatUsdc(raised) : "-"}</p>
+          <p className="fig-value mono">{raised !== null ? money(raised * per) : "-"}</p>
           {raised !== null && (
             <span className="bar">
               <span style={{ width: `${Math.min(100, (raised / totalUsdc) * 100)}%` }} />
             </span>
           )}
           <p className="fig-note">
-            {t("of", "dari")} {formatUsdc(totalUsdc)} · {money(p.targetFiat)}
+            {t("of", "dari")} {money(p.targetFiat)}
+            {raised !== null && ` · ${formatUsdc(raised)} ${t("of", "dari")} ${formatUsdc(totalUsdc)}`}
           </p>
         </div>
         <div className="figure">
           <p className="fig-label">{t("Donations", "Donasi")}</p>
           <p className="fig-value mono">{donations.length}</p>
           <p className="fig-note">
-            {released > 0 ? t(`${formatUsdc(released)} released so far`, `${formatUsdc(released)} sudah cair`) : t("Nothing released yet", "Belum ada yang cair")}
+            {released > 0 ? t(`${money(released * per)} released so far`, `${money(released * per)} sudah cair`) : t("Nothing released yet", "Belum ada yang cair")}
           </p>
         </div>
       </section>
@@ -121,6 +141,12 @@ export function ProgramSection({ view }: { view: ProgramView }) {
         )}
         </InfoTip>
       </p>
+
+      <HowProtected />
+
+      <div className="program-embed">
+        <DonatePanel programId={p.id} escrowContractId={p.escrowContractId} currency={p.currency} />
+      </div>
 
       <section className="panel program-embed">
         <header className="panel-head">
@@ -154,14 +180,14 @@ export function ProgramSection({ view }: { view: ProgramView }) {
         </ol>
       </section>
 
-      <div className="program-embed">
-        <DonatePanel programId={p.id} escrowContractId={p.escrowContractId} currency={p.currency} />
-      </div>
-
-      <section className="panel">
-        <header className="panel-head">
-          <h2>{t("Verify on Stellar", "Periksa di Stellar")}</h2>
-        </header>
+      {/* For verifiers and judges: folded so it does not stand between a donor and the stages. */}
+      <details className="panel">
+        <summary className="panel-head cursor-pointer">
+          <div>
+            <h2>{t("Verify on Stellar", "Periksa di Stellar")}</h2>
+            <p className="panel-sub">{t("Escrow, approver and payout accounts. Tap to open.", "Akun escrow, penyetuju dan pembayaran. Ketuk untuk membuka.")}</p>
+          </div>
+        </summary>
         <dl className="kv kv-rows">
           <div>
             <dt>{t("Escrow contract", "Kontrak escrow")}</dt>
@@ -194,7 +220,16 @@ export function ProgramSection({ view }: { view: ProgramView }) {
             </dd>
           </div>
         </dl>
-      </section>
+      </details>
+
+      {bar && (
+        <div className="donate-bar">
+          <span className="donate-bar-name">{p.name}</span>
+          <button className="btn btn-primary" type="button" onClick={toDonate}>
+            {t("Donate", "Donasi")}
+          </button>
+        </div>
+      )}
 
       {donations.length > 0 && (
         <section className="panel">

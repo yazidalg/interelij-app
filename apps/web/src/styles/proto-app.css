@@ -55,6 +55,8 @@
 .ij-dash .ij-proto .panel.profile-photo { flex-direction: row; align-items: center; max-width: 560px; width: 100%; }
 .ij-dash .ij-proto .profile-photo .stage-actions { margin-top: 10px; }
 .ij-dash .ij-proto .profile-form ~ .panel { max-width: 560px; width: 100%; }
+/* Program cards have no picture (programs carry none; an empty box read as broken): text takes the full width */
+.ij-dash .ij-proto .hrow { grid-template-columns: minmax(0, 1fr); }
 /* The trust line is one sentence in the app (the prototype's was shorter): keep the lock icon inline with it */
 .ij-dash .ij-proto .hrow-trust { display: block; }
 .ij-dash .ij-proto .hrow-trust .inline-ic { display: inline-block; vertical-align: -3px; margin-right: 4px; }
@@ -394,4 +396,11 @@
   .ij-dash .ij-proto .prog-head { padding: 16px; }
   .ij-dash .ij-proto .prog-head .head-actions { width: 100%; }
   .ij-dash .ij-proto .prog-pick, .ij-dash .ij-proto .prog-pick select { width: 100%; min-width: 0; }
+}
+
+/* Phones: the program page's Donate bar, above the bottom navigation (see ProgramSection) */
+.ij-dash .ij-proto .donate-bar { display: none; }
+@media (max-width: 760px) {
+  .ij-dash .ij-proto .donate-bar { position: fixed; left: 12px; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 24; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); box-shadow: 0 12px 32px -16px #000; }
+  .ij-dash .ij-proto .donate-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 }

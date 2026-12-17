@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { BridgeGlobe } from "@/app/give/_components/bridge-globe";
 import { NewsDetail } from "@/app/give/_components/news-detail";
 import { NewsItem, isNews } from "@/app/give/_components/news-item";
+import { formatFiat } from "@/lib/asean";
 import { buildDashboard } from "@/lib/dashboard";
 import { buildFeed } from "@/lib/feed";
 import { fmtDate, useLang, type T } from "@/lib/i18n";
@@ -22,7 +23,8 @@ const IN = "#008ea3";
 const OUT = "#c47a10";
 
 /** A donation into an escrow ("in") or a stage released out of one ("out"). */
-type Flow = { at: number; kind: "in" | "out"; usdc: number; label: string };
+/** `fiat`: the same amount in the program's currency, at the rate its target was set at. */
+type Flow = { at: number; kind: "in" | "out"; usdc: number; fiat: number; label: string };
 /** The balance held in escrow right after a moment (and the flow that made it, if any). */
 type Point = { at: number; balance: number; flow: Flow | null };
 
@@ -55,10 +57,11 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 function flowsOf(house: HouseView): Flow[] {
   const flows: Flow[] = [];
   for (const v of house.views) {
-    for (const d of v.donations) flows.push({ at: Date.parse(d.createdAt), kind: "in", usdc: d.amountUsdc, label: v.program.name });
+    const per = v.program.fiatPerUsdc;
+    for (const d of v.donations) flows.push({ at: Date.parse(d.createdAt), kind: "in", usdc: d.amountUsdc, fiat: d.amountUsdc * per, label: v.program.name });
     v.stages.forEach((st, i) => {
       if (st.status === "released" && st.state?.releasedAt) {
-        flows.push({ at: Date.parse(st.state.releasedAt), kind: "out", usdc: v.program.stages[i].amountUsdc, label: `${v.program.name}: ${v.program.stages[i].title}` });
+        flows.push({ at: Date.parse(st.state.releasedAt), kind: "out", usdc: v.program.stages[i].amountUsdc, fiat: v.program.stages[i].amountFiat, label: `${v.program.name}: ${v.program.stages[i].title}` });
       }
     });
   }
@@ -400,6 +403,10 @@ export function HouseFinance({ house }: { house: HouseView }) {
   const inPeriod = flows.filter((f) => f.at >= from);
   const raisedInPeriod = round2(inPeriod.filter((f) => f.kind === "in").reduce((n, f) => n + f.usdc, 0));
   const releasedInPeriod = round2(inPeriod.filter((f) => f.kind === "out").reduce((n, f) => n + f.usdc, 0));
+  // Rupiah (or the house's currency) first, USDC under it: one house, one country, one currency.
+  const currency = house.views[0]?.program.currency ?? "IDR";
+  const raisedFiat = inPeriod.filter((f) => f.kind === "in").reduce((n, f) => n + f.fiat, 0);
+  const releasedFiat = inPeriod.filter((f) => f.kind === "out").reduce((n, f) => n + f.fiat, 0);
   const programs = useMemo(() => buildDashboard(house.views).programs, [house]);
   const news = useMemo(() => buildFeed(house.views).filter(isNews), [house]);
   const [all, setAll] = useState(false);
@@ -453,6 +460,35 @@ export function HouseFinance({ house }: { house: HouseView }) {
 
   return (
     <>
+      {/* The program comes first: it is why people open this tab (a card's Donate, a shared link). House-wide
+          figures follow. */}
+      <section className="prog-block" id="program">
+        <header className="prog-block-head">
+          <div>
+            <h2>{t("Programs and stages", "Program dan tahap")}</h2>
+            <p className="panel-sub">
+              {t(
+                "Donate, follow each stage, object anonymously and check every transaction on Stellar.",
+                "Donasi, ikuti tiap tahap, ajukan keberatan anonim dan periksa setiap transaksi di Stellar.",
+              )}
+            </p>
+          </div>
+          {house.views.length > 1 && (
+            <label className="prog-pick">
+              <span className="sr">{t("Program", "Program")}</span>
+              <select className="field select" value={view.program.id} onChange={(e) => pick(e.target.value)}>
+                {house.views.map((v) => (
+                  <option key={v.program.id} value={v.program.id}>
+                    {v.program.name} · {fmtDate(v.program.createdAt, locale)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </header>
+        <ProgramSection key={view.program.id} view={view} />
+      </section>
+
       <section className="period-totals">
         <div className="period-head">
           <label className="sr" htmlFor="hf-period">
@@ -472,14 +508,16 @@ export function HouseFinance({ house }: { house: HouseView }) {
               <span className="swatch" style={{ background: IN }} />
               {t("Raised", "Dana terkumpul")}
             </p>
-            <p className="total-value mono">{formatUsdc(raisedInPeriod)}</p>
+            <p className="total-value mono">{formatFiat(raisedFiat, currency)}</p>
+            <p className="fig-note">{formatUsdc(raisedInPeriod)}</p>
           </div>
           <div className="total-card">
             <p className="fig-label">
               <span className="swatch" style={{ background: OUT }} />
               {t("Released", "Dana tercairkan")}
             </p>
-            <p className="total-value mono">{formatUsdc(releasedInPeriod)}</p>
+            <p className="total-value mono">{formatFiat(releasedFiat, currency)}</p>
+            <p className="fig-note">{formatUsdc(releasedInPeriod)}</p>
           </div>
         </div>
       </section>
@@ -523,33 +561,6 @@ export function HouseFinance({ house }: { house: HouseView }) {
         ) : (
           <p className="muted-p">{t("Nothing yet.", "Belum ada.")}</p>
         )}
-      </section>
-
-      <section className="prog-block" id="program">
-        <header className="prog-block-head">
-          <div>
-            <h2>{t("Programs and stages", "Program dan tahap")}</h2>
-            <p className="panel-sub">
-              {t(
-                "Donate, follow each stage, object anonymously and check every transaction on Stellar.",
-                "Donasi, ikuti tiap tahap, ajukan keberatan anonim dan periksa setiap transaksi di Stellar.",
-              )}
-            </p>
-          </div>
-          {house.views.length > 1 && (
-            <label className="prog-pick">
-              <span className="sr">{t("Program", "Program")}</span>
-              <select className="field select" value={view.program.id} onChange={(e) => pick(e.target.value)}>
-                {house.views.map((v) => (
-                  <option key={v.program.id} value={v.program.id}>
-                    {v.program.name} · {fmtDate(v.program.createdAt, locale)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </header>
-        <ProgramSection key={view.program.id} view={view} />
       </section>
 
       <section className="panel">

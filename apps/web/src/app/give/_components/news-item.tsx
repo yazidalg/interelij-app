@@ -62,8 +62,8 @@ export function NewsItem({ e, t, locale, selected, onSelect }: { e: FeedEvent; t
         <p>
           {e.mock
             ? t(
-                `Simulated ${currencyWord(e.fiatCurrency)} settlement (payout sandbox down); the USDC transfer is real.`,
-                `Penyelesaian ${currencyWord(e.fiatCurrency)} disimulasikan (sandbox pembayaran mati); transfer USDC-nya nyata.`,
+                `Paid out on Stellar. The ${currencyWord(e.fiatCurrency)} transfer is simulated in this demo.`,
+                `Dibayar di Stellar. Transfer ${currencyWord(e.fiatCurrency)} disimulasikan di demo ini.`,
               )
             : e.status}
         </p>

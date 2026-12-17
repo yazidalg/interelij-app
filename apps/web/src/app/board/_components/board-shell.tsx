@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode, type SubmitEvent } from "react";
 import { Icon, Ring, type IconName } from "@/components/proto/icon";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { WalletConnectPopup, WalletConnectStatus } from "@/components/wallet/walletconnect-notice";
+import { FREIGHTER_URL } from "@/components/steward-onboarding";
 import { expert, shortId } from "@/lib/config";
 import { LangSwitch, useLang } from "@/lib/i18n";
 import { houseId } from "@/lib/house";
@@ -244,6 +245,13 @@ export function BoardGate() {
             {steward.error}
           </p>
         )}
+        <p className="hint">
+          {t("No Freighter yet?", "Belum punya Freighter?")}{" "}
+          <a href={FREIGHTER_URL} target="_blank" rel="noreferrer">
+            {t("Install it free", "Pasang gratis")}
+          </a>{" "}
+          {t("(browser extension or phone app), switch it to Testnet, then come back here.", "(ekstensi browser atau aplikasi HP), pindahkan ke Testnet, lalu kembali ke sini.")}
+        </p>
         <p className="hint">
           {t("New house of worship?", "Rumah ibadah baru?")} <Link href="/programs/new">{t("Register it here", "Daftarkan di sini")}</Link> ·{" "}
           <Link href="/give">{t("I want to give instead", "Saya ingin berdonasi")}</Link>

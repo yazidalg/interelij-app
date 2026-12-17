@@ -51,8 +51,8 @@ function explain(e: FeedEvent, t: T): string {
     case "payout":
       return e.mock
         ? t(
-            `The ${currencyWord(e.fiatCurrency)} leg is simulated while the payout provider's sandbox is down; the USDC transfer to it is real.`,
-            `Bagian ${currencyWord(e.fiatCurrency)} disimulasikan selama sandbox penyedia pembayaran mati; transfer USDC ke sana nyata.`,
+            `The ${currencyWord(e.fiatCurrency)} transfer is simulated in this demo; the USDC payment on Stellar is real.`,
+            `Transfer ${currencyWord(e.fiatCurrency)} disimulasikan di demo ini; pembayaran USDC di Stellar nyata.`,
           )
         : t(`The payout provider paid the invoice in ${currencyWord(e.fiatCurrency)}.`, `Penyedia pembayaran membayar nota dalam ${currencyWord(e.fiatCurrency)}.`);
     case "donation":

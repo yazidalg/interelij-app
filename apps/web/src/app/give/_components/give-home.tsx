@@ -49,7 +49,6 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
     return { p, d: ht && at ? km(ht, at) : null };
   });
   const near = ht ? withDist.filter((x) => x.d !== null && x.d <= NEAR_KM).sort((a, b) => a.d! - b.d!) : withDist;
-  const recorded = near.reduce((n, x) => n + x.p.raisedUsdc, 0);
   const running = (receipts ?? []).filter((r) => r.result && receiptStatus(r.result) !== "paid").slice(0, 3);
   const supported = new Set([...profile.follows, ...(receipts ?? []).flatMap((r) => (r.result ? [r.result.program.id] : []))]);
   const news = feed.filter((e) => isNews(e) && (supported.size === 0 || supported.has(e.programId))).slice(0, 4);
@@ -98,8 +97,8 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
             {ht
               ? near.length
                 ? t(
-                    `${near.length} program(s) nearby · ${formatUsdc(recorded)} recorded, every rupiah traceable`,
-                    `${near.length} program di sekitarnya · ${formatUsdc(recorded)} tercatat, setiap rupiah bisa dilacak`,
+                    `${near.length} program(s) nearby. Every gift is held per stage and released only when 2 of 3 stewards sign.`,
+                    `${near.length} program di sekitarnya. Setiap donasi ditahan per tahap dan baru cair saat 2 dari 3 pengurus setuju.`,
                   )
                 : t("No house of worship near here is registered yet.", "Belum ada rumah ibadah di sekitar sini yang terdaftar.")
               : t(
@@ -187,6 +186,26 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
         <MapToggles t={t} />
       </section>
 
+      <section className="home-sec">
+        <header className="home-sec-head">
+          <h2>{supported.size ? t("News from places you support", "Kabar dari tempat yang kamu bantu") : t("Latest news", "Kabar terbaru")}</h2>
+          <Link className="link-quiet" href="/give/news">
+            {t("All news", "Semua kabar")} →
+          </Link>
+        </header>
+        {news.length ? (
+          <ol className="news-list news-grid">
+            {news.map((e, i) => (
+              <NewsItem key={i} e={e} t={t} locale={locale} />
+            ))}
+          </ol>
+        ) : (
+          <div className="empty">
+            <p className="empty-title">{t("No news yet", "Belum ada kabar")}</p>
+          </div>
+        )}
+      </section>
+
       <section className="home-sec bridge">
         <div className="bridge-text">
           <p className="eyebrow">{t("Your bridge", "Jembatanmu")}</p>
@@ -230,26 +249,6 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
           <BridgeGlobe places={globePlaces} home={ht} from={living ?? null} t={t} />
           <p className="globe-hint">{t("Drag to turn the globe", "Geser untuk memutar globe")}</p>
         </div>
-      </section>
-
-      <section className="home-sec">
-        <header className="home-sec-head">
-          <h2>{supported.size ? t("News from places you support", "Kabar dari tempat yang kamu bantu") : t("Latest news", "Kabar terbaru")}</h2>
-          <Link className="link-quiet" href="/give/news">
-            {t("All news", "Semua kabar")} →
-          </Link>
-        </header>
-        {news.length ? (
-          <ol className="news-list news-grid">
-            {news.map((e, i) => (
-              <NewsItem key={i} e={e} t={t} locale={locale} />
-            ))}
-          </ol>
-        ) : (
-          <div className="empty">
-            <p className="empty-title">{t("No news yet", "Belum ada kabar")}</p>
-          </div>
-        )}
       </section>
 
       <section className="home-cta">

@@ -53,14 +53,16 @@ test.afterAll(async () => {
 
 test("donor connects a Stellar wallet, gets test USDC, donates and gets a receipt and secret", async () => {
   await page.goto(`/programs/${seed.program.id}`);
-  const donate = page.locator("section", { has: page.getByRole("heading", { name: "Donate" }) });
-  // The passkey wallet is the default; switch to paying from a Stellar account.
-  await expect(donate.getByRole("radio", { name: /Passkey wallet/ })).toBeChecked();
-  await donate.getByRole("radio", { name: "Stellar wallet (Freighter)" }).check();
+  // The donate box itself: the program block around it also has Donate buttons (its header, the phone bar).
+  const donate = page.locator("section#donate");
+  // The fingerprint (passkey) wallet is the default; switch to paying from a Stellar account.
+  await expect(donate.getByRole("button", { name: "Continue with fingerprint or face" })).toBeVisible();
+  await donate.getByRole("button", { name: "I already use a Stellar wallet (Freighter)" }).click();
   await expect(donate.getByText("needs a USDC trustline")).toBeVisible();
   await donate.getByRole("button", { name: "Connect Freighter" }).click();
   await expect(donate.getByTestId("wallet-balance")).toHaveText(/0 USDC/);
   await expect(donate.getByText(/From Stellar wallet/)).toBeVisible();
+  await donate.getByText("Other ways to add money").click();
   await expect(donate.getByTestId("wallet-address")).toHaveText(donor.publicKey());
   await shot("stellar-wallet-connected");
 

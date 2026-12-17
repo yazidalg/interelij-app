@@ -7,6 +7,7 @@ import { WalletConnectPopup, WalletConnectStatus } from "@/components/wallet/wal
 import { expert } from "@/lib/config";
 import { useLang } from "@/lib/i18n";
 import { InfoTip } from "@/components/proto/info-tip";
+import { FREIGHTER_URL } from "@/components/steward-onboarding";
 
 export default function LoginPage() {
   const donor = useDonorWallet();
@@ -21,10 +22,10 @@ export default function LoginPage() {
           <p className="eyebrow">{t("Sign in · Stellar testnet", "Masuk · Stellar testnet")}</p>
           <h1>{t("Log in", "Masuk")}</h1>
           <p className="lead">
-          {t("Donors: passkey. Stewards: Freighter.", "Donatur: passkey. Pengurus: Freighter.")}
+          {t("Donors: fingerprint or face. Stewards: Freighter.", "Donatur: sidik jari atau wajah. Pengurus: Freighter.")}
           <InfoTip label={t("More about this", "Penjelasan")}>{t(
-              "Donors use a passkey on this device. Stewards sign with the Freighter wallet: the browser extension on a computer, or the Freighter app on a phone.",
-              "Donatur memakai passkey di perangkat ini. Pengurus menandatangani dengan dompet Freighter: ekstensi browser di komputer, atau aplikasi Freighter di HP.",
+              "Donors use their device's fingerprint or face unlock (a passkey). Stewards sign with the Freighter wallet: the browser extension on a computer, or the Freighter app on a phone.",
+              "Donatur memakai sidik jari atau buka wajah di perangkat ini (passkey). Pengurus menandatangani dengan dompet Freighter: ekstensi browser di komputer, atau aplikasi Freighter di HP.",
             )}</InfoTip>
         </p>
         </div>
@@ -73,7 +74,10 @@ export default function LoginPage() {
           {t(
             "Stewards approve stages together, 2 of 3. Approvals are signed with the Freighter wallet on Testnet.",
             "Pengurus menyetujui tahap bersama, 2 dari 3. Persetujuan ditandatangani dengan dompet Freighter di Testnet.",
-          )}
+          )}{" "}
+          <a className="underline" href={FREIGHTER_URL} target="_blank" rel="noreferrer">
+            {t("Install Freighter", "Pasang Freighter")}
+          </a>
         </p>
         <WalletConnectStatus />
         {steward.address ? (

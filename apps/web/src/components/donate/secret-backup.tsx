@@ -16,18 +16,18 @@ export function SecretBackup({ note, receiptCode }: { note: DepositNote; receipt
     URL.revokeObjectURL(a.href);
   };
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 p-4">
-      <h3 className="font-medium">{t("Save your secret", "Simpan rahasia Anda")}</h3>
+    <div className="flex flex-col gap-3 rounded-lg border p-4">
+      <h3 className="font-medium">{t("Save your private key to question spending", "Simpan kunci pribadi untuk mempertanyakan pencairan")}</h3>
       <p className="text-sm">
         {t(
-          "This secret lets you object to a stage anonymously. It never leaves your device and we cannot recover it. Anyone who has it can object once per stage in your place, so keep it private.",
-          "Rahasia ini memungkinkan Anda mengajukan keberatan anonim untuk suatu tahap. Rahasia tidak pernah keluar dari perangkat Anda dan kami tidak bisa memulihkannya. Siapa pun yang memegangnya bisa mengajukan keberatan sekali per tahap atas nama Anda, jadi jaga kerahasiaannya.",
+          "If a stage ever looks wrong, this key lets you object without anyone knowing it was you. It stays on this device and we cannot recover it, so save a copy. Keep it to yourself: whoever has it can object in your place.",
+          "Jika suatu tahap terasa janggal, kunci ini membuat Anda bisa mengajukan keberatan tanpa ada yang tahu itu Anda. Kunci hanya ada di perangkat ini dan kami tidak bisa memulihkannya, jadi simpan salinannya. Jangan dibagikan: siapa pun yang memegangnya bisa berkeberatan atas nama Anda.",
         )}
       </p>
-      <code data-testid="secret" className="break-all rounded bg-background p-2 text-xs">
-        {secret}
-      </code>
       <div className="flex flex-wrap gap-2">
+        <Button size="sm" onClick={download}>
+          {t("Save to this device", "Simpan ke perangkat ini")}
+        </Button>
         <Button
           variant="outline"
           size="sm"
@@ -38,12 +38,15 @@ export function SecretBackup({ note, receiptCode }: { note: DepositNote; receipt
             )
           }
         >
-          {copied ? t("Copied", "Tersalin") : t("Copy secret", "Salin rahasia")}
-        </Button>
-        <Button variant="outline" size="sm" onClick={download}>
-          {t("Download as file", "Unduh sebagai file")}
+          {copied ? t("Copied", "Tersalin") : t("Copy key", "Salin kunci")}
         </Button>
       </div>
+      <details className="text-sm text-muted-foreground">
+        <summary className="cursor-pointer">{t("Show the key", "Tampilkan kunci")}</summary>
+        <code data-testid="secret" className="mt-2 block break-all rounded bg-background p-2 text-xs">
+          {secret}
+        </code>
+      </details>
     </div>
   );
 }

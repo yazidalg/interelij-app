@@ -98,14 +98,17 @@ test("steward 1 signs in and requests stage 1 with an invoice", async () => {
 test("donor creates a passkey wallet, gets test USDC, donates and gets a receipt and secret", async () => {
   // Stewards stay signed in through a cookie; the donor flow does not need them signed out.
   await page.goto(`/programs/${seed.program.id}`);
-  const donate = page.locator("section", { has: page.getByRole("heading", { name: "Donate" }) });
-  await donate.getByRole("button", { name: "Create passkey wallet" }).click();
+  // The donate box itself: the program block around it also has Donate buttons (its header, the phone bar).
+  const donate = page.locator("section#donate");
+  await donate.getByRole("button", { name: "Continue with fingerprint or face" }).click();
   await shot("passkey-creating");
   await expect(donate.getByTestId("wallet-balance")).toBeVisible({ timeout: 180_000 });
   await expect(donate.getByTestId("wallet-balance")).toHaveText(/0 USDC/);
   await shot("passkey-wallet-ready");
 
-  // The funding box shows the full smart-wallet address to send USDC to, and its QR code on request.
+  // An empty wallet leads with the test faucet; the folded funding box shows the full smart-wallet address to send
+  // USDC to, and its QR code on request.
+  await donate.getByText("Other ways to add money").click();
   await expect(donate.getByTestId("wallet-address")).toHaveText(/^C[A-Z2-7]{55}$/);
   await donate.getByRole("button", { name: "Show QR code" }).click();
   await expect(donate.getByTestId("wallet-qr")).toBeVisible();
@@ -191,6 +194,9 @@ test("2 of 3 stewards approve; the stage is released and paid out (mock) with th
       await expect(page.getByText("Rupiah payout")).toBeVisible({ timeout: 180_000 });
     }
   }
+  // Donors see a plain demo badge; the mock and oracle details sit under "Technical details".
+  await expect(page.getByText("Demo: rupiah payout simulated")).toBeVisible();
+  await page.getByText("Technical details").click();
   await expect(page.getByText(/MOCK: Gaian sandbox unavailable/)).toBeVisible();
   await expect(page.getByText(/USDC\/USD oracle: \d\.\d{4}/)).toBeVisible();
   await shot("released-payout-processing");
