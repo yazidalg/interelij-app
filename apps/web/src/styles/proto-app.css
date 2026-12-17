@@ -556,14 +556,15 @@
 .ij-dash .ij-proto .pcard-progress .subtle { font-size: 13px; }
 .ij-dash .ij-proto .pcard-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface); font-size: 14px; }
 .ij-dash .ij-proto .pcard-status.is-warn { background: var(--warn-bg); color: var(--warn-ink); }
-.ij-dash .ij-proto .pcard-actions { display: flex; align-items: center; gap: 8px; }
-.ij-dash .ij-proto .pcard-donate { flex: 1; max-width: 360px; height: 48px; font-size: 16px; justify-content: center; }
+/* Donate, Follow and Share: three equal columns filling the card; stacked full width on narrow phones */
+.ij-dash .ij-proto .pcard-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ij-dash .ij-proto .pcard-donate { width: 100%; height: 48px; font-size: 16px; justify-content: center; }
 /* Follow and Share: the same filled button as Donate, with icon and label; Following shows its check icon */
-.ij-dash .ij-proto .pcard-icon { width: auto; height: 48px; flex: none; padding: 0 16px; gap: 8px; border: 0; border-radius: var(--r-btn); background: var(--ink); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-weight: 500; font-size: 15px; white-space: nowrap; cursor: pointer; transition: background .2s var(--ease); }
+.ij-dash .ij-proto .pcard-icon { width: 100%; min-width: 0; height: 48px; padding: 0 12px; gap: 8px; border: 0; border-radius: var(--r-btn); background: var(--ink); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-weight: 500; font-size: 15px; white-space: nowrap; cursor: pointer; transition: background .2s var(--ease); }
 .ij-dash .ij-proto .pcard-icon:hover { background: color-mix(in oklab, var(--ink) 86%, #000); }
 .ij-dash .ij-proto .pcard-icon:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .ij-dash .ij-proto .pcard-icon svg { width: 20px; height: 20px; }
-@media (max-width: 760px) { .ij-dash .ij-proto .pcard { padding: 16px; } .ij-dash .ij-proto .pcard-donate { max-width: none; } }
+@media (max-width: 760px) { .ij-dash .ij-proto .pcard { padding: 16px; } }
 .ij-dash .ij-proto .mp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .ij-dash .ij-proto .mp-row { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 14px 0; }
 .ij-dash .ij-proto .mp-row + .mp-row { border-top: 1px solid var(--line-soft); }
@@ -588,9 +589,6 @@
 .ij-dash .ij-proto .money-path .verify-fold > summary h2 { font-size: 17px; }
 .ij-dash .steward-ava { flex: none; display: block; border-radius: 50%; }
 .ij-dash .ij-proto .hp-avatar-img { margin: 0 auto 6px; }
-/* Phones: Donate on its own row, Follow and Share as two equal buttons below it */
-@media (max-width: 560px) {
-  .ij-dash .ij-proto .pcard-actions { flex-wrap: wrap; }
-  .ij-dash .ij-proto .pcard-donate { flex: 1 1 100%; }
-  .ij-dash .ij-proto .pcard-icon { flex: 1 1 0; }
-}
+/* Stack below 640px so the longest label ("Tautan tersalin" after Share) fits; "…" as a last resort */
+@media (max-width: 640px) { .ij-dash .ij-proto .pcard-actions { grid-template-columns: 1fr; } }
+.ij-dash .ij-proto .pcard-actions button { overflow: hidden; text-overflow: ellipsis; }
