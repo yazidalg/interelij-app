@@ -53,7 +53,7 @@ test.afterAll(async () => {
 
 test("donor gives from a Stellar wallet: amount, connect Freighter, confirm, receipt", async () => {
   await page.goto(`/programs/${seed.program.id}`);
-  await page.locator("#donate-card").getByRole("button", { name: "Donate" }).click();
+  await page.locator(".pcard").getByRole("button", { name: "Donate", exact: true }).click();
   const donate = page.locator("section#donate");
   // The fingerprint (passkey) wallet is the default; switch to paying from a Stellar account.
   await donate.getByRole("button", { name: "I already use a Stellar wallet (Freighter)" }).click();

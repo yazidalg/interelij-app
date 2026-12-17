@@ -406,29 +406,12 @@
 }
 
 /* Program detail (house page, Finance tab): context banner, two columns, escrow split bar, stage timeline */
-.ij-dash .ij-proto .ctx-banner { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-.ij-dash .ij-proto .ctx-warn { border-color: color-mix(in oklab, var(--warn-ink) 30%, transparent); background: var(--warn-bg); color: var(--warn-ink); }
-.ij-dash .ij-proto .ctx-good { background: color-mix(in oklab, var(--ink) 8%, var(--card)); }
-.ij-dash .ij-proto .prog-cols { display: grid; gap: 16px; align-items: start; }
-.ij-dash .ij-proto .prog-main, .ij-dash .ij-proto .prog-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 @media (min-width: 1024px) {
-  .ij-dash .ij-proto .prog-cols { grid-template-columns: minmax(0, 1fr) 340px; }
-  .ij-dash .ij-proto .prog-side { position: sticky; top: calc(var(--top) + 16px); }
-}
+    }
 .ij-dash .ij-proto .split-track { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--line-soft); }
 .ij-dash .ij-proto .split-locked { background: color-mix(in oklab, var(--ink) 35%, var(--card)); }
 .ij-dash .ij-proto .split-released { background: var(--ink); }
 .ij-dash .ij-proto .split-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
-.ij-dash .ij-proto .timeline { display: flex; flex-direction: column; }
-.ij-dash .ij-proto .tl-step { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; padding-bottom: 18px; }
-.ij-dash .ij-proto .tl-step:last-child { padding-bottom: 0; }
-.ij-dash .ij-proto .tl-step::before { content: ""; position: absolute; left: 11px; top: 26px; bottom: 2px; width: 2px; background: var(--line); }
-.ij-dash .ij-proto .tl-step:last-child::before { display: none; }
-.ij-dash .ij-proto .tl-step.is-done::before { background: var(--ink); }
-.ij-dash .ij-proto .tl-dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); display: flex; align-items: center; justify-content: center; color: var(--bg); }
-.ij-dash .ij-proto .tl-dot svg { width: 14px; height: 14px; }
-.ij-dash .ij-proto .tl-step.is-done .tl-dot { background: var(--ink); border-color: var(--ink); }
-.ij-dash .ij-proto .tl-step.is-current .tl-dot { border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in oklab, var(--ink) 12%, transparent); }
 
 /* Confirm screens (donate, request stage, approve, object, new program): stepper, review list, "Important" box.
    Under .ij-dash so they work in the donor shell and on the plain pages alike. */
@@ -557,3 +540,37 @@
   .ij-dash .donate-sheet { align-items: flex-end; padding: 0; }
   .ij-dash .donate-sheet-in { width: 100%; max-height: 92vh; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }
 }
+
+/* Program tab: one program card (status, progress, one Donate), the stage list with proof, the verifier fold */
+.ij-dash .ij-proto .pcard { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
+.ij-dash .ij-proto .pcard-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: var(--ink-soft); }
+.ij-dash .ij-proto .pcard-title { font-size: clamp(24px, 3.4vw, 32px); line-height: 1.15; letter-spacing: -.02em; }
+.ij-dash .ij-proto .pcard-desc { color: var(--ink-soft); max-width: 62ch; }
+.ij-dash .ij-proto .pcard-progress { display: flex; flex-direction: column; gap: 6px; }
+.ij-dash .ij-proto .pcard-raised { font-size: 26px; font-weight: 500; }
+.ij-dash .ij-proto .pcard-progress .bar { height: 10px; }
+.ij-dash .ij-proto .pcard-progress .subtle { font-size: 13px; }
+.ij-dash .ij-proto .pcard-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface); font-size: 14px; }
+.ij-dash .ij-proto .pcard-status.is-warn { background: var(--warn-bg); color: var(--warn-ink); }
+.ij-dash .ij-proto .pcard-actions { display: flex; align-items: center; gap: 8px; }
+.ij-dash .ij-proto .pcard-donate { flex: 1; max-width: 360px; height: 48px; font-size: 16px; justify-content: center; }
+.ij-dash .ij-proto .pcard-icon { width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: inline-grid; place-items: center; color: var(--ink); }
+.ij-dash .ij-proto .pcard-icon.is-on { background: var(--ink); color: var(--bg); }
+@media (max-width: 760px) { .ij-dash .ij-proto .pcard { padding: 16px; } .ij-dash .ij-proto .pcard-donate { max-width: none; } }
+.ij-dash .ij-proto .mp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ij-dash .ij-proto .mp-row { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 14px 0; }
+.ij-dash .ij-proto .mp-row + .mp-row { border-top: 1px solid var(--line-soft); }
+.ij-dash .ij-proto .mp-no { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line); font-weight: 600; font-size: 14px; }
+.ij-dash .ij-proto .mp-row.is-paid .mp-no { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.ij-dash .ij-proto .mp-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ij-dash .ij-proto .mp-title { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ij-dash .ij-proto .mp-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
+.ij-dash .ij-proto .mp-proof { list-style: none; margin: 2px 0 0; padding: 0; display: flex; gap: 8px; }
+.ij-dash .ij-proto .mp-proof button { display: block; width: 64px; height: 64px; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); cursor: zoom-in; }
+.ij-dash .ij-proto .mp-proof img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ij-dash .ij-proto .mp-doc { display: grid; place-items: center; width: 100%; height: 100%; font: 600 12px var(--font-mono); color: var(--ink-soft); }
+.ij-dash .ij-proto .mp-more { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 10px; background: var(--surface); font-size: 13px; color: var(--ink-soft); }
+.ij-dash .ij-proto .mp-details > summary { cursor: pointer; font-size: 14px; color: var(--ink-soft); width: fit-content; }
+.ij-dash .ij-proto .mp-details[open] > summary { margin-bottom: 8px; }
+.ij-dash .ij-proto .mp-details > ol { list-style: none; margin: 0; padding: 0; }
+.ij-dash .ij-proto .verify-fold .panel { box-shadow: none; }

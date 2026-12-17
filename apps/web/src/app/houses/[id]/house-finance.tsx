@@ -394,7 +394,54 @@ function TrackRecord({ house, t }: { house: HouseView; t: T }) {
   );
 }
 
-export function HouseFinance({ house }: { house: HouseView }) {
+/** The Program tab: the program in the link (?program=), else the newest still running, with a picker when the
+ *  house runs several. House-wide figures live in HouseHistory, on the About tab. */
+export function HouseFinance({ house, onHistory }: { house: HouseView; onHistory?: () => void }) {
+  const { t, locale } = useLang();
+  const router = useRouter();
+  const params = useSearchParams();
+  const asked = params.get("program");
+  const running = house.views.find((v) => v.stages.some((s) => s.status !== "released"));
+  const view = house.views.find((v) => v.program.id === asked) ?? running ?? house.views[0];
+  const pick = (id: string) => router.replace(`?program=${encodeURIComponent(id)}#keuangan`, { scroll: false });
+  // Links to a program (old /programs/... links, a card's "Donate") say what to scroll to: ?focus=donate, stage-2.
+  useEffect(() => {
+    // "donate" opens the donate sheet (ProgramSection); the page itself scrolls to the program.
+    const focus = params.get("focus");
+    const target = focus && focus !== "donate" ? focus : params.get("program") ? "program" : null;
+    if (!target) return;
+    const go = () => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const timer = setTimeout(go, 150);
+    return () => clearTimeout(timer);
+  }, [params]);
+  if (!view) return <p className="muted-p">{t("No program yet.", "Belum ada program.")}</p>;
+  return (
+      <section className="prog-block" id="program">
+        <header className="prog-block-head">
+          <div>
+            <h2 className="sr">{t("Program", "Program")}</h2>
+          </div>
+          {house.views.length > 1 && (
+            <label className="prog-pick">
+              <span className="sr">{t("Program", "Program")}</span>
+              <select className="field select" value={view.program.id} onChange={(e) => pick(e.target.value)}>
+                {house.views.map((v) => (
+                  <option key={v.program.id} value={v.program.id}>
+                    {v.program.name} · {fmtDate(v.program.createdAt, locale)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </header>
+        <ProgramSection key={view.program.id} view={view} onHistory={onHistory} />
+      </section>
+  );
+}
+
+/** House-wide history for the About tab: totals by period, track record, money over time, the latest requests,
+ *  releases and reports (with the full list), and where the money comes from. */
+export function HouseHistory({ house }: { house: HouseView }) {
   const { t, locale } = useLang();
   const [period, setPeriod] = useState<Period>("all");
   const flows = useMemo(() => flowsOf(house), [house]);
@@ -413,23 +460,6 @@ export function HouseFinance({ house }: { house: HouseView }) {
   const [picked, setPicked] = useState(0);
   const [sheet, setSheet] = useState(false);
   const place = placeOf(house.city, house.country);
-  // The program shown under "Programs and stages": the one in the link (?program=), else the newest still running.
-  const router = useRouter();
-  const params = useSearchParams();
-  const asked = params.get("program");
-  const running = house.views.find((v) => v.stages.some((s) => s.status !== "released"));
-  const view = house.views.find((v) => v.program.id === asked) ?? running ?? house.views[0];
-  const pick = (id: string) => router.replace(`?program=${encodeURIComponent(id)}#keuangan`, { scroll: false });
-  // Links to a program (old /programs/... links, a card's "Donate") say what to scroll to: ?focus=donate, stage-2.
-  useEffect(() => {
-    // "donate" opens the donate sheet (ProgramSection); the page itself scrolls to the program.
-    const focus = params.get("focus");
-    const target = focus && focus !== "donate" ? focus : params.get("program") ? "program" : null;
-    if (!target) return;
-    const go = () => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    const timer = setTimeout(go, 150);
-    return () => clearTimeout(timer);
-  }, [params]);
   const open = (i: number) => {
     setPicked(i);
     setAll(true);
@@ -442,7 +472,7 @@ export function HouseFinance({ house }: { house: HouseView }) {
       <section className="house-history">
         <div className="history-head">
           <button className="btn btn-quiet btn-sm" type="button" onClick={() => setAll(false)}>
-            ‹ {t("Back to finance", "Kembali ke keuangan")}
+            ‹ {t("Back to the house history", "Kembali ke riwayat")}
           </button>
           <p className="hint">{t(`${news.length} entries, newest first`, `${news.length} catatan, terbaru di atas`)}</p>
         </div>
@@ -462,34 +492,6 @@ export function HouseFinance({ house }: { house: HouseView }) {
 
   return (
     <>
-      {/* The program comes first: it is why people open this tab (a card's Donate, a shared link). House-wide
-          figures follow. */}
-      <section className="prog-block" id="program">
-        <header className="prog-block-head">
-          <div>
-            <h2>{t("Programs and stages", "Program dan tahap")}</h2>
-            <p className="panel-sub">
-              {t(
-                "Donate, follow each stage, object anonymously and check every transaction on Stellar.",
-                "Donasi, ikuti tiap tahap, ajukan keberatan anonim dan periksa setiap transaksi di Stellar.",
-              )}
-            </p>
-          </div>
-          {house.views.length > 1 && (
-            <label className="prog-pick">
-              <span className="sr">{t("Program", "Program")}</span>
-              <select className="field select" value={view.program.id} onChange={(e) => pick(e.target.value)}>
-                {house.views.map((v) => (
-                  <option key={v.program.id} value={v.program.id}>
-                    {v.program.name} · {fmtDate(v.program.createdAt, locale)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </header>
-        <ProgramSection key={view.program.id} view={view} />
-      </section>
 
       <section className="period-totals">
         <div className="period-head">

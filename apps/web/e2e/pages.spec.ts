@@ -35,12 +35,11 @@ test("home, program, login, lookup and new program pages in the dashboard theme"
   await shot("board-sign-in");
 
   await page.goto("/give/explore");
-  // A card's "Details" opens the house page's Finance tab with the program; its title opens the house profile.
+  // A card's "Details" opens the house page's Program tab with the program; its title opens the house profile.
   const first = page.locator("article.hrow").first().getByRole("link", { name: "Details" });
   if (await first.count()) {
     await first.click();
-    // "Stages" plus its info button; "Programs and stages" above it also contains the word.
-    await expect(page.getByRole("heading", { name: /^Stages/ })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Where your money goes" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("heading", { name: "Verify on Stellar" })).toBeVisible();
     await shot("program");
   }

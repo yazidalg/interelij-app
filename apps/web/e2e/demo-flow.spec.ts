@@ -100,8 +100,8 @@ test("steward 1 signs in and requests stage 1 with an invoice", async () => {
 test("donor gives in rupiah with a passkey: amount, confirm, receipt and saved key", async () => {
   // Stewards stay signed in through a cookie; the donor flow does not need them signed out.
   await page.goto(`/programs/${seed.program.id}`);
-  // Every Donate opens the same sheet; the card on the program page is one of them.
-  await page.locator("#donate-card").getByRole("button", { name: "Donate" }).click();
+  // Every Donate opens the same sheet; the program card's is the main one.
+  await page.locator(".pcard").getByRole("button", { name: "Donate", exact: true }).click();
   const donate = page.locator("section#donate");
   await expect(donate).toBeVisible();
 

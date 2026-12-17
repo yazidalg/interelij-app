@@ -16,14 +16,15 @@ import { fmtDate, useLang, type T } from "@/lib/i18n";
 import { townShort } from "@/lib/places";
 import { faith } from "@/lib/program";
 import type { HouseView } from "@/lib/server/houses";
-import { HouseFinance } from "./house-finance";
+import { HouseFinance, HouseHistory } from "./house-finance";
 
 // Leaflet touches window on import: load the city map only in the browser.
 const ProgramMap = dynamic(() => import("@/app/give/_components/program-map").then((m) => m.ProgramMap), { ssr: false });
 
 // Public page of a house of worship, laid out like a community chapter page (gdg.community.dev): the name and
 // place, a row of round contact links, one call to action on a grey band, a section menu, then flat sections:
-// About, location (map), running programs, finished programs, stewards, photos. The Finance tab sits next to the Profile tab.
+// About, location (map), running programs, finished programs, stewards, photos, house history. Two tabs: Program (the
+// program a link points to, with Donate) and About (all of the above); the URL hashes stay #keuangan and #profil.
 
 type Tab = "profil" | "keuangan";
 
@@ -207,25 +208,28 @@ export function HousePublic({ house }: { house: HouseView }) {
         )}
       </header>
 
-      <div className="hp-band">
-        <button className="btn btn-primary" type="button" onClick={follow} aria-pressed={following}>
-          {following ? t("Following", "Diikuti") : t("Follow", "Ikuti")}
-        </button>
-        <button
-          className="btn btn-quiet"
-          type="button"
-          onClick={() => navigator.clipboard.writeText(window.location.href.split("#")[0]).then(() => setCopied(true), () => setCopied(false))}
-        >
-          {copied ? t("Link copied", "Tautan tersalin") : t("Share", "Bagikan")}
-        </button>
-      </div>
+      {/* Follow and Share for the whole house belong to About; the Program tab has its own, for the program. */}
+      {tab === "profil" && (
+        <div className="hp-band">
+          <button className="btn btn-primary" type="button" onClick={follow} aria-pressed={following}>
+            {following ? t("Following", "Diikuti") : t("Follow", "Ikuti")}
+          </button>
+          <button
+            className="btn btn-quiet"
+            type="button"
+            onClick={() => navigator.clipboard.writeText(window.location.href.split("#")[0]).then(() => setCopied(true), () => setCopied(false))}
+          >
+            {copied ? t("Link copied", "Tautan tersalin") : t("Share", "Bagikan")}
+          </button>
+        </div>
+      )}
 
       <nav className="hp-nav" aria-label={t("On this page", "Di halaman ini")}>
         <div className="house-tabs" role="tablist" aria-label={t("House of worship", "Rumah ibadah")} onKeyDown={onTabKey}>
           {(
             [
-              ["profil", "Profile", "Profil"],
-              ["keuangan", "Finance", "Keuangan"],
+              ["keuangan", "Program", "Program"],
+              ["profil", "About", "Tentang"],
             ] as [Tab, string, string][]
           ).map(([k, en, id]) => (
             <button
@@ -270,6 +274,11 @@ export function HousePublic({ house }: { house: HouseView }) {
                 {t("Stewards", "Pengurus")}
               </button>
             </li>
+            <li>
+              <button type="button" onClick={() => jump("riwayat")}>
+                {t("History", "Riwayat")}
+              </button>
+            </li>
             {photos.length > 0 && (
               <li>
                 <button type="button" onClick={() => jump("foto")}>
@@ -283,7 +292,7 @@ export function HousePublic({ house }: { house: HouseView }) {
 
       <div className="house-panel" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {tab === "keuangan" ? (
-          <HouseFinance house={house} />
+          <HouseFinance house={house} onHistory={() => jump("riwayat")} />
         ) : (
           <>
             <section className="hp-sec" id="tentang">
@@ -385,6 +394,11 @@ export function HousePublic({ house }: { house: HouseView }) {
                 <p className="hp-note">{t("From the stewards' reports after each release.", "Dari laporan pengurus setelah tiap pencairan.")}</p>
               </section>
             )}
+
+            <section className="hp-sec" id="riwayat">
+              <h2>{t("House history", "Riwayat rumah ibadah")}</h2>
+              <HouseHistory house={house} />
+            </section>
           </>
         )}
       </div>
