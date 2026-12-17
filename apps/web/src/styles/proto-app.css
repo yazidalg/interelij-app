@@ -415,18 +415,22 @@
 
 /* Confirm screens (donate, request stage, approve, object, new program): stepper, review list, "Important" box.
    Under .ij-dash so they work in the donor shell and on the plain pages alike. */
-.ij-dash .flowstep { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.ij-dash .flowstep li { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ink-soft); font-size: 13px; }
-.ij-dash .flowstep li + li::before { content: ""; flex: 0 0 16px; height: 2px; background: var(--line); border-radius: 2px; }
-.ij-dash .flowstep li.is-done + li::before { background: var(--ink); }
+.ij-dash .flowstep { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; }
+/* Each step is its dot and label, then a line that stretches to the next step; the last step has no line. */
+.ij-dash .flowstep li { flex: 1 1 0; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ink-soft); font-size: 13px; }
+.ij-dash .flowstep li:last-child { flex: 0 0 auto; }
+.ij-dash .flowstep li:not(:last-child)::after { content: ""; flex: 1 1 auto; min-width: 12px; height: 2px; margin: 0 8px 0 4px; background: var(--line); border-radius: 2px; }
+.ij-dash .flowstep li.is-done::after { background: var(--ink); }
 .ij-dash .flowstep-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--line); font-size: 12px; font-weight: 600; }
-.ij-dash .flowstep-dot svg { width: 13px; height: 13px; }
+/* Its own icon style: on plain pages (new program) the app's svg rule does not apply and the check filled black. */
+.ij-dash .flowstep-dot svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .ij-dash .flowstep li.is-on { color: var(--ink); font-weight: 600; }
-.ij-dash .flowstep li.is-on { flex: 2.2; }
-.ij-dash .flowstep li.is-on .flowstep-label { overflow: visible; }
+/* The current step keeps its whole label; the lines around it give way. */
+.ij-dash .flowstep li.is-on { flex: 1 1 auto; }
+.ij-dash .flowstep li.is-on .flowstep-label { flex: none; overflow: visible; }
 .ij-dash .flowstep li.is-on .flowstep-dot { border-color: var(--ink); }
 .ij-dash .flowstep li.is-done .flowstep-dot { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.ij-dash .flowstep-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ij-dash .flowstep-label { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 480px) { .ij-dash .flowstep li:not(.is-on) .flowstep-label { display: none; } }
 .ij-dash .review-box { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .ij-dash .review-box dl { display: flex; flex-direction: column; gap: 6px; margin: 0; }
