@@ -203,7 +203,8 @@ test("2 of 3 stewards approve; the stage is released and paid out (mock) with th
     } else {
       await expect(page.getByText(/Recording your signature; at 2 of 3/)).toBeVisible();
       await shot("approval-submitting");
-      await expect(page.getByText("Rupiah payout")).toBeVisible({ timeout: 180_000 });
+      // Exact: the demo badge ("Demo: rupiah payout simulated") also contains the words.
+      await expect(page.getByText("Rupiah payout", { exact: true })).toBeVisible({ timeout: 180_000 });
     }
   }
   // Donors see a plain demo badge; the mock and oracle details sit under "Technical details".
