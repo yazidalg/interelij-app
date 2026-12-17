@@ -68,9 +68,16 @@ test("home, program, login, lookup and new program pages in the dashboard theme"
     await installStewardBridge(context, () => steward);
     await page.getByRole("button", { name: "Sign in with Freighter" }).click();
     await expect(page.getByRole("group", { name: "House of worship" })).toBeVisible();
+    // Step 1 of 4: place and target (with the USDC estimate), then the stages.
+    await page.getByLabel("Name").fill("E2E onboarding check");
+    await page.getByLabel("City").fill("Bandung");
+    await page.getByLabel("What the funds are for").fill("Checking the new program steps.");
     await page.getByLabel("Rupiah target").fill("326000");
-    await page.getByLabel("Rupiah", { exact: true }).first().fill("163000");
+    await expect(page.getByTestId("usdc-estimate")).toBeVisible();
     await shot("new-program-form");
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByLabel("Rupiah", { exact: true }).first().fill("163000");
+    await expect(page.getByText(/Allocated .* stage 1 50%, stage 2 50%/)).toBeVisible();
     await page.request.post("/api/auth/logout");
   }
 });

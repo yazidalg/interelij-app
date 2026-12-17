@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Icon, Ring, type IconName } from "@/components/proto/icon";
+import { FlashToast } from "@/components/proto/flash-toast";
 import { useDonorProfile } from "@/lib/donor-profile";
 import { LangSwitch, useLang } from "@/lib/i18n";
 
@@ -73,6 +74,7 @@ export function DonorShell({ children }: { children: ReactNode }) {
       </header>
       <main className={`dmain${home ? " dmain-home" : ""}`} id="main">
         {children}
+        <FlashToast />
       </main>
       <footer className="dfoot">
         {t(

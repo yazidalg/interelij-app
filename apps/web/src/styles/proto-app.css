@@ -457,3 +457,6 @@
 /* Empty states get an icon above the title */
 .ij-dash .ij-proto .empty-ic { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-bottom: 8px; border-radius: 50%; background: var(--surface); color: var(--ink); }
 .ij-dash .ij-proto .empty-ic svg { width: 22px; height: 22px; }
+
+/* One-shot toast after a navigation (e.g. "Program created"), top right on wide screens, above the nav on phones */
+.ij-dash .flash-toast { position: fixed; z-index: 40; top: calc(var(--top, 64px) + 12px); right: 16px; width: min(380px, calc(100vw - 32px)); display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-shadow: 0 16px 40px -20px #000; }
