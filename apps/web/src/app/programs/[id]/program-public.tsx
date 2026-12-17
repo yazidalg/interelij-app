@@ -200,7 +200,7 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
         <header className="panel-head">
           <h2>{t("Verify on Stellar", "Periksa di Stellar")}</h2>
         </header>
-        <dl className="kv">
+        <dl className="kv kv-rows">
           <div>
             <dt>{t("Escrow contract", "Kontrak escrow")}</dt>
             <dd>
@@ -232,28 +232,27 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
             </dd>
           </div>
         </dl>
-        {donations.length > 0 && (
-          <>
-            <h3 className="sub-h">{t("Donations", "Donasi")}</h3>
-            <p className="hint">{t("Amounts and transactions only. Who gave is never shown.", "Hanya jumlah dan transaksi. Siapa pemberinya tidak pernah ditampilkan.")}</p>
-            <div className="table-wrap">
-              <table className="table">
-                <tbody>
-                  {donations.map((d) => (
-                    <tr key={d.txHash}>
-                      <td className="mono">{formatUsdc(d.amountUsdc)}</td>
-                      <td className="subtle">{fmtDate(d.createdAt, locale)}</td>
-                      <td className="num">
-                        <Ext href={expert.tx(d.txHash)}>{shortId(d.txHash)}</Ext>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
       </section>
+
+      {donations.length > 0 && (
+        <section className="panel">
+          <header className="panel-head">
+            <div>
+              <h2>{t("Donations in", "Donasi masuk")}</h2>
+              <p className="panel-sub">{t("Amounts and transactions only. Who gave is never shown.", "Hanya jumlah dan transaksi. Siapa pemberinya tidak pernah ditampilkan.")}</p>
+            </div>
+          </header>
+          <ul className="don-list">
+            {donations.map((d) => (
+              <li key={d.txHash}>
+                <span className="mono tx-amount">{formatUsdc(d.amountUsdc)}</span>
+                <span className="subtle">{fmtDate(d.createdAt, locale)}</span>
+                <Ext href={expert.tx(d.txHash)}>{shortId(d.txHash)}</Ext>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

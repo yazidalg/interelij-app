@@ -365,3 +365,18 @@
 .ij-dash .ij-proto .flow-chart svg text { stroke: none; font-weight: 400; }
 .ij-dash .ij-proto .flow-chart svg .dot { stroke: var(--card); stroke-width: 2; }
 .ij-dash .ij-proto .hp-address-line span { flex: 1 1 200px; }
+
+/* Program page, lower panels: one row per item with a hairline between, aligned with the panel's padding */
+.ij-dash .ij-proto .kv-rows { gap: 0; }
+.ij-dash .ij-proto .kv-rows > div { grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); align-items: baseline; padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.ij-dash .ij-proto .kv-rows > div:first-child { border-top: 0; padding-top: 4px; }
+.ij-dash .ij-proto .don-list { list-style: none; padding: 0; margin: 0; }
+.ij-dash .ij-proto .don-list li { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(70px, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-soft); font-size: 14px; }
+.ij-dash .ij-proto .don-list li:first-child { border-top: 0; padding-top: 4px; }
+.ij-dash .ij-proto .tx-amount { font-weight: 600; }
+@media (max-width: 640px) {
+  .ij-dash .ij-proto .kv-rows > div { grid-template-columns: 1fr; gap: 2px; }
+  .ij-dash .ij-proto .don-list li { grid-template-columns: 1fr auto; }
+  .ij-dash .ij-proto .don-list li .subtle { grid-column: 1; grid-row: 2; font-size: 13px; margin-top: -8px; }
+  .ij-dash .ij-proto .don-list li a { grid-column: 2; grid-row: 1 / span 2; }
+}
