@@ -8,8 +8,10 @@ import type { T } from "@/lib/i18n";
 import { formatFiat } from "@/lib/asean";
 import { faith, formatUsdc } from "@/lib/program";
 import { townShort } from "@/lib/places";
+import { houseId } from "@/lib/house";
 
 // One program in the donor list (the prototype's "hrow" card). Real numbers: raised = escrow balance plus released.
+// The picture and the title open the house of worship's public profile; "Details" opens this program's stages.
 
 export const pctOf = (p: DashProgram) => (p.totalUsdc ? Math.min(100, Math.round((p.raisedUsdc / p.totalUsdc) * 100)) : 0);
 
@@ -18,10 +20,11 @@ export function ProgramRow({ p, dist, t, onFocus }: { p: DashProgram; dist: numb
   const following = profile.follows.includes(p.id);
   const pct = pctOf(p);
   const released = p.stages.filter((s) => s.status === "released").length;
+  const house = `/houses/${houseId(p.stewards)}`;
   const toggle = () => saveProfile({ follows: following ? profile.follows.filter((x) => x !== p.id) : [...profile.follows, p.id] });
   return (
     <article className="hrow" data-pid={p.id} tabIndex={-1} onMouseEnter={() => onFocus?.(true)} onMouseLeave={() => onFocus?.(false)}>
-      <Link className="hrow-img" href={`/programs/${p.id}`} aria-hidden="true" tabIndex={-1}>
+      <Link className="hrow-img" href={house} aria-hidden="true" tabIndex={-1}>
         <Ring />
       </Link>
       <div className="hrow-body">
@@ -31,7 +34,9 @@ export function ProgramRow({ p, dist, t, onFocus }: { p: DashProgram; dist: numb
           {dist !== null && ` · ${dist < 1 ? "<1" : Math.round(dist)} km`}
         </p>
         <h3>
-          <Link href={`/programs/${p.id}`}>{p.name}</Link>
+          <Link href={house} title={t("House of worship profile", "Profil rumah ibadah")}>
+            {p.name}
+          </Link>
         </h3>
         <p className="hrow-prog">{p.description}</p>
         <div className="hrow-bar">
