@@ -4,23 +4,23 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { DonateSheet } from "@/components/donate-panel";
 import { Icon } from "@/components/proto/icon";
-import { InfoTip } from "@/components/proto/info-tip";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { expert, shortId } from "@/lib/config";
 import { saveProfile, useDonorProfile } from "@/lib/donor-profile";
 import { fmtDate, useLang } from "@/lib/i18n";
-import { rateSource, useFiatRate } from "@/lib/use-rate";
-import { fiatToUsdc, formatFiat } from "@/lib/asean";
-import { currencyWord, faith, formatUsdc } from "@/lib/program";
+import { formatFiat } from "@/lib/asean";
+import { formatUsdc } from "@/lib/program";
 import type { ProgramView } from "@/lib/server/program-view";
 import { houseId } from "@/lib/house";
 import { stagePhase } from "@/lib/stage-phase";
 import { MoneyPath } from "./money-path";
-import { activeStage, ActionsCard, EscrowOverview, programStatus, RoleTag, StewardsCard, TimingCard, useRole, useStatusLine } from "./program-detail-parts";
+import { activeStage, ActionsCard, EscrowOverview, programStatus, StewardsCard, TimingCard, useRole, useStatusLine } from "./program-detail-parts";
 
-// One program on the house page's Program tab (old /programs/[id] links forward here). The page answers three
-// questions in order: what is this and can I give (one card, one Donate), where does my money go (one list of
-// stages with their proof), and can I check it (one fold for verifiers). Stewards also get their actions card.
+// One program on the house page's Program tab (old /programs/[id] links forward here), in three parts:
+//   The problem          what is broken and why money is needed, how much, one Donate
+//   Transparency         where the money goes: status, stages with proof, Verify on Stellar folded at the end
+//   Who is accountable   the stewards (avatar, address, who signed) who must agree on every payment
+// Stewards also get their actions card.
 
 const Ext = ({ href, children }: { href: string; children: ReactNode }) => (
   <a className="mono" href={href} target="_blank" rel="noreferrer">
@@ -34,7 +34,6 @@ export function ProgramSection({ view, onHistory }: { view: ProgramView; onHisto
   const profile = useDonorProfile();
   const [copied, setCopied] = useState(false);
   const { program: p, escrow, donations } = view;
-  const rate = useFiatRate(p.currency);
   const money = (n: number) => formatFiat(n, p.currency);
   const following = profile.follows.includes(p.id);
   const steward = useStewardWallet();
@@ -71,95 +70,16 @@ export function ProgramSection({ view, onHistory }: { view: ProgramView; onHisto
     setGiving(true);
   }
 
-  return (
-    <>
-      <section className="pcard" aria-labelledby="pcard-h">
-        <p className="pcard-meta">
-          <span className="hrow-faith">{faith(p.worshipType).label}</span>
-          {p.city} · {t("since", "sejak")} {fmtDate(p.createdAt, locale)}
-          <RoleTag role={role} t={t} />
-        </p>
-        <h2 id="pcard-h" className="pcard-title">
-          {p.name}
-        </h2>
-        <p className="pcard-desc">{p.description}</p>
-
-        <div className="pcard-progress">
-          <p>
-            <span className="mono pcard-raised">{raised !== null ? money(raised * p.fiatPerUsdc) : t("Unavailable", "Tidak terbaca")}</span>{" "}
-            <span className="subtle">
-              {t("of", "dari")} {money(p.targetFiat)}
-            </span>
-          </p>
-          <span className="bar">
-            <span style={{ width: `${pct}%` }} />
-          </span>
-          <p className="subtle">
-            {pct}% · {t(`${donations.length} donations`, `${donations.length} donasi`)}
-            {rate && (
-              <>
-                {" · "}
-                {t(`today 1 USDC ≈ ${money(rate.perUsdc)}`, `hari ini 1 USDC ≈ ${money(rate.perUsdc)}`)}
-                <InfoTip label={t("About the rate", "Tentang kurs")}>
-                  {t(
-                    `Target ${money(p.targetFiat)}, about ${formatUsdc(fiatToUsdc(p.targetFiat, p.fiatPerUsdc))} at the rate of ${money(p.fiatPerUsdc)} per USDC used when the program was created. Today's rate: ${rateSource(rate, t)}. Gifts are held in USDC; ${currencyWord(p.currency)} is paid out at the provider's rate.`,
-                    `Target ${money(p.targetFiat)}, sekitar ${formatUsdc(fiatToUsdc(p.targetFiat, p.fiatPerUsdc))} dengan kurs ${money(p.fiatPerUsdc)} per USDC saat program dibuat. Kurs hari ini: ${rateSource(rate, t)}. Donasi disimpan dalam USDC; ${currencyWord(p.currency)} dibayarkan dengan kurs penyedia.`,
-                  )}
-                </InfoTip>
-              </>
-            )}
-          </p>
-        </div>
-        {!escrow && <p className="form-err">{t("Could not read the escrow from Trustless Work right now.", "Escrow belum bisa dibaca dari Trustless Work saat ini.")}</p>}
-
-        <p className={`pcard-status${line.warn ? " is-warn" : ""}`}>
-          <span className={`pill ${status.pill}`}>{t(status.en, status.id)}</span>
-          <span>{line.text}</span>
-        </p>
-
-        <div className="pcard-actions">
-          <button ref={cardDonate} className="btn btn-primary pcard-donate" type="button" onClick={toDonate}>
-            {t("Donate", "Donasi")}
-          </button>
-          <button
-            className={`icon-btn pcard-icon${following ? " is-on" : ""}`}
-            type="button"
-            aria-pressed={following}
-            aria-label={following ? t("Following", "Diikuti") : t("Follow", "Ikuti")}
-            title={following ? t("Following", "Diikuti") : t("Follow", "Ikuti")}
-            onClick={() => saveProfile({ follows: following ? profile.follows.filter((x) => x !== p.id) : [...profile.follows, p.id] })}
-          >
-            <Icon name={following ? "approvals" : "plus"} />
-          </button>
-          <button
-            className="icon-btn pcard-icon"
-            type="button"
-            aria-label={copied ? t("Link copied", "Tautan tersalin") : t("Share", "Bagikan")}
-            title={copied ? t("Link copied", "Tautan tersalin") : t("Share", "Bagikan")}
-            onClick={() =>
-              navigator.clipboard
-                .writeText(`${window.location.origin}/houses/${houseId(p.stewards)}?program=${p.id}#keuangan`)
-                .then(() => setCopied(true), () => setCopied(false))
-            }
-          >
-            <Icon name={copied ? "check" : "share"} />
-          </button>
-        </div>
-      </section>
-
-      {role === "steward" && <ActionsCard view={view} index={active} role={role} onDonate={toDonate} />}
-
-      <MoneyPath view={view} role={role} />
-
-      {/* For verifiers and judges: every address, figure and date, folded under one heading. */}
-      <details className="panel verify-fold">
+  // For verifiers and judges: every figure, address, date and donation, folded at the end of Transparency.
+  const VERIFY = (
+      <details className="verify-fold">
         <summary className="panel-head cursor-pointer">
           <div>
             <h2>{t("Verify on Stellar", "Periksa di Stellar")}</h2>
             <p className="panel-sub">
               {t(
-                "For verifiers: escrow figures, accounts, stewards, dates and every donation. Tap to open.",
-                "Untuk pemeriksa: angka escrow, akun, pengurus, tanggal dan setiap donasi. Ketuk untuk membuka.",
+                "For verifiers: escrow figures, accounts, dates and every donation. Tap to open.",
+                "Untuk pemeriksa: angka escrow, akun, tanggal dan setiap donasi. Ketuk untuk membuka.",
               )}
             </p>
           </div>
@@ -198,7 +118,6 @@ export function ProgramSection({ view, onHistory }: { view: ProgramView; onHisto
               </dd>
             </div>
           </dl>
-          <StewardsCard view={view} index={active} />
           <TimingCard view={view} index={active} />
           {donations.length > 0 && (
             <section className="panel">
@@ -221,6 +140,80 @@ export function ProgramSection({ view, onHistory }: { view: ProgramView; onHisto
           )}
         </div>
       </details>
+  );
+
+  return (
+    <>
+      <section className="pcard" aria-labelledby="pcard-h">
+        <p className="eyebrow">{t("The problem", "Masalahnya")}</p>
+        <h2 id="pcard-h" className="pcard-title">
+          {p.name}
+        </h2>
+        <p className="pcard-desc">{p.description}</p>
+
+        <div className="pcard-progress">
+          <p>
+            <span className="mono pcard-raised">{raised !== null ? money(raised * p.fiatPerUsdc) : t("Unavailable", "Tidak terbaca")}</span>{" "}
+            <span className="subtle">
+              {t("of", "dari")} {money(p.targetFiat)}
+            </span>
+          </p>
+          <span className="bar">
+            <span style={{ width: `${pct}%` }} />
+          </span>
+          <p className="subtle">
+            {pct}% · {t(`${donations.length} donations`, `${donations.length} donasi`)}
+          </p>
+        </div>
+        {!escrow && <p className="form-err">{t("Could not read the escrow from Trustless Work right now.", "Escrow belum bisa dibaca dari Trustless Work saat ini.")}</p>}
+
+
+        <div className="pcard-actions">
+          <button ref={cardDonate} className="btn btn-primary pcard-donate" type="button" onClick={toDonate}>
+            {t("Donate", "Donasi")}
+          </button>
+          <button
+            className={`icon-btn pcard-icon${following ? " is-on" : ""}`}
+            type="button"
+            aria-pressed={following}
+            aria-label={following ? t("Following", "Diikuti") : t("Follow", "Ikuti")}
+            title={following ? t("Following", "Diikuti") : t("Follow", "Ikuti")}
+            onClick={() => saveProfile({ follows: following ? profile.follows.filter((x) => x !== p.id) : [...profile.follows, p.id] })}
+          >
+            <Icon name={following ? "approvals" : "plus"} />
+          </button>
+          <button
+            className="icon-btn pcard-icon"
+            type="button"
+            aria-label={copied ? t("Link copied", "Tautan tersalin") : t("Share", "Bagikan")}
+            title={copied ? t("Link copied", "Tautan tersalin") : t("Share", "Bagikan")}
+            onClick={() =>
+              navigator.clipboard
+                .writeText(`${window.location.origin}/houses/${houseId(p.stewards)}?program=${p.id}#keuangan`)
+                .then(() => setCopied(true), () => setCopied(false))
+            }
+          >
+            <Icon name={copied ? "check" : "share"} />
+          </button>
+        </div>
+      </section>
+
+      {role === "steward" && <ActionsCard view={view} index={active} role={role} onDonate={toDonate} />}
+
+      <MoneyPath
+        view={view}
+        role={role}
+        lead={
+          <p className={`pcard-status mp-lead${line.warn ? " is-warn" : ""}`}>
+            <span className={`pill ${status.pill}`}>{t(status.en, status.id)}</span>
+            <span>{line.text}</span>
+          </p>
+        }
+        footer={VERIFY}
+      />
+
+      <StewardsCard view={view} index={active} />
+
 
       {onHistory && (
         <p className="hp-center">

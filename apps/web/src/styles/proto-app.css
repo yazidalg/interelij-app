@@ -574,3 +574,10 @@
 .ij-dash .ij-proto .mp-details[open] > summary { margin-bottom: 8px; }
 .ij-dash .ij-proto .mp-details > ol { list-style: none; margin: 0; padding: 0; }
 .ij-dash .ij-proto .verify-fold .panel { box-shadow: none; }
+
+/* Program tab, three parts: the status line opens Transparency, Verify on Stellar closes it; steward avatars */
+.ij-dash .ij-proto .mp-lead { margin-bottom: 4px; }
+.ij-dash .ij-proto .money-path .verify-fold { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.ij-dash .ij-proto .money-path .verify-fold > summary h2 { font-size: 17px; }
+.ij-dash .steward-ava { flex: none; display: block; border-radius: 50%; }
+.ij-dash .ij-proto .hp-avatar-img { margin: 0 auto 6px; }

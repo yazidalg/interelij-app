@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { openDocs } from "@/components/doc-viewer";
 import { StageCard } from "@/components/stage/stage-card";
 import { formatFiat } from "@/lib/asean";
@@ -59,13 +60,15 @@ function actionable(view: ProgramView, i: number, role: Role): boolean {
   );
 }
 
-export function MoneyPath({ view, role }: { view: ProgramView; role: Role }) {
+/** `lead`: what is happening now, above the stages; `footer`: the verifier fold, after them. */
+export function MoneyPath({ view, role, lead, footer }: { view: ProgramView; role: Role; lead?: ReactNode; footer?: ReactNode }) {
   const { t } = useLang();
   const p = view.program;
   return (
     <section className="panel money-path" aria-labelledby="money-path-h">
       <header className="panel-head">
         <div>
+          <p className="eyebrow">{t("Transparency", "Transparansi")}</p>
           <h2 id="money-path-h">{t("Where your money goes", "Ke mana uangmu pergi")}</h2>
           <p className="panel-sub">
             {t(
@@ -75,6 +78,7 @@ export function MoneyPath({ view, role }: { view: ProgramView; role: Role }) {
           </p>
         </div>
       </header>
+      {lead}
       <ol className="mp-list">
         {p.stages.map((stage, i) => {
           const v = view.stages[i];
@@ -136,6 +140,7 @@ export function MoneyPath({ view, role }: { view: ProgramView; role: Role }) {
           );
         })}
       </ol>
+      {footer}
     </section>
   );
 }

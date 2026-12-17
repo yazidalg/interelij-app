@@ -2,8 +2,9 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/proto/icon";
+import { StewardAvatar } from "@/components/proto/steward-avatar";
 import { expert, shortId } from "@/lib/config";
-import { fmtDate, useLang, type T } from "@/lib/i18n";
+import { fmtDate, useLang } from "@/lib/i18n";
 import { formatFiat } from "@/lib/asean";
 import { formatUsdc } from "@/lib/program";
 import { notesForProgram } from "@/lib/notes";
@@ -44,21 +45,6 @@ export function useRole(view: ProgramView, stewardAddress: string | null): Role 
   );
   if (stewardAddress && view.program.stewards.includes(stewardAddress)) return "steward";
   return donor ? "donor" : "visitor";
-}
-
-const ROLE: Record<Role, [string, string]> = {
-  steward: ["You are a steward", "Anda pengurus"],
-  donor: ["You gave to this program", "Anda donatur program ini"],
-  visitor: ["Visitor", "Pengunjung"],
-};
-
-export function RoleTag({ role, t }: { role: Role; t: T }) {
-  return (
-    <span className="pill pill-locked inline-flex items-center gap-1">
-      <Icon name={role === "steward" ? "board" : role === "donor" ? "donations" : "eye"} className="size-3.5" />
-      {t(...ROLE[role])}
-    </span>
-  );
 }
 
 /** One plain sentence on where the program is now (the program card's status line), and whether it needs care. */
@@ -155,7 +141,8 @@ export function EscrowOverview({ view }: { view: ProgramView }) {
   );
 }
 
-/** The program's stewards, each with a copy button, and a check on those who signed the active stage's approval. */
+/** "Who is accountable": the program's stewards, each with their avatar, address (copy) and, for the active stage,
+ *  a check when they have signed. */
 export function StewardsCard({ view, index }: { view: ProgramView; index: number }) {
   const { t } = useLang();
   const [copied, setCopied] = useState<string | null>(null);
@@ -164,14 +151,15 @@ export function StewardsCard({ view, index }: { view: ProgramView; index: number
   const signers = new Set(state?.approval?.signers ?? []);
   const approvedOnChain = !!state?.approveTxHash;
   return (
-    <section className="panel">
+    <section className="panel" aria-labelledby="accountable-h">
       <header className="panel-head">
         <div>
-          <h2>{t("Stewards", "Pengurus")}</h2>
+          <p className="eyebrow">{t("Who is accountable", "Yang bertanggung jawab")}</p>
+          <h2 id="accountable-h">{t(`The ${p.stewards.length} stewards`, `${p.stewards.length} pengurus`)}</h2>
           <p className="panel-sub">
             {t(
-              `${p.approvalsTarget} of ${p.stewards.length} must sign to release a stage. Signatures for stage ${index + 1}:`,
-              `${p.approvalsTarget} dari ${p.stewards.length} harus menandatangani untuk mencairkan tahap. Tanda tangan tahap ${index + 1}:`,
+              `Every payment needs ${p.approvalsTarget} of their ${p.stewards.length} signatures on Stellar; none of them can move money alone. Signatures for stage ${index + 1} are marked.`,
+              `Setiap pembayaran perlu ${p.approvalsTarget} dari ${p.stewards.length} tanda tangan mereka di Stellar; tidak ada yang bisa memindahkan uang sendirian. Tanda tangan tahap ${index + 1} ditandai.`,
             )}
           </p>
         </div>
@@ -181,6 +169,7 @@ export function StewardsCard({ view, index }: { view: ProgramView; index: number
           const did = signers.has(s);
           return (
             <li key={s} className="flex items-center gap-3 rounded-[12px] border px-3 py-2">
+              <StewardAvatar address={s} size={44} />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{t(`Steward ${i + 1}`, `Pengurus ${i + 1}`)}</span>
                 <a className="mono block truncate text-xs underline" href={expert.account(s)} target="_blank" rel="noreferrer" title={s}>

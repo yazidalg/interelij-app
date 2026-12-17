@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/proto/icon";
+import { StewardAvatar } from "@/components/proto/steward-avatar";
 import { useDonorWallet } from "@/components/wallet/donor-wallet";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { useDonorProfile } from "@/lib/donor-profile";
@@ -88,13 +89,13 @@ export function AccountMenu({ look }: { look: "bar" | "block" }) {
     <div className={`acct acct-${look}`} ref={box}>
       {look === "bar" ? (
         <button type="button" className="acct-pill" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} title={address}>
-          <Identicon address={address} size={22} />
+          {kind === "steward" ? <StewardAvatar address={address} size={22} /> : <Identicon address={address} size={22} />}
           <span className="mono">{shortId(address)}</span>
           <Icon name="chev" className="acct-chev" />
         </button>
       ) : (
         <div className="acct-card">
-          <Identicon address={address} size={40} />
+          {kind === "steward" ? <StewardAvatar address={address} size={40} /> : <Identicon address={address} size={40} />}
           <span className="acct-text">
             <span className="acct-name">
                   {name} <span className={`acct-role acct-role-${kind}`}>{role}</span>
@@ -117,7 +118,7 @@ export function AccountMenu({ look }: { look: "bar" | "block" }) {
         <div className="acct-pop" role="menu">
           {look === "bar" && (
             <div className="acct-card acct-card-pop">
-              <Identicon address={address} size={40} />
+              {kind === "steward" ? <StewardAvatar address={address} size={40} /> : <Identicon address={address} size={40} />}
               <span className="acct-text">
                 <span className="acct-name">
                   {name} <span className={`acct-role acct-role-${kind}`}>{role}</span>

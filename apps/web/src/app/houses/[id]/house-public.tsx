@@ -16,6 +16,7 @@ import { fmtDate, useLang, type T } from "@/lib/i18n";
 import { townShort } from "@/lib/places";
 import { faith } from "@/lib/program";
 import type { HouseView } from "@/lib/server/houses";
+import { StewardAvatar } from "@/components/proto/steward-avatar";
 import { HouseFinance, HouseHistory } from "./house-finance";
 
 // Leaflet touches window on import: load the city map only in the browser.
@@ -350,9 +351,7 @@ export function HousePublic({ house }: { house: HouseView }) {
               <ul className="hp-grid hp-people">
                 {house.stewards.map((s, i) => (
                   <li key={s} className="hp-card">
-                    <span className="hp-avatar" aria-hidden="true">
-                      P{i + 1}
-                    </span>
+                    <StewardAvatar address={s} size={64} className="hp-avatar-img" />
                     <p className="hp-person">{t(`Steward ${i + 1}`, `Pengurus ${i + 1}`)}</p>
                     <p className="hp-role mono">{shortId(s)}</p>
                     <a className="hp-view" href={expert.account(s)} target="_blank" rel="noreferrer">
