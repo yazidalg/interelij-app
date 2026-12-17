@@ -38,9 +38,7 @@ export function PayoutPanel({ programId, index, payout }: { programId: string; i
         <span className="whitespace-nowrap">{currency === "IDR" ? t("Rupiah payout", "Pembayaran rupiah") : t(`${word} payout`, `Pembayaran ${word}`)}</span>
         {payout.mock && (
           <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
-            {GAIAN_CURRENCIES.includes(currency)
-              ? t("MOCK: Gaian sandbox unavailable", "MOCK: sandbox Gaian tidak tersedia")
-              : t(`MOCK: Gaian does not pay out in ${word}`, `MOCK: Gaian belum membayar dalam ${word}`)}
+            {t(`Demo: ${word} payout simulated`, `Demo: pembayaran ${word} disimulasikan`)}
           </span>
         )}
       </p>
@@ -52,37 +50,50 @@ export function PayoutPanel({ programId, index, payout }: { programId: string; i
         Status: <span className="font-medium">{payout.status}</span>
         {!done && "…"}
       </p>
-      <p>
-        {payout.oracle ? (
-          <>
-            USDC/USD oracle: {payout.oracle.usdcUsd.toFixed(4)}{" "}
-            <a className="underline" href={expert.contract(payout.oracle.contractId)} target="_blank" rel="noreferrer">
-              (Reflector
-            </a>
-            , {new Date(payout.oracle.timestamp).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })})
-            {payout.oracle.stale && <span className="text-destructive"> {t("stale reading", "data kedaluwarsa")}</span>}
-          </>
-        ) : (
-          t("USDC/USD oracle: unavailable at payout time", "Oracle USDC/USD: tidak tersedia saat pembayaran")
-        )}
-      </p>
-      <p className="text-muted-foreground">
-        {t(
-          `Reflector has no ${word} feed on testnet, so the ${word} rate above is the payout provider's quote, not an oracle rate.`,
-          `Reflector belum punya feed ${word} di testnet, jadi kurs ${word} di atas adalah kutipan penyedia pembayaran, bukan kurs oracle.`,
-        )}
-      </p>
-      {payout.depositTxHash && (
-        <p>
-          <a className="underline" href={expert.tx(payout.depositTxHash)} target="_blank" rel="noreferrer">
-            {t("USDC sent from the payout account", "USDC dikirim dari rekening pembayaran")}
-          </a>
-          {payout.mock && t(` (real testnet transfer; the ${word} settlement is simulated)`, ` (transfer testnet nyata; penyelesaian ${word} disimulasikan)`)}
-        </p>
-      )}
-      <p className="text-muted-foreground">
-        {t(`Order ${payout.orderId}. Paid to the sandbox test QR, not a real vendor.`, `Order ${payout.orderId}. Dibayar ke QR uji sandbox, bukan toko sungguhan.`)}
-      </p>
+      {/* What verifiers and judges check; folded so donors see the amount, not the plumbing. */}
+      <details>
+        <summary className="cursor-pointer text-muted-foreground">{t("Technical details", "Detail teknis")}</summary>
+        <div className="mt-1 flex flex-col gap-1">
+          {payout.mock && (
+            <p className="text-muted-foreground">
+              {GAIAN_CURRENCIES.includes(currency)
+                ? t("MOCK: Gaian sandbox unavailable.", "MOCK: sandbox Gaian tidak tersedia.")
+                : t(`MOCK: Gaian does not pay out in ${word}.`, `MOCK: Gaian belum membayar dalam ${word}.`)}
+            </p>
+          )}
+          <p>
+            {payout.oracle ? (
+              <>
+                USDC/USD oracle: {payout.oracle.usdcUsd.toFixed(4)}{" "}
+                <a className="underline" href={expert.contract(payout.oracle.contractId)} target="_blank" rel="noreferrer">
+                  (Reflector
+                </a>
+                , {new Date(payout.oracle.timestamp).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })})
+                {payout.oracle.stale && <span className="text-destructive"> {t("stale reading", "data kedaluwarsa")}</span>}
+              </>
+            ) : (
+              t("USDC/USD oracle: unavailable at payout time", "Oracle USDC/USD: tidak tersedia saat pembayaran")
+            )}
+          </p>
+          <p className="text-muted-foreground">
+            {t(
+              `Reflector has no ${word} feed on testnet, so the ${word} rate above is the payout provider's quote, not an oracle rate.`,
+              `Reflector belum punya feed ${word} di testnet, jadi kurs ${word} di atas adalah kutipan penyedia pembayaran, bukan kurs oracle.`,
+            )}
+          </p>
+          {payout.depositTxHash && (
+            <p>
+              <a className="underline" href={expert.tx(payout.depositTxHash)} target="_blank" rel="noreferrer">
+                {t("USDC sent from the payout account", "USDC dikirim dari rekening pembayaran")}
+              </a>
+              {payout.mock && t(` (real testnet transfer; the ${word} settlement is simulated)`, ` (transfer testnet nyata; penyelesaian ${word} disimulasikan)`)}
+            </p>
+          )}
+          <p className="text-muted-foreground">
+            {t(`Order ${payout.orderId}. Paid to the sandbox test QR, not a real vendor.`, `Order ${payout.orderId}. Dibayar ke QR uji sandbox, bukan toko sungguhan.`)}
+          </p>
+        </div>
+      </details>
     </div>
   );
 }

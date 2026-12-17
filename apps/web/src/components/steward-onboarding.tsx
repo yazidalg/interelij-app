@@ -7,7 +7,7 @@ import { WalletConnectStatus } from "@/components/wallet/walletconnect-notice";
 import { useLang } from "@/lib/i18n";
 import { InfoTip } from "@/components/proto/info-tip";
 
-const FREIGHTER_URL = "https://www.freighter.app";
+export const FREIGHTER_URL = "https://www.freighter.app";
 
 /**
  * First stop for someone arriving from the landing page's "Register a house of worship": explains what

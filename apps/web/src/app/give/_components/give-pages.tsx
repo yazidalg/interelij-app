@@ -78,7 +78,10 @@ export function GiveExplore({ data }: { data: DashboardData }) {
             list.map(({ p, d }) => <ProgramRow key={p.id} p={p} dist={d} t={t} onFocus={(on) => setHot(on ? p.id : null)} />)
           ) : (
             <div className="empty">
-              <p className="empty-title">{t("Nothing matches", "Tidak ada yang cocok")}</p>
+              <span className="empty-ic" aria-hidden="true">
+            <Icon name="search" />
+          </span>
+          <p className="empty-title">{t("Nothing matches", "Tidak ada yang cocok")}</p>
               <p>
                 {only
                   ? t(`No ${FAITHS[only].label} program is registered yet.`, `Belum ada program ${FAITHS[only].label} yang terdaftar.`)
@@ -163,14 +166,17 @@ export function GiveMine() {
             </>
           ) : (
             <>
-              <p className="wcard-label">{t("No wallet yet", "Belum ada dompet")}</p>
-              <p className="wcard-empty">{t("Created with your passkey. No seed phrase, fees sponsored.", "Dibuat dengan passkey. Tanpa seed phrase, biaya ditanggung.")}</p>
-              <button className="btn wcard-btn" type="button" onClick={wallet.create} disabled={wallet.status !== "idle"}>
-                <Icon name="lock" />
-                {wallet.status === "working" ? t("Waiting for passkey…", "Menunggu passkey…") : t("Create wallet", "Buat dompet")}
-              </button>
+              {/* First visit: send them to a house of worship; the wallet is set up there, when they give. */}
+              <p className="wcard-label">{t("No gifts yet", "Belum ada donasi")}</p>
+              <p className="wcard-empty">
+                {t("Find a house of worship to support. Your gifts show up here, with where the money is.", "Cari rumah ibadah untuk dibantu. Donasimu muncul di sini, lengkap dengan posisi uangnya.")}
+              </p>
+              <Link className="btn wcard-btn" href="/give/explore">
+                <Icon name="donations" />
+                {t("Find a house of worship", "Cari rumah ibadah")}
+              </Link>
               <button className="link-btn" type="button" onClick={wallet.connect} disabled={wallet.status !== "idle"}>
-                {t("Use an existing passkey", "Pakai passkey yang sudah ada")}
+                {wallet.status === "working" ? t("Waiting for fingerprint or face…", "Menunggu sidik jari atau wajah…") : t("I've given before on this device", "Saya pernah berdonasi di perangkat ini")}
               </button>
             </>
           )}
@@ -188,12 +194,12 @@ export function GiveMine() {
           <ul className="legend-list">
             <li>
               <span className="key key-released" />
-              {t("Released to the payout account", "Sudah dicairkan ke rekening pembayaran")}
+              {t("Paid out for the work", "Sudah dibayarkan untuk pekerjaan")}
               <b className="mono">{formatUsdc(paid)}</b>
             </li>
             <li>
               <span className="key key-locked" />
-              {t("Waiting in escrow", "Menunggu di escrow")}
+              {t("Held safely, waiting for the stewards", "Ditahan aman, menunggu pengurus")}
               <b className="mono">{formatUsdc(total - paid)}</b>
             </li>
           </ul>
@@ -202,7 +208,7 @@ export function GiveMine() {
             <label className="sr" htmlFor="add-code">
               {t("Receipt code", "Kode kuitansi")}
             </label>
-            <input id="add-code" className="field mono" placeholder="IJ-7K3F" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} />
+            <input id="add-code" className="field mono" placeholder={t("e.g. IJ-7K3F", "mis. IJ-7K3F")} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} />
             <button className="btn btn-quiet btn-sm" type="submit">
               <Icon name="plus" />
               {t("Add a code", "Tambah kode")}
@@ -255,6 +261,9 @@ export function GiveMine() {
         ))
       ) : (
         <div className="empty">
+          <span className="empty-ic" aria-hidden="true">
+            <Icon name="donations" />
+          </span>
           <p className="empty-title">{t("No receipts yet", "Belum ada kuitansi")}</p>
           <p>
             {t(
@@ -320,6 +329,9 @@ export function GiveNews({ data, feed }: { data: DashboardData; feed: FeedEvent[
         </div>
       ) : (
         <div className="empty">
+          <span className="empty-ic" aria-hidden="true">
+            <Icon name="activity" />
+          </span>
           <p className="empty-title">{t("No news yet", "Belum ada kabar")}</p>
         </div>
       )}

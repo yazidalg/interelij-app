@@ -55,6 +55,8 @@
 .ij-dash .ij-proto .panel.profile-photo { flex-direction: row; align-items: center; max-width: 560px; width: 100%; }
 .ij-dash .ij-proto .profile-photo .stage-actions { margin-top: 10px; }
 .ij-dash .ij-proto .profile-form ~ .panel { max-width: 560px; width: 100%; }
+/* Program cards have no picture (programs carry none; an empty box read as broken): text takes the full width */
+.ij-dash .ij-proto .hrow { grid-template-columns: minmax(0, 1fr); }
 /* The trust line is one sentence in the app (the prototype's was shorter): keep the lock icon inline with it */
 .ij-dash .ij-proto .hrow-trust { display: block; }
 .ij-dash .ij-proto .hrow-trust .inline-ic { display: inline-block; vertical-align: -3px; margin-right: 4px; }
@@ -395,3 +397,144 @@
   .ij-dash .ij-proto .prog-head .head-actions { width: 100%; }
   .ij-dash .ij-proto .prog-pick, .ij-dash .ij-proto .prog-pick select { width: 100%; min-width: 0; }
 }
+
+/* Phones: the program page's Donate bar, above the bottom navigation (see ProgramSection) */
+.ij-dash .ij-proto .donate-bar { display: none; }
+@media (max-width: 760px) {
+  .ij-dash .ij-proto .donate-bar { position: fixed; left: 12px; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 24; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); box-shadow: 0 12px 32px -16px #000; }
+  .ij-dash .ij-proto .donate-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+}
+
+/* Program detail (house page, Finance tab): context banner, two columns, escrow split bar, stage timeline */
+.ij-dash .ij-proto .ctx-banner { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.ij-dash .ij-proto .ctx-warn { border-color: color-mix(in oklab, var(--warn-ink) 30%, transparent); background: var(--warn-bg); color: var(--warn-ink); }
+.ij-dash .ij-proto .ctx-good { background: color-mix(in oklab, var(--ink) 8%, var(--card)); }
+.ij-dash .ij-proto .prog-cols { display: grid; gap: 16px; align-items: start; }
+.ij-dash .ij-proto .prog-main, .ij-dash .ij-proto .prog-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (min-width: 1024px) {
+  .ij-dash .ij-proto .prog-cols { grid-template-columns: minmax(0, 1fr) 340px; }
+  .ij-dash .ij-proto .prog-side { position: sticky; top: calc(var(--top) + 16px); }
+}
+.ij-dash .ij-proto .split-track { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--line-soft); }
+.ij-dash .ij-proto .split-locked { background: color-mix(in oklab, var(--ink) 35%, var(--card)); }
+.ij-dash .ij-proto .split-released { background: var(--ink); }
+.ij-dash .ij-proto .split-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.ij-dash .ij-proto .timeline { display: flex; flex-direction: column; }
+.ij-dash .ij-proto .tl-step { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; padding-bottom: 18px; }
+.ij-dash .ij-proto .tl-step:last-child { padding-bottom: 0; }
+.ij-dash .ij-proto .tl-step::before { content: ""; position: absolute; left: 11px; top: 26px; bottom: 2px; width: 2px; background: var(--line); }
+.ij-dash .ij-proto .tl-step:last-child::before { display: none; }
+.ij-dash .ij-proto .tl-step.is-done::before { background: var(--ink); }
+.ij-dash .ij-proto .tl-dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); display: flex; align-items: center; justify-content: center; color: var(--bg); }
+.ij-dash .ij-proto .tl-dot svg { width: 14px; height: 14px; }
+.ij-dash .ij-proto .tl-step.is-done .tl-dot { background: var(--ink); border-color: var(--ink); }
+.ij-dash .ij-proto .tl-step.is-current .tl-dot { border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in oklab, var(--ink) 12%, transparent); }
+
+/* Confirm screens (donate, request stage, approve, object, new program): stepper, review list, "Important" box.
+   Under .ij-dash so they work in the donor shell and on the plain pages alike. */
+.ij-dash .stepper { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.ij-dash .stepper li { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ink-soft); font-size: 13px; }
+.ij-dash .stepper li + li::before { content: ""; flex: 0 0 16px; height: 2px; background: var(--line); border-radius: 2px; }
+.ij-dash .stepper li.is-done + li::before { background: var(--ink); }
+.ij-dash .stepper-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--line); font-size: 12px; font-weight: 600; }
+.ij-dash .stepper-dot svg { width: 13px; height: 13px; }
+.ij-dash .stepper li.is-on { color: var(--ink); font-weight: 600; }
+.ij-dash .stepper li.is-on .stepper-dot { border-color: var(--ink); }
+.ij-dash .stepper li.is-done .stepper-dot { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.ij-dash .stepper-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 480px) { .ij-dash .stepper li:not(.is-on) .stepper-label { display: none; } }
+.ij-dash .review-box { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.ij-dash .review-box dl { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.ij-dash .review-box dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.ij-dash .review-box dt { color: var(--ink-soft); }
+.ij-dash .review-box dd { margin: 0; text-align: right; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.ij-dash .important-box { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 12px; border: 1px solid color-mix(in oklab, var(--warn-ink) 30%, transparent); background: var(--warn-bg); color: var(--warn-ink); }
+.ij-dash .important-box ul { margin: 0; padding-left: 18px; list-style: disc; display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+
+/* Program rows: the active stage's status pill and, when signatures are pending, the time left to sign */
+.ij-dash .ij-proto .hrow-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 2px 0; font-size: 13px; }
+.ij-dash .ij-proto .hrow-left { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft); }
+/* Empty states get an icon above the title */
+.ij-dash .ij-proto .empty-ic { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-bottom: 8px; border-radius: 50%; background: var(--surface); color: var(--ink); }
+.ij-dash .ij-proto .empty-ic svg { width: 22px; height: 22px; }
+
+/* One-shot toast after a navigation (e.g. "Program created"), top right on wide screens, above the nav on phones */
+.ij-dash .flash-toast { position: fixed; z-index: 40; top: calc(var(--top, 64px) + 12px); right: 16px; width: min(380px, calc(100vw - 32px)); display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-shadow: 0 16px 40px -20px #000; }
+
+/* Donor home, list first: compact header, list tools, program lines with dividers, "Showing all N" */
+.ij-dash .ij-proto .give-head { display: flex; flex-direction: column; gap: 10px; padding: 28px 0 8px; max-width: 760px; }
+.ij-dash .ij-proto .give-head h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -.02em; }
+.ij-dash .ij-proto .give-head h1 span { color: var(--ink-soft); }
+.ij-dash .ij-proto .list-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.ij-dash .ij-proto .list-search { position: relative; flex: 1 1 220px; display: flex; align-items: center; }
+.ij-dash .ij-proto .list-search svg { position: absolute; left: 12px; width: 16px; height: 16px; color: var(--ink-soft); pointer-events: none; }
+.ij-dash .ij-proto .list-search input { width: 100%; padding-left: 36px; }
+.ij-dash .ij-proto .plines { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); overflow: hidden; }
+.ij-dash .ij-proto .pline { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.ij-dash .ij-proto .pline + .pline { border-top: 1px solid var(--line-soft); }
+.ij-dash .ij-proto .pline:hover { background: color-mix(in oklab, var(--surface) 55%, var(--card)); }
+.ij-dash .ij-proto .pline-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ij-dash .ij-proto .pline h3 { font-size: 17px; font-weight: 600; }
+.ij-dash .ij-proto .pline h3 a { color: inherit; text-decoration: none; }
+.ij-dash .ij-proto .pline-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--ink-soft); }
+.ij-dash .ij-proto .pline-nums { font-size: 13px; }
+.ij-dash .ij-proto .pline-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.ij-dash .ij-proto .pline-open { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink); }
+.ij-dash .ij-proto .pline-open svg { width: 16px; height: 16px; }
+.ij-dash .ij-proto .list-count { margin-top: 10px; text-align: center; font-size: 13px; color: var(--ink-soft); }
+@media (max-width: 560px) {
+  .ij-dash .ij-proto .pline { flex-direction: column; align-items: stretch; }
+  .ij-dash .ij-proto .pline-actions { justify-content: space-between; }
+}
+
+/* The shared top bar (GlobalNav) on every page. Its wrapper must not box the sticky header in. */
+.ij-dash .global-nav { display: contents; }
+/* Steward account: a pill (icon beside the address), not the round avatar chip; the address ends in "…" */
+.ij-dash .ij-proto .me-chip.me-steward { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; width: auto; max-width: 170px; height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; }
+.ij-dash .ij-proto .me-steward svg { flex: none; width: 16px; height: 16px; }
+.ij-dash .ij-proto .me-addr { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .ij-dash .ij-proto .me-chip.me-steward { max-width: 128px; } }
+/* Board: the sidebar and the board toolbar sit under the shared bar */
+@media (min-width: 861px) {
+  .ij-dash .ij-proto .shell .side { top: var(--top); height: calc(100vh - var(--top)); }
+}
+.ij-dash .ij-proto .shell .top { top: var(--top); }
+.ij-dash .ij-proto .side-head .eyebrow { margin: 0; }
+/* Start page: the bar takes the top, the card stays centred below it */
+.ij-dash .ij-proto.start #start { min-height: calc(100vh - var(--top)); padding-top: 32px; }
+/* Plain pages (dashboard, lookup, login, new program): room for the phone bottom bar */
+@media (max-width: 760px) {
+  .ij-dash:has(.gn-site) { padding-bottom: 84px; }
+}
+
+/* Steward account (AccountMenu): a pill in the top bar, a card in the board sidebar, one menu */
+.ij-dash .ij-proto .acct { position: relative; }
+.ij-dash .ij-proto .acct-ava { flex: none; display: block; stroke: none; }
+.ij-dash .ij-proto .acct-ava-bg { fill: color-mix(in oklab, var(--ink) 12%, var(--card)); }
+.ij-dash .ij-proto .acct-ava-cell { fill: var(--ink); }
+.ij-dash .ij-proto .acct-pill { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px 0 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; cursor: pointer; }
+.ij-dash .ij-proto .acct-pill:hover, .ij-dash .ij-proto .acct-pill[aria-expanded="true"] { background: var(--surface); }
+.ij-dash .ij-proto .acct-chev { width: 14px; height: 14px; color: var(--ink-soft); transition: transform .2s var(--ease); }
+.ij-dash .ij-proto [aria-expanded="true"] .acct-chev { transform: rotate(180deg); }
+.ij-dash .ij-proto .acct-card { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ij-dash .ij-proto .acct-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ij-dash .ij-proto .acct-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ij-dash .ij-proto .acct-addr { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); }
+.ij-dash .ij-proto .acct-copy, .ij-dash .ij-proto .acct-more { display: inline-grid; place-items: center; border: 0; background: none; color: var(--ink-soft); cursor: pointer; border-radius: 6px; }
+.ij-dash .ij-proto .acct-copy { width: 24px; height: 24px; }
+.ij-dash .ij-proto .acct-copy svg { width: 14px; height: 14px; }
+.ij-dash .ij-proto .acct-more { width: 32px; height: 32px; flex: none; }
+.ij-dash .ij-proto .acct-copy:hover, .ij-dash .ij-proto .acct-more:hover { background: var(--surface); color: var(--ink); }
+.ij-dash .ij-proto .acct-pop { position: absolute; z-index: 50; right: 0; top: calc(100% + 8px); min-width: 240px; display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 16px 40px -20px #000; }
+.ij-dash .ij-proto .acct-block .acct-pop { left: 0; right: 0; top: auto; bottom: calc(100% + 8px); min-width: 0; }
+.ij-dash .ij-proto .acct-card-pop { padding: 6px 6px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line-soft); }
+.ij-dash .ij-proto .acct-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 14px; text-align: left; text-decoration: none; cursor: pointer; }
+.ij-dash .ij-proto .acct-item svg { width: 16px; height: 16px; color: var(--ink-soft); }
+.ij-dash .ij-proto .acct-item:hover { background: var(--surface); }
+@media (max-width: 760px) { .ij-dash .ij-proto .acct-pill .mono { display: none; } }
+
+/* Role chip next to the account name (Steward / Donor) */
+.ij-dash .ij-proto .acct-role { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; vertical-align: 2px; background: var(--surface); color: var(--ink-soft); }
+.ij-dash .ij-proto .acct-role-steward { background: var(--ink); color: var(--bg); }
+/* The bottom bar has as many columns as the role's tabs */
+@media (max-width: 760px) { .ij-dash .ij-proto .global-nav .bnav { grid-template-columns: repeat(var(--bnav-n, 5), 1fr); } }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Icon } from "@/components/proto/icon";
+import { Icon, type IconName } from "@/components/proto/icon";
 import { ApprovePanel } from "@/components/stage/approve-panel";
 import { StageCard } from "@/components/stage/stage-card";
 import { expert, shortId } from "@/lib/config";
@@ -27,9 +27,12 @@ function Pill({ s, t }: { s: DashStage; t: T }) {
   return <span className={`pill ${ph.pill === "pill-held" ? "pill-bad" : ph.pill}`}>{t(ph.en, ph.id)}</span>;
 }
 
-function Empty({ title, body, cta }: { title: string; body?: string; cta?: React.ReactNode }) {
+function Empty({ title, body, cta, icon = "info" }: { title: string; body?: string; cta?: React.ReactNode; icon?: IconName }) {
   return (
     <div className="empty">
+      <span className="empty-ic" aria-hidden="true">
+        <Icon name={icon} />
+      </span>
       <p className="empty-title">{title}</p>
       {body && <p>{body}</p>}
       {cta}

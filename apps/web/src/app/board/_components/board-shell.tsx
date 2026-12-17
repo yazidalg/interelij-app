@@ -3,17 +3,20 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode, type SubmitEvent } from "react";
-import { Icon, Ring, type IconName } from "@/components/proto/icon";
+import { Icon, type IconName } from "@/components/proto/icon";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { WalletConnectPopup, WalletConnectStatus } from "@/components/wallet/walletconnect-notice";
-import { expert, shortId } from "@/lib/config";
-import { LangSwitch, useLang } from "@/lib/i18n";
+import { AccountMenu } from "@/components/proto/account-menu";
+import { GlobalNav } from "@/components/proto/global-nav";
+import { FREIGHTER_URL } from "@/components/steward-onboarding";
+import { useLang } from "@/lib/i18n";
 import { houseId } from "@/lib/house";
 import { faith } from "@/lib/program";
 import { normalizeReceiptCode } from "@/lib/receipt";
 import { useBoard, waitingForMe } from "./board-context";
 
-// Steward board shell from the prototype (dashboard/index.html + dash.js): sidebar, top bar, main column.
+// Steward board shell from the prototype (dashboard/index.html + dash.js): the shared top bar, then the board's
+// sidebar of sections, its toolbar (menu, receipt search, new program) and the main column.
 
 const NAV: [string, IconName, string, string][] = [
   ["/board", "overview", "Overview", "Ringkasan"],
@@ -31,11 +34,10 @@ export function BoardShell({ children }: { children: ReactNode }) {
   const board = useBoard();
   const path = usePathname();
   const router = useRouter();
-  const steward = useStewardWallet();
   const { lang, t } = useLang();
   const [navOpen, setNavOpen] = useState(false);
   const [pop, setPop] = useState(false);
-  const { data, me } = board;
+  const { data } = board;
   const counts: Record<string, number> = {
     "/board/approvals": waitingForMe(board).length,
     "/board/objections": data.programs.reduce((n, p) => n + p.stages.filter((s) => s.status === "held").length, 0),
@@ -53,13 +55,11 @@ export function BoardShell({ children }: { children: ReactNode }) {
       <a className="skip" href="#main">
         {t("Skip to content", "Langsung ke isi")}
       </a>
+      <GlobalNav bottom={false} />
       <div className="shell">
         <aside className="side" aria-label={t("Main navigation", "Navigasi utama")}>
           <div className="side-head">
-            <Link className="brand" href="/board">
-              <Ring />
-              intereliJ
-            </Link>
+            <p className="eyebrow">{t("Steward board", "Papan pengurus")}</p>
             <button className="icon-btn side-close" type="button" aria-label={t("Close menu", "Tutup menu")} onClick={() => setNavOpen(false)}>
               <Icon name="close" />
             </button>
@@ -128,27 +128,7 @@ export function BoardShell({ children }: { children: ReactNode }) {
               <span className="dot" aria-hidden="true" />
               {t("Stellar testnet. No real money moves.", "Stellar testnet. Belum ada uang sungguhan yang berpindah.")}
             </p>
-            <div className="me">
-              <span className="avatar" aria-hidden="true">
-                {me.slice(0, 2)}
-              </span>
-              <span className="me-text">
-                <a className="me-name mono" href={expert.account(me)} target="_blank" rel="noreferrer">
-                  {shortId(me)}
-                </a>
-                <button
-                  className="link-btn me-role"
-                  type="button"
-                  onClick={async () => {
-                    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-                    steward.disconnect();
-                    router.refresh();
-                  }}
-                >
-                  {t("Sign out", "Keluar")}
-                </button>
-              </span>
-            </div>
+            <AccountMenu look="block" />
           </div>
         </aside>
         <div className="scrim" onClick={() => setNavOpen(false)} />
@@ -157,10 +137,6 @@ export function BoardShell({ children }: { children: ReactNode }) {
             <button className="icon-btn menu-btn" type="button" aria-label={t("Open menu", "Buka menu")} onClick={() => setNavOpen(true)}>
               <Icon name="menu" />
             </button>
-            <Link className="brand top-brand" href="/board" aria-label="intereliJ">
-              <Ring />
-              intereliJ
-            </Link>
             <form className="search" role="search" onSubmit={search}>
               <Icon name="search" />
               <label className="sr" htmlFor="q">
@@ -169,14 +145,10 @@ export function BoardShell({ children }: { children: ReactNode }) {
               <input id="q" name="q" type="search" placeholder={t("Find a receipt code, e.g. IJ-7K3F", "Cari kode kuitansi, mis. IJ-7K3F")} spellCheck={false} autoComplete="off" />
             </form>
             <div className="top-actions">
-              <LangSwitch t={t} lang={lang} />
-              {/* Phones: both live in the "More" menu opened from the bottom bar (proto-app.css). */}
+              {/* Phones: it lives in the "More" menu opened from the bottom bar (proto-app.css). */}
               <Link className="btn btn-quiet top-nav" href="/programs/new">
                 <Icon name="plus" />
                 {t("New program", "Program baru")}
-              </Link>
-              <Link className="btn btn-primary top-nav" href="/dashboard">
-                {t("Public dashboard", "Dasbor publik")}
               </Link>
             </div>
           </header>
@@ -218,13 +190,7 @@ export function BoardGate() {
   }, [steward.address, router]);
   return (
     <div className="ij-proto" lang={lang}>
-      <header className="gate-top">
-        <Link className="brand" href="/">
-          <Ring />
-          intereliJ
-        </Link>
-        <LangSwitch t={t} lang={lang} />
-      </header>
+      <GlobalNav />
       <section className="panel gate">
         <p className="eyebrow">{t("Steward board", "Papan pengurus")}</p>
         <h1>{t("Sign in to your board", "Masuk ke papan pengurus")}</h1>
@@ -244,6 +210,13 @@ export function BoardGate() {
             {steward.error}
           </p>
         )}
+        <p className="hint">
+          {t("No Freighter yet?", "Belum punya Freighter?")}{" "}
+          <a href={FREIGHTER_URL} target="_blank" rel="noreferrer">
+            {t("Install it free", "Pasang gratis")}
+          </a>{" "}
+          {t("(browser extension or phone app), switch it to Testnet, then come back here.", "(ekstensi browser atau aplikasi HP), pindahkan ke Testnet, lalu kembali ke sini.")}
+        </p>
         <p className="hint">
           {t("New house of worship?", "Rumah ibadah baru?")} <Link href="/programs/new">{t("Register it here", "Daftarkan di sini")}</Link> ·{" "}
           <Link href="/give">{t("I want to give instead", "Saya ingin berdonasi")}</Link>

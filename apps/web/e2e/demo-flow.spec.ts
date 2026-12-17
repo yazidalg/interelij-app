@@ -87,6 +87,8 @@ test("steward 1 signs in and requests stage 1 with an invoice", async () => {
   const form = page.locator("form", { hasText: "Request this stage" });
   await form.locator('input[name="invoice"]').setInputFiles({ name: "invoice-semen.pdf", mimeType: "application/pdf", buffer: INVOICE_PDF });
   await form.locator('textarea[name="note"]').fill("Cement and roof tiles");
+  await form.getByRole("button", { name: "Review request" }).click();
+  await expect(form.getByText("Review your request")).toBeVisible();
   await form.getByRole("button", { name: "Request stage" }).click();
   await expect(form.getByRole("button", { name: /Uploading and opening objections/ })).toBeVisible();
   await shot("request-stage-loading");
@@ -98,14 +100,17 @@ test("steward 1 signs in and requests stage 1 with an invoice", async () => {
 test("donor creates a passkey wallet, gets test USDC, donates and gets a receipt and secret", async () => {
   // Stewards stay signed in through a cookie; the donor flow does not need them signed out.
   await page.goto(`/programs/${seed.program.id}`);
-  const donate = page.locator("section", { has: page.getByRole("heading", { name: "Donate" }) });
-  await donate.getByRole("button", { name: "Create passkey wallet" }).click();
+  // The donate box itself: the program block around it also has Donate buttons (its header, the phone bar).
+  const donate = page.locator("section#donate");
+  await donate.getByRole("button", { name: "Continue with fingerprint or face" }).click();
   await shot("passkey-creating");
   await expect(donate.getByTestId("wallet-balance")).toBeVisible({ timeout: 180_000 });
   await expect(donate.getByTestId("wallet-balance")).toHaveText(/0 USDC/);
   await shot("passkey-wallet-ready");
 
-  // The funding box shows the full smart-wallet address to send USDC to, and its QR code on request.
+  // An empty wallet leads with the test faucet; the folded funding box shows the full smart-wallet address to send
+  // USDC to, and its QR code on request.
+  await donate.getByText("Other ways to add money").click();
   await expect(donate.getByTestId("wallet-address")).toHaveText(/^C[A-Z2-7]{55}$/);
   await donate.getByRole("button", { name: "Show QR code" }).click();
   await expect(donate.getByTestId("wallet-qr")).toBeVisible();
@@ -119,10 +124,13 @@ test("donor creates a passkey wallet, gets test USDC, donates and gets a receipt
   // Asking for more than the wallet holds is refused before any passkey prompt.
   await donate.getByLabel("Amount (USDC)").fill("50");
   await expect(donate.getByText("Not enough USDC in your wallet")).toBeVisible();
-  await expect(donate.getByRole("button", { name: /^Donate/ })).toBeDisabled();
+  await expect(donate.getByRole("button", { name: "Review gift" })).toBeDisabled();
   await shot("insufficient-usdc");
 
   await donate.getByLabel("Amount (USDC)").fill("1");
+  // Step 2 of 3: review with the "Important" box, then confirm.
+  await donate.getByRole("button", { name: "Review gift" }).click();
+  await expect(donate.getByText("Review your gift")).toBeVisible();
   await donate.getByRole("button", { name: "Donate 1 USDC" }).click();
   await expect(page.getByTestId("receipt-code")).toBeVisible({ timeout: 180_000 });
   receiptCode = (await page.getByTestId("receipt-code").textContent())!.trim();
@@ -191,6 +199,9 @@ test("2 of 3 stewards approve; the stage is released and paid out (mock) with th
       await expect(page.getByText("Rupiah payout")).toBeVisible({ timeout: 180_000 });
     }
   }
+  // Donors see a plain demo badge; the mock and oracle details sit under "Technical details".
+  await expect(page.getByText("Demo: rupiah payout simulated")).toBeVisible();
+  await page.getByText("Technical details").click();
   await expect(page.getByText(/MOCK: Gaian sandbox unavailable/)).toBeVisible();
   await expect(page.getByText(/USDC\/USD oracle: \d\.\d{4}/)).toBeVisible();
   await shot("released-payout-processing");

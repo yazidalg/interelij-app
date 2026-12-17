@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Icon, Ring } from "@/components/proto/icon";
+import { Icon } from "@/components/proto/icon";
+import { GlobalNav } from "@/components/proto/global-nav";
+import { HowProtected } from "@/components/proto/how-protected";
 import { publicConfig } from "@/lib/config";
-import { LangSwitch, useLang } from "@/lib/i18n";
+import { useLang } from "@/lib/i18n";
 
 const PHOTO =
   "https://commons.wikimedia.org/wiki/Special:FilePath/AmalBeachTarakan.jpg?width=2000";
@@ -12,18 +14,12 @@ export function StartPage() {
   const { lang, t } = useLang();
   return (
     <div className="ij-proto start" lang={lang}>
+      <GlobalNav />
       <main id="start">
         <div
           className="start-bg"
           style={{ backgroundImage: `url('${PHOTO}')` }}
         />
-        <header className="start-top">
-          <Link className="brand" href="/">
-            <Ring />
-            intereliJ
-          </Link>
-          <LangSwitch t={t} lang={lang} />
-        </header>
         <section className="start-card">
           <p className="eyebrow">
             {t("Giving for houses of worship", "Donasi untuk rumah ibadah")}
@@ -65,12 +61,25 @@ export function StartPage() {
               </span>
               <Icon name="right" />
             </Link>
+            {/* For judges and the curious: the public record, every gift and release, no sign-in. */}
+            <Link className="door" href="/dashboard">
+              <span className="door-ic">
+                <Icon name="eye" />
+              </span>
+              <span>
+                <b>{t("See it live", "Lihat langsung")}</b>
+                <span>
+                  {t(
+                    "Every gift, approval and payout on the public dashboard. No sign-in needed.",
+                    "Setiap donasi, persetujuan dan pembayaran di dasbor publik. Tanpa perlu masuk.",
+                  )}
+                </span>
+              </span>
+              <Icon name="right" />
+            </Link>
           </div>
+          <HowProtected className="mt-5" compact />
           <p className="hint">
-            <Link href="/dashboard">
-              {t("Public dashboard", "Dasbor publik")}
-            </Link>{" "}
-            ·{" "}
             <Link href="/lookup">
               {t("Check a receipt code", "Cek kode kuitansi")}
             </Link>

@@ -2,24 +2,25 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Icon, Ring } from "@/components/proto/icon";
+import { HowProtected } from "@/components/proto/how-protected";
+import { Icon } from "@/components/proto/icon";
 import type { DashboardData } from "@/lib/dashboard";
 import { greeting, saveProfile, useDonorProfile } from "@/lib/donor-profile";
 import type { FeedEvent } from "@/lib/feed";
 import { useLang, type T } from "@/lib/i18n";
 import { DIASPORA, km, placeOf, townShort } from "@/lib/places";
-import { formatUsdc } from "@/lib/program";
+import { FAITHS, WORSHIP_TYPES, formatUsdc, type WorshipType } from "@/lib/program";
 import { BridgeGlobe } from "./bridge-globe";
 import { NewsItem, isNews } from "./news-item";
 import { ProgramMap } from "./program-map";
-import { ProgramRow } from "./program-row";
+import { ProgramLine } from "./program-row";
 import { TownSearch } from "./town-search";
 import { receiptStatus, useReceipts } from "./use-receipts";
 
-// Donor home, as in the prototype: home town hero, money on the way, programs near home with a map, the "bridge"
-// from where the donor works, news, and a door for boards. Every number comes from the escrows and our records.
+// Donor home, list first: a short header with the home town search, how a gift is protected, then the programs as
+// a list (search, faith filter, status, progress) beside the map. Money on the way, news, the "bridge" from where
+// the donor works and a door for boards follow. Every number comes from the escrows and our records.
 
-const TARAKAN = "https://commons.wikimedia.org/wiki/Special:FilePath/AmalBeachTarakan.jpg?width=2000";
 const NEAR_KM = 150;
 
 /** Phones show the map full screen (the prototype's body.map-open). */
@@ -42,6 +43,8 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
   const profile = useDonorProfile();
   const receipts = useReceipts();
   const [hot, setHot] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [only, setOnly] = useState<WorshipType | "">("");
   const ht = profile.hometown;
 
   const withDist = data.programs.map((p) => {
@@ -49,12 +52,15 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
     return { p, d: ht && at ? km(ht, at) : null };
   });
   const near = ht ? withDist.filter((x) => x.d !== null && x.d <= NEAR_KM).sort((a, b) => a.d! - b.d!) : withDist;
-  const recorded = near.reduce((n, x) => n + x.p.raisedUsdc, 0);
+  // The list's own search and faith filter, on top of "near home".
+  const q = query.trim().toLowerCase();
+  const shown = near.filter(
+    ({ p }) => (!only || p.worshipType === only) && (!q || p.name.toLowerCase().includes(q) || p.city.toLowerCase().includes(q)),
+  );
   const running = (receipts ?? []).filter((r) => r.result && receiptStatus(r.result) !== "paid").slice(0, 3);
   const supported = new Set([...profile.follows, ...(receipts ?? []).flatMap((r) => (r.result ? [r.result.program.id] : []))]);
   const news = feed.filter((e) => isNews(e) && (supported.size === 0 || supported.has(e.programId))).slice(0, 4);
   const living = DIASPORA.find((c) => c.name === profile.livingIn);
-  const photo = !ht || townShort(ht.name) === "Tarakan" ? TARAKAN : null;
   // Dots on the globe: the towns of registered programs, one per town.
   const globePlaces = [
     ...new Map(
@@ -67,54 +73,39 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
 
   return (
     <>
-      <section className={`hero-photo${photo ? "" : " no-photo"}`}>
-        <div className="hero-clip">
-          {photo ? (
-            <div className="hero-bg" style={{ backgroundImage: `url('${photo}')` }} />
+      <header className="give-head">
+        <p className="eyebrow">{greeting(profile, t("Hello", "Halo"))}</p>
+        <h1>
+          {ht ? (
+            <>
+              {t("Your home town,", "Kampung halamanmu,")} <span>{townShort(ht.name)}.</span>
+            </>
           ) : (
-            <div className="hero-bg hero-brand">
-              <Ring />
-            </div>
+            <>
+              {t("Where is home", "Di mana kampung")} <span>{t("for you?", "halamanmu?")}</span>
+            </>
           )}
-        </div>
-        <div className="hero-in">
-          <p className="hero-greet rise">{greeting(profile, t("Hello", "Halo"))}</p>
-          <h1 className="rise">
-            {ht ? (
-              <>
-                {t("Your home town,", "Kampung halamanmu,")}
-                <br />
-                <span>{townShort(ht.name)}.</span>
-              </>
-            ) : (
-              <>
-                {t("Where is home", "Di mana kampung")}
-                <br />
-                <span>{t("for you?", "halamanmu?")}</span>
-              </>
-            )}
-          </h1>
-          <p className="hero-sub rise">
-            {ht
-              ? near.length
-                ? t(
-                    `${near.length} program(s) nearby · ${formatUsdc(recorded)} recorded, every rupiah traceable`,
-                    `${near.length} program di sekitarnya · ${formatUsdc(recorded)} tercatat, setiap rupiah bisa dilacak`,
-                  )
-                : t("No house of worship near here is registered yet.", "Belum ada rumah ibadah di sekitar sini yang terdaftar.")
-              : t(
-                  "Pick your town to see the houses of worship there. Money is held per stage and released only after the stewards approve.",
-                  "Pilih kotamu untuk melihat rumah ibadah di sana. Uang ditahan per tahap dan baru cair setelah pengurus menyetujui.",
-                )}
-          </p>
-          <TownSearch
-            t={t}
-            placeholder={ht ? t("Change town…", "Ganti kota…") : t("Search a regency or city, e.g. Tarakan", "Cari kabupaten atau kota, mis. Tarakan")}
-            onPick={(place) => saveProfile({ hometown: place })}
-          />
-        </div>
-        {photo && <p className="hero-credit">{t("Amal Beach, Tarakan", "Pantai Amal, Tarakan")} · Wikimedia Commons</p>}
-      </section>
+        </h1>
+        <p className="lead">
+          {ht
+            ? near.length
+              ? t(
+                  `${near.length} program(s) nearby. Every gift is held per stage and released only when 2 of 3 stewards sign.`,
+                  `${near.length} program di sekitarnya. Setiap donasi ditahan per tahap dan baru cair saat 2 dari 3 pengurus setuju.`,
+                )
+              : t("No house of worship near here is registered yet.", "Belum ada rumah ibadah di sekitar sini yang terdaftar.")
+            : t(
+                "Pick your town to see the houses of worship there. Every rupiah is traced, and nobody sees who gave.",
+                "Pilih kotamu untuk melihat rumah ibadah di sana. Setiap rupiah tercatat, dan tidak ada yang tahu siapa pemberinya.",
+              )}
+        </p>
+        <TownSearch
+          t={t}
+          placeholder={ht ? t("Change town…", "Ganti kota…") : t("Search a regency or city, e.g. Tarakan", "Cari kabupaten atau kota, mis. Tarakan")}
+          onPick={(place) => saveProfile({ hometown: place })}
+        />
+        <HowProtected compact className="mt-2" />
+      </header>
 
       {running.length > 0 && (
         <section className="home-sec">
@@ -144,17 +135,66 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
 
       <section className="home-sec" id="near">
         <header className="home-sec-head">
-          <h2>{ht ? t("Near your home town", "Di sekitar kampung halamanmu") : t("Houses of worship on intereliJ", "Rumah ibadah di intereliJ")}</h2>
+          <h2>{ht ? t(`Programs near ${townShort(ht.name)}`, `Program di sekitar ${townShort(ht.name)}`) : t("Houses of worship on intereliJ", "Rumah ibadah di intereliJ")}</h2>
           <Link className="link-quiet" href="/give/explore">
             {t("Explore all", "Jelajah semua")} →
           </Link>
         </header>
+        <div className="list-tools">
+          <label className="list-search">
+            <Icon name="search" />
+            <span className="sr">{t("Search programs", "Cari program")}</span>
+            <input className="field" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Name or town", "Nama atau kota")} />
+          </label>
+          <label>
+            <span className="sr">{t("Faith", "Agama")}</span>
+            <select className="field select" value={only} onChange={(e) => setOnly(e.target.value as WorshipType | "")}>
+              <option value="">{t("Every faith", "Semua agama")}</option>
+              {WORSHIP_TYPES.map((w) => (
+                <option key={w} value={w}>
+                  {FAITHS[w].label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <div className="split">
           <div className="split-list">
-            {near.length ? (
-              near.map(({ p, d }) => <ProgramRow key={p.id} p={p} dist={d} t={t} onFocus={(on) => setHot(on ? p.id : null)} />)
+            {shown.length ? (
+              <>
+                <ul className="plines">
+                  {shown.map(({ p, d }) => (
+                    <ProgramLine key={p.id} p={p} dist={d} t={t} onFocus={(on) => setHot(on ? p.id : null)} />
+                  ))}
+                </ul>
+                <p className="list-count">
+                  {shown.length === near.length
+                    ? t(`Showing all ${shown.length} program(s)`, `Menampilkan semua ${shown.length} program`)
+                    : t(`Showing ${shown.length} of ${near.length} program(s)`, `Menampilkan ${shown.length} dari ${near.length} program`)}
+                </p>
+              </>
+            ) : near.length ? (
+              <div className="empty">
+                <span className="empty-ic" aria-hidden="true">
+                  <Icon name="search" />
+                </span>
+                <p className="empty-title">{t("Nothing matches", "Tidak ada yang cocok")}</p>
+                <button
+                  className="btn btn-quiet btn-sm"
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setOnly("");
+                  }}
+                >
+                  {t("Clear the search", "Hapus pencarian")}
+                </button>
+              </div>
             ) : (
               <div className="empty">
+                <span className="empty-ic" aria-hidden="true">
+                  <Icon name="pin" />
+                </span>
                 <p className="empty-title">
                   {ht
                     ? t(`No house of worship near ${townShort(ht.name)} is registered yet`, `Belum ada rumah ibadah di sekitar ${townShort(ht.name)} yang terdaftar`)
@@ -173,7 +213,7 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
             )}
           </div>
           <div className="split-map">
-            <ProgramMap programs={near.map((x) => x.p)} home={ht} hot={hot} t={t} onPick={(place) => saveProfile({ hometown: place })} />
+            <ProgramMap programs={shown.map((x) => x.p)} home={ht} hot={hot} t={t} onPick={(place) => saveProfile({ hometown: place })} />
             <p className="map-hint">
               <Icon name="pin" className="inline-ic" />
               {t("Tap the map to set your home town", "Ketuk peta untuk mengatur kampung halaman")}
@@ -185,6 +225,29 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
           </div>
         </div>
         <MapToggles t={t} />
+      </section>
+
+      <section className="home-sec">
+        <header className="home-sec-head">
+          <h2>{supported.size ? t("News from places you support", "Kabar dari tempat yang kamu bantu") : t("Latest news", "Kabar terbaru")}</h2>
+          <Link className="link-quiet" href="/give/news">
+            {t("All news", "Semua kabar")} →
+          </Link>
+        </header>
+        {news.length ? (
+          <ol className="news-list news-grid">
+            {news.map((e, i) => (
+              <NewsItem key={i} e={e} t={t} locale={locale} />
+            ))}
+          </ol>
+        ) : (
+          <div className="empty">
+            <span className="empty-ic" aria-hidden="true">
+              <Icon name="activity" />
+            </span>
+            <p className="empty-title">{t("No news yet", "Belum ada kabar")}</p>
+          </div>
+        )}
       </section>
 
       <section className="home-sec bridge">
@@ -230,26 +293,6 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
           <BridgeGlobe places={globePlaces} home={ht} from={living ?? null} t={t} />
           <p className="globe-hint">{t("Drag to turn the globe", "Geser untuk memutar globe")}</p>
         </div>
-      </section>
-
-      <section className="home-sec">
-        <header className="home-sec-head">
-          <h2>{supported.size ? t("News from places you support", "Kabar dari tempat yang kamu bantu") : t("Latest news", "Kabar terbaru")}</h2>
-          <Link className="link-quiet" href="/give/news">
-            {t("All news", "Semua kabar")} →
-          </Link>
-        </header>
-        {news.length ? (
-          <ol className="news-list news-grid">
-            {news.map((e, i) => (
-              <NewsItem key={i} e={e} t={t} locale={locale} />
-            ))}
-          </ol>
-        ) : (
-          <div className="empty">
-            <p className="empty-title">{t("No news yet", "Belum ada kabar")}</p>
-          </div>
-        )}
       </section>
 
       <section className="home-cta">

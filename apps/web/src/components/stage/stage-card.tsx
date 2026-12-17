@@ -97,12 +97,17 @@ export function StageCard({ programId, index, stage, currency, view, stewards, a
                   )}
             </p>
           ) : (
-            <p className="text-muted-foreground">{t("Objections closed when the stage was approved.", "Masa keberatan ditutup saat tahap disetujui.")}</p>
+            <p className="text-muted-foreground">
+              {t(
+                `Objections closed when the stage was approved. It takes objections from a third of donors (${Math.max(1, Math.ceil(objections.donors / 3))}) to hold a stage.`,
+                `Masa keberatan ditutup saat tahap disetujui. Tahap baru ditahan jika keberatan datang dari sepertiga donatur (${Math.max(1, Math.ceil(objections.donors / 3))}).`,
+              )}
+            </p>
           )}
         </div>
       )}
 
-      {!state && canRequest && isSteward && <RequestStageForm programId={programId} index={index} />}
+      {!state && canRequest && isSteward && <RequestStageForm programId={programId} index={index} stage={stage} currency={currency} />}
       {state?.status === "requested" && objections?.windowOpen && <ObjectPanel programId={programId} stage={index} />}
       {state?.status === "requested" && isSteward && (
         <ApprovePanel
