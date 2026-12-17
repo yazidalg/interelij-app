@@ -489,8 +489,11 @@
 
 /* The shared top bar (GlobalNav) on every page. Its wrapper must not box the sticky header in. */
 .ij-dash .global-nav { display: contents; }
-.ij-dash .ij-proto .me-steward { width: auto; padding: 0 10px; gap: 6px; font-size: 13px; }
-.ij-dash .ij-proto .me-steward svg { width: 16px; height: 16px; }
+/* Steward account: a pill (icon beside the address), not the round avatar chip; the address ends in "…" */
+.ij-dash .ij-proto .me-chip.me-steward { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; width: auto; max-width: 170px; height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; }
+.ij-dash .ij-proto .me-steward svg { flex: none; width: 16px; height: 16px; }
+.ij-dash .ij-proto .me-addr { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .ij-dash .ij-proto .me-chip.me-steward { max-width: 128px; } }
 /* Board: the sidebar and the board toolbar sit under the shared bar */
 @media (min-width: 861px) {
   .ij-dash .ij-proto .shell .side { top: var(--top); height: calc(100vh - var(--top)); }
