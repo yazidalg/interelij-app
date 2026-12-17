@@ -422,7 +422,9 @@ export function HouseFinance({ house }: { house: HouseView }) {
   const pick = (id: string) => router.replace(`?program=${encodeURIComponent(id)}#keuangan`, { scroll: false });
   // Links to a program (old /programs/... links, a card's "Donate") say what to scroll to: ?focus=donate, stage-2.
   useEffect(() => {
-    const target = params.get("focus") ?? (params.get("program") ? "program" : null);
+    // "donate" opens the donate sheet (ProgramSection); the page itself scrolls to the program.
+    const focus = params.get("focus");
+    const target = focus && focus !== "donate" ? focus : params.get("program") ? "program" : null;
     if (!target) return;
     const go = () => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
     const timer = setTimeout(go, 150);

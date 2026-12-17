@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { DonatePanel } from "@/components/donate-panel";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { DonateSheet } from "@/components/donate-panel";
 import { Icon } from "@/components/proto/icon";
 import { StageCard } from "@/components/stage/stage-card";
 import { expert, shortId } from "@/lib/config";
@@ -41,7 +42,7 @@ export function ProgramSection({ view }: { view: ProgramView }) {
   const headDonate = useRef<HTMLButtonElement>(null);
   const [bar, setBar] = useState(false);
   useEffect(() => {
-    const targets = [headDonate.current, document.getElementById("donate")].filter((x): x is HTMLElement => !!x);
+    const targets = [headDonate.current, document.getElementById("donate-card")].filter((x): x is HTMLElement => !!x);
     const seen = new Map<Element, boolean>();
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) seen.set(e.target, e.isIntersecting);
@@ -50,7 +51,18 @@ export function ProgramSection({ view }: { view: ProgramView }) {
     targets.forEach((x) => io.observe(x));
     return () => io.disconnect();
   }, []);
-  const toDonate = () => document.getElementById("donate")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  // Every Donate opens the same sheet over the page: header, phone bar, actions card, and links with ?focus=donate.
+  const [giving, setGiving] = useState(false);
+  const toDonate = () => setGiving(true);
+  const closeSheet = useCallback(() => setGiving(false), []);
+  const params = useSearchParams();
+  const askedToGive = params.get("focus") === "donate" && params.get("program") === p.id;
+  const [opened, setOpened] = useState(false);
+  if (askedToGive && !opened) {
+    // Once per arrival, during render (no effect): the list's Donate lands here and the sheet is already open.
+    setOpened(true);
+    setGiving(true);
+  }
   const steward = useStewardWallet();
   const role = useRole(view, steward.address);
   const active = activeStage(view);
@@ -124,9 +136,19 @@ export function ProgramSection({ view }: { view: ProgramView }) {
 
           <HowProtected />
 
-          <div className="program-embed">
-            <DonatePanel programId={p.id} escrowContractId={p.escrowContractId} currency={p.currency} programName={p.name} />
-          </div>
+          {/* The donate flow opens as a sheet; this card is its place on the page (and what the phone bar watches). */}
+          <section id="donate-card" className="card scroll-mt-20">
+            <h2>{t("Give to this program", "Donasi untuk program ini")}</h2>
+            <p className="text-sm text-muted-foreground">
+              {t(
+                "Pick an amount in rupiah and confirm with your fingerprint or face. No app to install.",
+                "Pilih jumlah dalam rupiah dan konfirmasi dengan sidik jari atau wajah. Tanpa aplikasi.",
+              )}
+            </p>
+            <button type="button" className="btn btn-primary self-start" onClick={toDonate}>
+              {t("Donate", "Donasi")}
+            </button>
+          </section>
 
           <section className="panel program-embed">
             <header className="panel-head">
@@ -211,6 +233,16 @@ export function ProgramSection({ view }: { view: ProgramView }) {
           </div>
         </dl>
       </details>
+
+      <DonateSheet
+        open={giving}
+        onClose={closeSheet}
+        programId={p.id}
+        escrowContractId={p.escrowContractId}
+        currency={p.currency}
+        programName={p.name}
+        fiatPerUsdc={p.fiatPerUsdc}
+      />
 
       {bar && (
         <div className="donate-bar">

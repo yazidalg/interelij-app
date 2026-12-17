@@ -11,8 +11,9 @@ type DonorWallet = {
   contractId: string | null;
   status: "idle" | "restoring" | "working";
   error: string | null;
-  create: () => Promise<void>;
-  connect: () => Promise<void>;
+  /** Resolve to the wallet's contract id, or null when it failed (the error is in `error`). */
+  create: () => Promise<string | null>;
+  connect: () => Promise<string | null>;
   disconnect: () => Promise<void>;
   /** Sends `amount` USDC from the passkey wallet. Resolves to the tx hash. */
   sendUsdc: (to: string, amount: number) => Promise<string>;
@@ -73,12 +74,14 @@ export function DonorWalletProvider({ children }: { children: ReactNode }) {
         const r = await k.createWallet("intereliJ", `donor-${new Date().toISOString().slice(0, 10)}`, { autoSubmit: true });
         if (r.submitResult && !r.submitResult.success) throw new Error(r.submitResult.error.message);
         setContractId(r.contractId);
-      }).catch(() => {}),
+        return r.contractId as string;
+      }).catch(() => null),
     connect: () =>
       run(async (k) => {
         const r = await k.connectWallet({ prompt: true });
         setContractId(r?.contractId ?? null);
-      }).catch(() => {}),
+        return r?.contractId ?? null;
+      }).catch(() => null),
     disconnect: () =>
       run(async (k) => {
         await k.disconnect();

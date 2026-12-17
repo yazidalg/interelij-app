@@ -8,11 +8,11 @@ import { Icon } from "@/components/proto/icon";
 
 export function Stepper({ steps, at }: { steps: string[]; at: number }) {
   return (
-    <ol className="stepper" aria-label={steps[at]}>
+    <ol className="flowstep" aria-label={steps[at]}>
       {steps.map((s, i) => (
         <li key={s} className={i < at ? "is-done" : i === at ? "is-on" : ""} aria-current={i === at ? "step" : undefined}>
-          <span className="stepper-dot">{i < at ? <Icon name="check" /> : i + 1}</span>
-          <span className="stepper-label">{s}</span>
+          <span className="flowstep-dot">{i < at ? <Icon name="check" /> : i + 1}</span>
+          <span className="flowstep-label">{s}</span>
         </li>
       ))}
     </ol>
