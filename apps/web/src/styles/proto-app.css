@@ -404,3 +404,28 @@
   .ij-dash .ij-proto .donate-bar { position: fixed; left: 12px; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 24; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); box-shadow: 0 12px 32px -16px #000; }
   .ij-dash .ij-proto .donate-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 }
+
+/* Program detail (house page, Finance tab): context banner, two columns, escrow split bar, stage timeline */
+.ij-dash .ij-proto .ctx-banner { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.ij-dash .ij-proto .ctx-warn { border-color: color-mix(in oklab, #b7791f 45%, transparent); background: color-mix(in oklab, #f6ad55 16%, var(--card)); color: color-mix(in oklab, #7b4a06 85%, var(--ink)); }
+.ij-dash .ij-proto .ctx-good { background: color-mix(in oklab, var(--ink) 8%, var(--card)); }
+.ij-dash .ij-proto .prog-cols { display: grid; gap: 16px; align-items: start; }
+.ij-dash .ij-proto .prog-main, .ij-dash .ij-proto .prog-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (min-width: 1024px) {
+  .ij-dash .ij-proto .prog-cols { grid-template-columns: minmax(0, 1fr) 340px; }
+  .ij-dash .ij-proto .prog-side { position: sticky; top: calc(var(--top) + 16px); }
+}
+.ij-dash .ij-proto .split-track { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--line-soft); }
+.ij-dash .ij-proto .split-locked { background: color-mix(in oklab, var(--ink) 35%, var(--card)); }
+.ij-dash .ij-proto .split-released { background: var(--ink); }
+.ij-dash .ij-proto .split-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.ij-dash .ij-proto .timeline { display: flex; flex-direction: column; }
+.ij-dash .ij-proto .tl-step { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; padding-bottom: 18px; }
+.ij-dash .ij-proto .tl-step:last-child { padding-bottom: 0; }
+.ij-dash .ij-proto .tl-step::before { content: ""; position: absolute; left: 11px; top: 26px; bottom: 2px; width: 2px; background: var(--line); }
+.ij-dash .ij-proto .tl-step:last-child::before { display: none; }
+.ij-dash .ij-proto .tl-step.is-done::before { background: var(--ink); }
+.ij-dash .ij-proto .tl-dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); display: flex; align-items: center; justify-content: center; color: var(--bg); }
+.ij-dash .ij-proto .tl-dot svg { width: 14px; height: 14px; }
+.ij-dash .ij-proto .tl-step.is-done .tl-dot { background: var(--ink); border-color: var(--ink); }
+.ij-dash .ij-proto .tl-step.is-current .tl-dot { border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in oklab, var(--ink) 12%, transparent); }
