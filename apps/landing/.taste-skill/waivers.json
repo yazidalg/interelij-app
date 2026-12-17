@@ -1,0 +1,7 @@
+[
+  { "check": "shader-lint", "target": "compiled", "reason": "three.js r187's own built-in shader chunk (gl_DrawID), not page GLSL; the client asked for Three.js and the bridge compiles and draws in Chrome" },
+  { "check": "shader-lint", "target": "chunks/", "reason": "three.js r187's own shader chunk name inside the bundled library, not page GLSL; the client asked for Three.js" },
+  { "check": "effect-kind", "target": "section#pernyataan", "reason": "the two dealt moments (liquid-type, marquee-row) run on GSAP and Motion as the client asked, so the kit's moments.js is not loaded; both run, each in its own section" },
+  { "check": "copy-headings", "target": "h2#program-h", "reason": "Indonesian headings, each names a thing (dashboard, dana, preset, keberatan, pertanyaan); the lint's noun list is English" },
+  { "check": "container-edges", "target": "div.bridge-frame.fill", "reason": "labels drawn inside the Three.js visual at its five nodes (aria-hidden; the frame's role=img carries the words), not page text" }
+]

@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+
+# next.js build output and static export
+.next/
+out/
+
+# typescript
+*.tsbuildinfo
+
+# env files
+.env*
+!.env.example
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# os and editors
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# vercel
+.vercel
