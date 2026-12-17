@@ -6,9 +6,9 @@ import { useEffect, useState, type ReactNode, type SubmitEvent } from "react";
 import { Icon, type IconName } from "@/components/proto/icon";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { WalletConnectPopup, WalletConnectStatus } from "@/components/wallet/walletconnect-notice";
+import { AccountMenu } from "@/components/proto/account-menu";
 import { GlobalNav } from "@/components/proto/global-nav";
 import { FREIGHTER_URL } from "@/components/steward-onboarding";
-import { expert, shortId } from "@/lib/config";
 import { useLang } from "@/lib/i18n";
 import { houseId } from "@/lib/house";
 import { faith } from "@/lib/program";
@@ -34,11 +34,10 @@ export function BoardShell({ children }: { children: ReactNode }) {
   const board = useBoard();
   const path = usePathname();
   const router = useRouter();
-  const steward = useStewardWallet();
   const { lang, t } = useLang();
   const [navOpen, setNavOpen] = useState(false);
   const [pop, setPop] = useState(false);
-  const { data, me } = board;
+  const { data } = board;
   const counts: Record<string, number> = {
     "/board/approvals": waitingForMe(board).length,
     "/board/objections": data.programs.reduce((n, p) => n + p.stages.filter((s) => s.status === "held").length, 0),
@@ -129,27 +128,7 @@ export function BoardShell({ children }: { children: ReactNode }) {
               <span className="dot" aria-hidden="true" />
               {t("Stellar testnet. No real money moves.", "Stellar testnet. Belum ada uang sungguhan yang berpindah.")}
             </p>
-            <div className="me">
-              <span className="avatar" aria-hidden="true">
-                {me.slice(0, 2)}
-              </span>
-              <span className="me-text">
-                <a className="me-name mono" href={expert.account(me)} target="_blank" rel="noreferrer">
-                  {shortId(me)}
-                </a>
-                <button
-                  className="link-btn me-role"
-                  type="button"
-                  onClick={async () => {
-                    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-                    steward.disconnect();
-                    router.refresh();
-                  }}
-                >
-                  {t("Sign out", "Keluar")}
-                </button>
-              </span>
-            </div>
+            <AccountMenu look="block" />
           </div>
         </aside>
         <div className="scrim" onClick={() => setNavOpen(false)} />

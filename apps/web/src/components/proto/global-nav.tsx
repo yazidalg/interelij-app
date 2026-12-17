@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AccountMenu } from "@/components/proto/account-menu";
 import { Icon, Ring, type IconName } from "@/components/proto/icon";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { useDonorProfile } from "@/lib/donor-profile";
@@ -56,11 +57,7 @@ export function GlobalNav({ bottom = true, className = "" }: { bottom?: boolean;
           <div className="top-actions">
             <LangSwitch t={t} lang={lang} />
             {steward.address ? (
-              <Link className="me-chip me-steward" href="/board" title={steward.address} aria-label={t("Steward board", "Papan pengurus")}>
-                <Icon name="board" />
-                {/* The whole address, cut with "…" by CSS to fit: GAMPQ7XK… */}
-                <span className="mono me-addr">{steward.address}</span>
-              </Link>
+              <AccountMenu look="bar" />
             ) : (
               <Link className={`me-chip top-nav${path === "/give/profile" ? " is-on" : ""}`} href="/give/profile" aria-label={t("Profile", "Profil")}>
                 {profile.photo ? (
