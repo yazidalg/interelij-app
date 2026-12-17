@@ -486,3 +486,20 @@
   .ij-dash .ij-proto .pline { flex-direction: column; align-items: stretch; }
   .ij-dash .ij-proto .pline-actions { justify-content: space-between; }
 }
+
+/* The shared top bar (GlobalNav) on every page. Its wrapper must not box the sticky header in. */
+.ij-dash .global-nav { display: contents; }
+.ij-dash .ij-proto .me-steward { width: auto; padding: 0 10px; gap: 6px; font-size: 13px; }
+.ij-dash .ij-proto .me-steward svg { width: 16px; height: 16px; }
+/* Board: the sidebar and the board toolbar sit under the shared bar */
+@media (min-width: 861px) {
+  .ij-dash .ij-proto .shell .side { top: var(--top); height: calc(100vh - var(--top)); }
+}
+.ij-dash .ij-proto .shell .top { top: var(--top); }
+.ij-dash .ij-proto .side-head .eyebrow { margin: 0; }
+/* Start page: the bar takes the top, the card stays centred below it */
+.ij-dash .ij-proto.start #start { min-height: calc(100vh - var(--top)); padding-top: 32px; }
+/* Plain pages (dashboard, lookup, login, new program): room for the phone bottom bar */
+@media (max-width: 760px) {
+  .ij-dash:has(.gn-site) { padding-bottom: 84px; }
+}
