@@ -107,7 +107,7 @@ export function StageCard({ programId, index, stage, currency, view, stewards, a
         </div>
       )}
 
-      {!state && canRequest && isSteward && <RequestStageForm programId={programId} index={index} />}
+      {!state && canRequest && isSteward && <RequestStageForm programId={programId} index={index} stage={stage} currency={currency} />}
       {state?.status === "requested" && objections?.windowOpen && <ObjectPanel programId={programId} stage={index} />}
       {state?.status === "requested" && isSteward && (
         <ApprovePanel

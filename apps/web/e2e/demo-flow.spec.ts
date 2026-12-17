@@ -87,6 +87,8 @@ test("steward 1 signs in and requests stage 1 with an invoice", async () => {
   const form = page.locator("form", { hasText: "Request this stage" });
   await form.locator('input[name="invoice"]').setInputFiles({ name: "invoice-semen.pdf", mimeType: "application/pdf", buffer: INVOICE_PDF });
   await form.locator('textarea[name="note"]').fill("Cement and roof tiles");
+  await form.getByRole("button", { name: "Review request" }).click();
+  await expect(form.getByText("Review your request")).toBeVisible();
   await form.getByRole("button", { name: "Request stage" }).click();
   await expect(form.getByRole("button", { name: /Uploading and opening objections/ })).toBeVisible();
   await shot("request-stage-loading");
