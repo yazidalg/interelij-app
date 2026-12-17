@@ -460,3 +460,29 @@
 
 /* One-shot toast after a navigation (e.g. "Program created"), top right on wide screens, above the nav on phones */
 .ij-dash .flash-toast { position: fixed; z-index: 40; top: calc(var(--top, 64px) + 12px); right: 16px; width: min(380px, calc(100vw - 32px)); display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-shadow: 0 16px 40px -20px #000; }
+
+/* Donor home, list first: compact header, list tools, program lines with dividers, "Showing all N" */
+.ij-dash .ij-proto .give-head { display: flex; flex-direction: column; gap: 10px; padding: 28px 0 8px; max-width: 760px; }
+.ij-dash .ij-proto .give-head h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -.02em; }
+.ij-dash .ij-proto .give-head h1 span { color: var(--ink-soft); }
+.ij-dash .ij-proto .list-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.ij-dash .ij-proto .list-search { position: relative; flex: 1 1 220px; display: flex; align-items: center; }
+.ij-dash .ij-proto .list-search svg { position: absolute; left: 12px; width: 16px; height: 16px; color: var(--ink-soft); pointer-events: none; }
+.ij-dash .ij-proto .list-search input { width: 100%; padding-left: 36px; }
+.ij-dash .ij-proto .plines { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); overflow: hidden; }
+.ij-dash .ij-proto .pline { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.ij-dash .ij-proto .pline + .pline { border-top: 1px solid var(--line-soft); }
+.ij-dash .ij-proto .pline:hover { background: color-mix(in oklab, var(--surface) 55%, var(--card)); }
+.ij-dash .ij-proto .pline-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ij-dash .ij-proto .pline h3 { font-size: 17px; font-weight: 600; }
+.ij-dash .ij-proto .pline h3 a { color: inherit; text-decoration: none; }
+.ij-dash .ij-proto .pline-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--ink-soft); }
+.ij-dash .ij-proto .pline-nums { font-size: 13px; }
+.ij-dash .ij-proto .pline-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.ij-dash .ij-proto .pline-open { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink); }
+.ij-dash .ij-proto .pline-open svg { width: 16px; height: 16px; }
+.ij-dash .ij-proto .list-count { margin-top: 10px; text-align: center; font-size: 13px; color: var(--ink-soft); }
+@media (max-width: 560px) {
+  .ij-dash .ij-proto .pline { flex-direction: column; align-items: stretch; }
+  .ij-dash .ij-proto .pline-actions { justify-content: space-between; }
+}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Icon, Ring, type IconName } from "@/components/proto/icon";
 import { FlashToast } from "@/components/proto/flash-toast";
 import { useDonorProfile } from "@/lib/donor-profile";
@@ -31,20 +31,10 @@ export function DonorShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { lang, t } = useLang();
   const profile = useDonorProfile();
-  const home = path === "/give";
-  const top = useRef<HTMLElement>(null);
-  // The home header floats over the hero and turns solid once the page scrolls (prototype: .dtop-over.is-scrolled).
-  useEffect(() => {
-    const el = top.current;
-    if (!el || !home) return;
-    const on = () => el.classList.toggle("is-scrolled", window.scrollY > 40);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, [home]);
   return (
     <div className="ij-proto donor" lang={lang}>
-      <header ref={top} className={`dtop${home ? " dtop-over" : ""}`}>
+      {/* Solid on every page: the home no longer opens on a photo for the header to float over. */}
+      <header className="dtop">
         <div className="dtop-in">
           <Link className="brand" href="/give">
             <Ring />
@@ -72,7 +62,7 @@ export function DonorShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className={`dmain${home ? " dmain-home" : ""}`} id="main">
+      <main className="dmain" id="main">
         {children}
         <FlashToast />
       </main>

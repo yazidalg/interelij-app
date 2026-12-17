@@ -103,3 +103,71 @@ export function ProgramRow({ p, dist, t, onFocus }: { p: DashProgram; dist: numb
     </article>
   );
 }
+
+/**
+ * One program as a list line (the donor home's list): name, town and distance, the active stage's status pill
+ * and time left to sign, progress in rupiah, then Donate and a link to its page. The card above stays for Explore.
+ */
+export function ProgramLine({ p, dist, t, onFocus }: { p: DashProgram; dist: number | null; t: T; onFocus?: (on: boolean) => void }) {
+  const fiat = (usdc: number) => formatFiat(usdc * (p.totalUsdc ? p.targetFiat / p.totalUsdc : 0), p.currency);
+  const pct = pctOf(p);
+  const activeIdx = p.stages.findIndex((s) => s.status !== "released");
+  const active = activeIdx === -1 ? null : p.stages[activeIdx];
+  const left = useCountdown(active?.approvalExpiresAt);
+  const house = houseId(p.stewards);
+  const details = `/houses/${house}?program=${p.id}#keuangan`;
+  return (
+    <li className="pline" data-pid={p.id} onMouseEnter={() => onFocus?.(true)} onMouseLeave={() => onFocus?.(false)}>
+      <div className="pline-main">
+        <h3>
+          <Link href={details}>{p.name}</Link>
+        </h3>
+        <p className="pline-meta">
+          <span className="hrow-faith">{faith(p.worshipType).label}</span>
+          {townShort(p.city)}
+          {dist !== null && ` · ${dist < 1 ? "<1" : Math.round(dist)} km`}
+          {" · "}
+          {t(`${p.donations} donations`, `${p.donations} donasi`)}
+        </p>
+        <p className="hrow-status">
+          {active ? (
+            <span className={`pill ${PHASE[active.status].pill}`}>
+              {p.stages.length > 1 ? t(`Stage ${activeIdx + 1}: `, `Tahap ${activeIdx + 1}: `) : ""}
+              {t(PHASE[active.status].en, PHASE[active.status].id)}
+            </span>
+          ) : (
+            <span className="pill pill-released">{t("Completed", "Selesai")}</span>
+          )}
+          {left && (
+            <span className="hrow-left">
+              <Icon name="info" className="inline-ic" />
+              {t(`${left} left to sign`, `${left} lagi untuk tanda tangan`)}
+            </span>
+          )}
+        </p>
+        <div className="hrow-bar">
+          <span className="bar">
+            <span style={{ width: `${pct}%` }} />
+          </span>
+          <span className="mono">{pct}%</span>
+        </div>
+        <p className="pline-nums">
+          <span className="mono">{fiat(p.raisedUsdc)}</span>{" "}
+          <span className="subtle">
+            {t("of", "dari")} {formatFiat(p.targetFiat, p.currency)}
+          </span>
+        </p>
+      </div>
+      <div className="pline-actions">
+        {p.raisedUsdc < p.totalUsdc && (
+          <Link className="btn btn-primary btn-sm" href={houseProgramHref(house, p.id, "donate")}>
+            {t("Donate", "Donasi")}
+          </Link>
+        )}
+        <Link className="pline-open" href={details} aria-label={t(`Open ${p.name}`, `Buka ${p.name}`)}>
+          <Icon name="right" />
+        </Link>
+      </div>
+    </li>
+  );
+}
