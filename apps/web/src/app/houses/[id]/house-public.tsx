@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
 import { openDocs } from "@/components/doc-viewer";
 import dynamic from "next/dynamic";
@@ -9,7 +10,7 @@ import { countryOf } from "@/lib/asean";
 import { expert, shortId } from "@/lib/config";
 import { buildDashboard, type DashProgram } from "@/lib/dashboard";
 import { saveProfile, useDonorProfile } from "@/lib/donor-profile";
-import { houseLinkHref, houseMapHref, type HouseLinkKey } from "@/lib/house";
+import { houseLinkHref, houseMapHref, houseProgramHref, type HouseLinkKey } from "@/lib/house";
 import { fmtDate, useLang, type T } from "@/lib/i18n";
 import { townShort } from "@/lib/places";
 import { faith, formatUsdc } from "@/lib/program";
@@ -62,12 +63,13 @@ const CONTACTS: [HouseLinkKey, string, string][] = [
 const done = (p: DashProgram) => p.stages.length > 0 && p.stages.every((s) => s.status === "released");
 
 /** A program as a round card, like the event cards: picture, date, state, title, amount. */
-function ProgramCard({ p, t, locale }: { p: DashProgram; t: T; locale: string }) {
+function ProgramCard({ p, house, t, locale }: { p: DashProgram; house: string; t: T; locale: string }) {
+  const href = houseProgramHref(house, p.id);
   const pct = p.totalUsdc ? Math.min(100, Math.round((p.raisedUsdc / p.totalUsdc) * 100)) : 0;
   const released = p.stages.filter((s) => s.status === "released").length;
   return (
     <li className="hp-card">
-      <Link className="hp-card-img" href={`/programs/${p.id}`} aria-hidden="true" tabIndex={-1}>
+      <Link className="hp-card-img" href={href} aria-hidden="true" tabIndex={-1}>
         <Ring />
       </Link>
       <p className="hp-card-date">{fmtDate(p.createdAt, locale)}</p>
@@ -76,7 +78,7 @@ function ProgramCard({ p, t, locale }: { p: DashProgram; t: T; locale: string })
           ? t("All stages released", "Semua tahap cair")
           : t(`${pct}% raised · ${released} of ${p.stages.length} released`, `${pct}% terkumpul · ${released} dari ${p.stages.length} cair`)}
       </p>
-      <Link className="hp-card-title" href={`/programs/${p.id}`}>
+      <Link className="hp-card-title" href={href}>
         {p.name}
       </Link>
       <p className="hp-card-place">
@@ -86,14 +88,14 @@ function ProgramCard({ p, t, locale }: { p: DashProgram; t: T; locale: string })
   );
 }
 
-function ProgramGrid({ list, empty, t, locale }: { list: DashProgram[]; empty: string; t: T; locale: string }) {
+function ProgramGrid({ list, house, empty, t, locale }: { list: DashProgram[]; house: string; empty: string; t: T; locale: string }) {
   const [shown, setShown] = useState(4);
   if (!list.length) return <p className="hp-empty">{empty}</p>;
   return (
     <>
       <ul className="hp-grid">
         {list.slice(0, shown).map((p) => (
-          <ProgramCard key={p.id} p={p} t={t} locale={locale} />
+          <ProgramCard key={p.id} p={p} house={house} t={t} locale={locale} />
         ))}
       </ul>
       {list.length > shown && (
@@ -111,11 +113,12 @@ export function HousePublic({ house }: { house: HouseView }) {
   const { t, locale } = useLang();
   const profile = useDonorProfile();
   const tab = useSyncExternalStore(onHash, hashTab, () => "profil" as Tab);
-  // Arriving from a link inside the app (e.g. a card's "Details" to #keuangan), the router sets the URL with
-  // pushState, which fires no hashchange: read the hash once more after mounting.
+  // Arriving from a link inside the app (a card's "Details", a program link to #keuangan), the router sets the URL
+  // with pushState, which fires no hashchange: read the hash again whenever the route's query changes.
+  const search = useSearchParams().toString();
   useEffect(() => {
     window.dispatchEvent(new HashChangeEvent("hashchange"));
-  }, []);
+  }, [search]);
   const go = (next: Tab) => {
     if (next !== tab) openTab(next);
   };
@@ -316,6 +319,7 @@ export function HousePublic({ house }: { house: HouseView }) {
               <h2>{t("Running programs", "Program berjalan")}</h2>
               <ProgramGrid
                 list={running}
+                house={house.id}
                 empty={t("There are no running programs. Please check again soon.", "Belum ada program yang berjalan. Cek lagi nanti.")}
                 t={t}
                 locale={locale}
@@ -324,7 +328,7 @@ export function HousePublic({ house }: { house: HouseView }) {
 
             <section className="hp-sec" id="selesai">
               <h2>{t("Finished programs", "Program selesai")}</h2>
-              <ProgramGrid list={finished} empty={t("No program has finished yet.", "Belum ada program yang selesai.")} t={t} locale={locale} />
+              <ProgramGrid list={finished} house={house.id} empty={t("No program has finished yet.", "Belum ada program yang selesai.")} t={t} locale={locale} />
             </section>
 
             <section className="hp-sec" id="pengurus">

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { DonatePanel } from "@/components/donate-panel";
 import { Icon } from "@/components/proto/icon";
@@ -9,13 +8,15 @@ import { expert, shortId } from "@/lib/config";
 import { saveProfile, useDonorProfile } from "@/lib/donor-profile";
 import { fmtDate, useLang } from "@/lib/i18n";
 import { rateSource, useFiatRate } from "@/lib/use-rate";
-import { countryOf, fiatToUsdc, formatFiat } from "@/lib/asean";
-import { currencyWord, faith, formatUsdc } from "@/lib/program";
+import { fiatToUsdc, formatFiat } from "@/lib/asean";
+import { currencyWord, formatUsdc } from "@/lib/program";
 import type { ProgramView } from "@/lib/server/program-view";
 import { InfoTip } from "@/components/proto/info-tip";
 import { houseId } from "@/lib/house";
 
-// Public program page in the donor app's look (the prototype's public.html): where donors give, object and verify.
+// One program inside the house page's Finance tab (it used to be its own page, /programs/[id], which now forwards
+// here): figures, stages (request, anonymous objection, approval, report), the donate panel, the on-chain addresses
+// and the donations. The house's stewards are on its Profile tab.
 
 const Ext = ({ href, children }: { href: string; children: ReactNode }) => (
   <a className="mono" href={href} target="_blank" rel="noreferrer">
@@ -23,15 +24,13 @@ const Ext = ({ href, children }: { href: string; children: ReactNode }) => (
   </a>
 );
 
-export function ProgramPublic({ view }: { view: ProgramView }) {
+export function ProgramSection({ view }: { view: ProgramView }) {
   const { t, locale } = useLang();
   const profile = useDonorProfile();
   const [copied, setCopied] = useState(false);
   const { program: p, escrow, donations } = view;
   const rate = useFiatRate(p.currency);
   const money = (n: number) => formatFiat(n, p.currency);
-  const country = countryOf(p.country);
-  const f = faith(p.worshipType);
   const totalUsdc = p.stages.reduce((s, x) => s + x.amountUsdc, 0);
   const released = p.stages.reduce((s, x, i) => s + (view.stages[i].status === "released" ? x.amountUsdc : 0), 0);
   const raised = escrow ? escrow.balanceUsdc + released : null;
@@ -39,29 +38,19 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
 
   return (
     <>
-      <p className="crumbs">
-        <Link href="/give/explore">{t("Explore", "Jelajah")}</Link> /{" "}
-        <Link href={`/houses/${houseId(p.stewards)}`}>{t("House of worship", "Rumah ibadah")}</Link> / {p.name}
-      </p>
-      <div className="page-head row">
+      <div className="prog-head">
         <div>
           <p className="eyebrow">
-            {f.label} · {t(f.en, f.id)} · {p.city}
-            {p.country !== "ID" && country ? `, ${t(country.name.en, country.name.id)}` : ""}
+            {t("Program", "Program")} · {fmtDate(p.createdAt, locale)}
           </p>
-          <h1>{p.name}</h1>
+          <h2 className="prog-title">{p.name}</h2>
           <p className="lead">{p.description}</p>
-          <p className="house-link">
-            <Link href={`/houses/${houseId(p.stewards)}`}>
-              <Icon name="pin" />
-              {t("House of worship profile, contacts and other programs", "Profil rumah ibadah, kontak dan program lainnya")}
-            </Link>
-          </p>
         </div>
         <div className="head-actions">
-          <a className="btn btn-primary" href="#donate">
+          {/* Scroll, not "#donate": the page's tab lives in the URL hash. */}
+          <button className="btn btn-primary" type="button" onClick={() => document.getElementById("donate")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
             {t("Donate", "Donasi")}
-          </a>
+          </button>
           <button
             className={`btn btn-quiet follow${following ? " is-on" : ""}`}
             type="button"
@@ -74,7 +63,11 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
           <button
             className="btn btn-quiet"
             type="button"
-            onClick={() => navigator.clipboard.writeText(window.location.href).then(() => setCopied(true), () => setCopied(false))}
+            onClick={() =>
+              navigator.clipboard
+                .writeText(`${window.location.origin}/houses/${houseId(p.stewards)}?program=${p.id}#keuangan`)
+                .then(() => setCopied(true), () => setCopied(false))
+            }
           >
             <Icon name="share" />
             {copied ? t("Copied", "Tersalin") : t("Share", "Bagikan")}
@@ -164,37 +157,6 @@ export function ProgramPublic({ view }: { view: ProgramView }) {
       <div className="program-embed">
         <DonatePanel programId={p.id} escrowContractId={p.escrowContractId} currency={p.currency} />
       </div>
-
-      <section className="panel">
-        <header className="panel-head">
-          <div>
-            <h2>
-              {t("Stewards", "Pengurus")}
-              <InfoTip label={t("How approval works", "Cara persetujuan")}>
-              {t(
-                `The escrow's approver is a Stellar account whose only signers are these stewards, each with weight 1 and every threshold at ${p.approvalsTarget}. No single steward can release money alone.`,
-                `Penyetuju escrow adalah akun Stellar yang penandatangannya hanya pengurus ini, masing-masing berbobot 1 dan semua ambang ${p.approvalsTarget}. Tidak ada pengurus yang bisa mencairkan dana sendirian.`,
-              )}
-              </InfoTip>
-            </h2>
-            <p className="panel-sub">{t("2 of 3 must sign to release money.", "2 dari 3 harus tanda tangan untuk mencairkan dana.")}</p>
-          </div>
-          <Link className="btn btn-quiet btn-sm" href={`/houses/${houseId(p.stewards)}`}>
-            {t("House profile", "Profil rumah ibadah")}
-          </Link>
-        </header>
-        <ul className="lrows">
-          {p.stewards.map((s, i) => (
-            <li className="lrow" key={s}>
-              <span className="avatar avatar-sm" aria-hidden="true">
-                P{i + 1}
-              </span>
-              <span>{t(`Steward ${i + 1}`, `Pengurus ${i + 1}`)}</span>
-              <Ext href={expert.account(s)}>{shortId(s)}</Ext>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       <section className="panel">
         <header className="panel-head">

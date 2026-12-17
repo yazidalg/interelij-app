@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { BridgeGlobe } from "@/app/give/_components/bridge-globe";
 import { NewsDetail } from "@/app/give/_components/news-detail";
@@ -11,6 +12,7 @@ import { DONOR_COUNTRIES, placeOf } from "@/lib/places";
 import { formatUsdc } from "@/lib/program";
 import { stagePhase } from "@/lib/stage-phase";
 import type { HouseView } from "@/lib/server/houses";
+import { ProgramSection } from "./program-section";
 
 // The "Finance" tab of a house page: USDC in and released over time, the latest requests, releases and reports
 // (opening into the full list with details, like News), and where the money came from by donor country.
@@ -404,6 +406,21 @@ export function HouseFinance({ house }: { house: HouseView }) {
   const [picked, setPicked] = useState(0);
   const [sheet, setSheet] = useState(false);
   const place = placeOf(house.city, house.country);
+  // The program shown under "Programs and stages": the one in the link (?program=), else the newest still running.
+  const router = useRouter();
+  const params = useSearchParams();
+  const asked = params.get("program");
+  const running = house.views.find((v) => v.stages.some((s) => s.status !== "released"));
+  const view = house.views.find((v) => v.program.id === asked) ?? running ?? house.views[0];
+  const pick = (id: string) => router.replace(`?program=${encodeURIComponent(id)}#keuangan`, { scroll: false });
+  // Links to a program (old /programs/... links, a card's "Donate") say what to scroll to: ?focus=donate, stage-2.
+  useEffect(() => {
+    const target = params.get("focus") ?? (params.get("program") ? "program" : null);
+    if (!target) return;
+    const go = () => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const timer = setTimeout(go, 150);
+    return () => clearTimeout(timer);
+  }, [params]);
   const open = (i: number) => {
     setPicked(i);
     setAll(true);
@@ -506,6 +523,33 @@ export function HouseFinance({ house }: { house: HouseView }) {
         ) : (
           <p className="muted-p">{t("Nothing yet.", "Belum ada.")}</p>
         )}
+      </section>
+
+      <section className="prog-block" id="program">
+        <header className="prog-block-head">
+          <div>
+            <h2>{t("Programs and stages", "Program dan tahap")}</h2>
+            <p className="panel-sub">
+              {t(
+                "Donate, follow each stage, object anonymously and check every transaction on Stellar.",
+                "Donasi, ikuti tiap tahap, ajukan keberatan anonim dan periksa setiap transaksi di Stellar.",
+              )}
+            </p>
+          </div>
+          {house.views.length > 1 && (
+            <label className="prog-pick">
+              <span className="sr">{t("Program", "Program")}</span>
+              <select className="field select" value={view.program.id} onChange={(e) => pick(e.target.value)}>
+                {house.views.map((v) => (
+                  <option key={v.program.id} value={v.program.id}>
+                    {v.program.name} · {fmtDate(v.program.createdAt, locale)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </header>
+        <ProgramSection key={view.program.id} view={view} />
       </section>
 
       <section className="panel">

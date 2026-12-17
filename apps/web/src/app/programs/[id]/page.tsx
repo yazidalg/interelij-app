@@ -1,26 +1,24 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { DonorShell } from "@/app/give/_components/donor-shell";
-import { getProgramView } from "@/lib/server/program-view";
-import { ProgramPublic } from "./program-public";
+import { houseId } from "@/lib/house";
+import { getStore } from "@/lib/server/store";
+import { ForwardToHouse } from "./forward";
 
-// Public program page inside the donor app shell: give, object anonymously, follow the stages, verify on Stellar.
+// The program page moved into its house of worship's page, Finance tab. Old links (shared links, news, receipt
+// lookup, the board, e2e) still land here, so this forwards them, keeping where they pointed (#donate, #stage-2).
 export default function ProgramPage({ params }: PageProps<"/programs/[id]">) {
-  // The shell reads the path, which is only known at request time on this dynamic route, so it streams too.
   return (
-    <Suspense fallback={<p style={{ padding: "96px 20px", textAlign: "center" }}>Reading the escrow on Stellar…</p>}>
-      <DonorShell>
-        <Program params={params} />
-      </DonorShell>
+    <Suspense fallback={<p style={{ padding: "96px 20px", textAlign: "center" }}>Opening the house of worship…</p>}>
+      <Forward params={params} />
     </Suspense>
   );
 }
 
-async function Program({ params }: { params: PageProps<"/programs/[id]">["params"] }) {
+async function Forward({ params }: { params: PageProps<"/programs/[id]">["params"] }) {
   const { id } = await params;
   await connection();
-  const view = await getProgramView(id);
-  if (!view) notFound();
-  return <ProgramPublic view={view} />;
+  const program = await getStore().getProgram(id);
+  if (!program) notFound();
+  return <ForwardToHouse house={houseId(program.stewards)} programId={program.id} />;
 }

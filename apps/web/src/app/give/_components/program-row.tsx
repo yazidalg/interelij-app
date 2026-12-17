@@ -8,7 +8,7 @@ import type { T } from "@/lib/i18n";
 import { formatFiat } from "@/lib/asean";
 import { faith, formatUsdc } from "@/lib/program";
 import { townShort } from "@/lib/places";
-import { houseId } from "@/lib/house";
+import { houseId, houseProgramHref } from "@/lib/house";
 
 // One program in the donor list (the prototype's "hrow" card). Real numbers: raised = escrow balance plus released.
 // The picture and the title open the house of worship's public profile; "Details" opens its Finance tab (money in,
@@ -65,7 +65,7 @@ export function ProgramRow({ p, dist, t, onFocus }: { p: DashProgram; dist: numb
         </p>
         <div className="hrow-actions">
           {p.raisedUsdc < p.totalUsdc && (
-            <Link className="btn btn-primary btn-sm" href={`/programs/${p.id}#donate`}>
+            <Link className="btn btn-primary btn-sm" href={houseProgramHref(houseId(p.stewards), p.id, "donate")}>
               {t("Donate", "Donasi")}
             </Link>
           )}
