@@ -406,43 +406,32 @@
 }
 
 /* Program detail (house page, Finance tab): context banner, two columns, escrow split bar, stage timeline */
-.ij-dash .ij-proto .ctx-banner { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-.ij-dash .ij-proto .ctx-warn { border-color: color-mix(in oklab, var(--warn-ink) 30%, transparent); background: var(--warn-bg); color: var(--warn-ink); }
-.ij-dash .ij-proto .ctx-good { background: color-mix(in oklab, var(--ink) 8%, var(--card)); }
-.ij-dash .ij-proto .prog-cols { display: grid; gap: 16px; align-items: start; }
-.ij-dash .ij-proto .prog-main, .ij-dash .ij-proto .prog-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 @media (min-width: 1024px) {
-  .ij-dash .ij-proto .prog-cols { grid-template-columns: minmax(0, 1fr) 340px; }
-  .ij-dash .ij-proto .prog-side { position: sticky; top: calc(var(--top) + 16px); }
-}
+    }
 .ij-dash .ij-proto .split-track { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--line-soft); }
 .ij-dash .ij-proto .split-locked { background: color-mix(in oklab, var(--ink) 35%, var(--card)); }
 .ij-dash .ij-proto .split-released { background: var(--ink); }
 .ij-dash .ij-proto .split-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
-.ij-dash .ij-proto .timeline { display: flex; flex-direction: column; }
-.ij-dash .ij-proto .tl-step { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; padding-bottom: 18px; }
-.ij-dash .ij-proto .tl-step:last-child { padding-bottom: 0; }
-.ij-dash .ij-proto .tl-step::before { content: ""; position: absolute; left: 11px; top: 26px; bottom: 2px; width: 2px; background: var(--line); }
-.ij-dash .ij-proto .tl-step:last-child::before { display: none; }
-.ij-dash .ij-proto .tl-step.is-done::before { background: var(--ink); }
-.ij-dash .ij-proto .tl-dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); display: flex; align-items: center; justify-content: center; color: var(--bg); }
-.ij-dash .ij-proto .tl-dot svg { width: 14px; height: 14px; }
-.ij-dash .ij-proto .tl-step.is-done .tl-dot { background: var(--ink); border-color: var(--ink); }
-.ij-dash .ij-proto .tl-step.is-current .tl-dot { border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in oklab, var(--ink) 12%, transparent); }
 
 /* Confirm screens (donate, request stage, approve, object, new program): stepper, review list, "Important" box.
    Under .ij-dash so they work in the donor shell and on the plain pages alike. */
-.ij-dash .stepper { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.ij-dash .stepper li { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ink-soft); font-size: 13px; }
-.ij-dash .stepper li + li::before { content: ""; flex: 0 0 16px; height: 2px; background: var(--line); border-radius: 2px; }
-.ij-dash .stepper li.is-done + li::before { background: var(--ink); }
-.ij-dash .stepper-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--line); font-size: 12px; font-weight: 600; }
-.ij-dash .stepper-dot svg { width: 13px; height: 13px; }
-.ij-dash .stepper li.is-on { color: var(--ink); font-weight: 600; }
-.ij-dash .stepper li.is-on .stepper-dot { border-color: var(--ink); }
-.ij-dash .stepper li.is-done .stepper-dot { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.ij-dash .stepper-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 480px) { .ij-dash .stepper li:not(.is-on) .stepper-label { display: none; } }
+.ij-dash .flowstep { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; }
+/* Each step is its dot and label, then a line that stretches to the next step; the last step has no line. */
+.ij-dash .flowstep li { flex: 1 1 0; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ink-soft); font-size: 13px; }
+.ij-dash .flowstep li:last-child { flex: 0 0 auto; }
+.ij-dash .flowstep li:not(:last-child)::after { content: ""; flex: 1 1 auto; min-width: 12px; height: 2px; margin: 0 8px 0 4px; background: var(--line); border-radius: 2px; }
+.ij-dash .flowstep li.is-done::after { background: var(--ink); }
+.ij-dash .flowstep-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--line); font-size: 12px; font-weight: 600; }
+/* Its own icon style: on plain pages (new program) the app's svg rule does not apply and the check filled black. */
+.ij-dash .flowstep-dot svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ij-dash .flowstep li.is-on { color: var(--ink); font-weight: 600; }
+/* The current step keeps its whole label; the lines around it give way. */
+.ij-dash .flowstep li.is-on { flex: 1 1 auto; }
+.ij-dash .flowstep li.is-on .flowstep-label { flex: none; overflow: visible; }
+.ij-dash .flowstep li.is-on .flowstep-dot { border-color: var(--ink); }
+.ij-dash .flowstep li.is-done .flowstep-dot { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.ij-dash .flowstep-label { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 480px) { .ij-dash .flowstep li:not(.is-on) .flowstep-label { display: none; } }
 .ij-dash .review-box { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .ij-dash .review-box dl { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .ij-dash .review-box dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
@@ -538,3 +527,68 @@
 .ij-dash .ij-proto .acct-role-steward { background: var(--ink); color: var(--bg); }
 /* The bottom bar has as many columns as the role's tabs */
 @media (max-width: 760px) { .ij-dash .ij-proto .global-nav .bnav { grid-template-columns: repeat(var(--bnav-n, 5), 1fr); } }
+
+/* Donate: amount chips, and the sheet the flow opens in (bottom sheet on phones, dialog on wide screens) */
+.ij-dash .give-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ij-dash .give-chips .chip { height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 600; font-size: 15px; cursor: pointer; }
+.ij-dash .give-chips .chip:hover { background: var(--surface); }
+.ij-dash .give-chips .chip.is-on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: color-mix(in oklab, var(--ink) 8%, var(--card)); }
+.ij-dash .donate-sheet { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.ij-dash .donate-scrim { position: absolute; inset: 0; border: 0; background: color-mix(in oklab, var(--ink) 40%, transparent); cursor: default; }
+.ij-dash .donate-sheet-in { position: relative; width: min(520px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; border-radius: 20px; background: var(--card); box-shadow: 0 32px 80px -24px #000; }
+.ij-dash .donate-sheet-in > #donate { border: 0; box-shadow: none; }
+.ij-dash .donate-close { position: absolute; top: 12px; right: 12px; z-index: 1; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer; }
+.ij-dash .donate-close svg { width: 18px; height: 18px; }
+.ij-dash .donate-sheet-in .flowstep { padding-right: 44px; }
+@media (max-width: 760px) {
+  .ij-dash .donate-sheet { align-items: flex-end; padding: 0; }
+  .ij-dash .donate-sheet-in { width: 100%; max-height: 92vh; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}
+
+/* Program tab: one program card (status, progress, one Donate), the stage list with proof, the verifier fold */
+.ij-dash .ij-proto .pcard { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
+.ij-dash .ij-proto .pcard-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: var(--ink-soft); }
+.ij-dash .ij-proto .pcard-title { font-size: clamp(24px, 3.4vw, 32px); line-height: 1.15; letter-spacing: -.02em; }
+.ij-dash .ij-proto .pcard-desc { color: var(--ink-soft); max-width: 62ch; }
+.ij-dash .ij-proto .pcard-progress { display: flex; flex-direction: column; gap: 6px; }
+.ij-dash .ij-proto .pcard-raised { font-size: 26px; font-weight: 500; }
+.ij-dash .ij-proto .pcard-progress .bar { height: 10px; }
+.ij-dash .ij-proto .pcard-progress .subtle { font-size: 13px; }
+.ij-dash .ij-proto .pcard-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface); font-size: 14px; }
+.ij-dash .ij-proto .pcard-status.is-warn { background: var(--warn-bg); color: var(--warn-ink); }
+/* Donate, Follow and Share: three equal columns filling the card; stacked full width on narrow phones */
+.ij-dash .ij-proto .pcard-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ij-dash .ij-proto .pcard-donate { width: 100%; height: 48px; font-size: 16px; justify-content: center; }
+/* Follow and Share: the same filled button as Donate, with icon and label; Following shows its check icon */
+.ij-dash .ij-proto .pcard-icon { width: 100%; min-width: 0; height: 48px; padding: 0 12px; gap: 8px; border: 0; border-radius: var(--r-btn); background: var(--ink); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-weight: 500; font-size: 15px; white-space: nowrap; cursor: pointer; transition: background .2s var(--ease); }
+.ij-dash .ij-proto .pcard-icon:hover { background: color-mix(in oklab, var(--ink) 86%, #000); }
+.ij-dash .ij-proto .pcard-icon:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ij-dash .ij-proto .pcard-icon svg { width: 20px; height: 20px; }
+@media (max-width: 760px) { .ij-dash .ij-proto .pcard { padding: 16px; } }
+.ij-dash .ij-proto .mp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ij-dash .ij-proto .mp-row { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 14px 0; }
+.ij-dash .ij-proto .mp-row + .mp-row { border-top: 1px solid var(--line-soft); }
+.ij-dash .ij-proto .mp-no { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line); font-weight: 600; font-size: 14px; }
+.ij-dash .ij-proto .mp-row.is-paid .mp-no { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.ij-dash .ij-proto .mp-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ij-dash .ij-proto .mp-title { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ij-dash .ij-proto .mp-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
+.ij-dash .ij-proto .mp-proof { list-style: none; margin: 2px 0 0; padding: 0; display: flex; gap: 8px; }
+.ij-dash .ij-proto .mp-proof button { display: block; width: 64px; height: 64px; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); cursor: zoom-in; }
+.ij-dash .ij-proto .mp-proof img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ij-dash .ij-proto .mp-doc { display: grid; place-items: center; width: 100%; height: 100%; font: 600 12px var(--font-mono); color: var(--ink-soft); }
+.ij-dash .ij-proto .mp-more { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 10px; background: var(--surface); font-size: 13px; color: var(--ink-soft); }
+.ij-dash .ij-proto .mp-details > summary { cursor: pointer; font-size: 14px; color: var(--ink-soft); width: fit-content; }
+.ij-dash .ij-proto .mp-details[open] > summary { margin-bottom: 8px; }
+.ij-dash .ij-proto .mp-details > ol { list-style: none; margin: 0; padding: 0; }
+.ij-dash .ij-proto .verify-fold .panel { box-shadow: none; }
+
+/* Program tab, three parts: the status line opens Transparency, Verify on Stellar closes it; steward avatars */
+.ij-dash .ij-proto .mp-lead { margin-bottom: 4px; }
+.ij-dash .ij-proto .money-path .verify-fold { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.ij-dash .ij-proto .money-path .verify-fold > summary h2 { font-size: 17px; }
+.ij-dash .steward-ava { flex: none; display: block; border-radius: 50%; }
+.ij-dash .ij-proto .hp-avatar-img { margin: 0 auto 6px; }
+/* Stack below 640px so the longest label ("Tautan tersalin" after Share) fits; "…" as a last resort */
+@media (max-width: 640px) { .ij-dash .ij-proto .pcard-actions { grid-template-columns: 1fr; } }
+.ij-dash .ij-proto .pcard-actions button { overflow: hidden; text-overflow: ellipsis; }

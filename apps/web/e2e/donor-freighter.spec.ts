@@ -51,36 +51,23 @@ test.afterAll(async () => {
   if (seed) await cleanupProgram(seed.program.id);
 });
 
-test("donor connects a Stellar wallet, gets test USDC, donates and gets a receipt and secret", async () => {
+test("donor gives from a Stellar wallet: amount, connect Freighter, confirm, receipt", async () => {
   await page.goto(`/programs/${seed.program.id}`);
-  // The donate box itself: the program block around it also has Donate buttons (its header, the phone bar).
+  await page.locator(".pcard").getByRole("button", { name: "Donate", exact: true }).click();
   const donate = page.locator("section#donate");
   // The fingerprint (passkey) wallet is the default; switch to paying from a Stellar account.
-  await expect(donate.getByRole("button", { name: "Continue with fingerprint or face" })).toBeVisible();
   await donate.getByRole("button", { name: "I already use a Stellar wallet (Freighter)" }).click();
-  await expect(donate.getByText("needs a USDC trustline")).toBeVisible();
+  await donate.getByRole("button", { name: /20\.000/ }).click();
+  await donate.getByRole("button", { name: /^Continue with/ }).click();
+  await expect(donate.getByText("Small XLM fee from your account")).toBeVisible();
   await donate.getByRole("button", { name: "Connect Freighter" }).click();
-  await expect(donate.getByTestId("wallet-balance")).toHaveText(/0 USDC/);
-  await expect(donate.getByText(/From Stellar wallet/)).toBeVisible();
   await donate.getByText("Other ways to add money").click();
   await expect(donate.getByTestId("wallet-address")).toHaveText(donor.publicKey());
   await shot("stellar-wallet-connected");
 
-  await donate.getByRole("button", { name: /Get 10 test USDC/ }).click();
-  await expect(donate.getByText("Test USDC received.")).toBeVisible();
-  await expect(donate.getByTestId("wallet-balance")).toHaveText(/10 USDC/);
-  await shot("faucet-received");
-
-  await donate.getByLabel("Amount (USDC)").fill("50");
-  await expect(donate.getByText("Not enough USDC in your wallet")).toBeVisible();
-  await expect(donate.getByRole("button", { name: "Review gift" })).toBeDisabled();
-
-  await donate.getByLabel("Amount (USDC)").fill("1");
-  // Step 2 of 3: review with the "Important" box, then confirm.
-  await donate.getByRole("button", { name: "Review gift" }).click();
-  await expect(donate.getByText("Review your gift")).toBeVisible();
-  await donate.getByRole("button", { name: "Donate 1 USDC" }).click();
-  await expect(page.getByTestId("receipt-code")).toBeVisible({ timeout: 180_000 });
+  // One button: test money is added when the account is short (it holds a USDC trustline), then the gift is sent.
+  await donate.getByRole("button", { name: /^Give .*20\.000 with Freighter$/ }).click();
+  await expect(page.getByTestId("receipt-code")).toBeVisible({ timeout: 240_000 });
   const receiptCode = (await page.getByTestId("receipt-code").textContent())!.trim();
   expect(receiptCode).toMatch(/^IJ-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$/);
   await expect(page.getByTestId("secret")).toHaveText(new RegExp(`^ijsecret-${seed.program.id}-`));
@@ -91,5 +78,5 @@ test("donor connects a Stellar wallet, gets test USDC, donates and gets a receip
   await page.getByPlaceholder("IJ-7K3F").fill(receiptCode);
   await page.getByRole("button", { name: "Look up" }).click();
   await expect(page.getByText(receiptCode, { exact: true })).toBeVisible();
-  await expect(page.getByText(/1 USDC on/)).toBeVisible();
+  await expect(page.getByText(/[\d.,]+ USDC on/)).toBeVisible();
 });

@@ -1,18 +1,19 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/proto/icon";
+import { StewardAvatar } from "@/components/proto/steward-avatar";
 import { expert, shortId } from "@/lib/config";
-import { fmtDate, useLang, type T } from "@/lib/i18n";
+import { fmtDate, useLang } from "@/lib/i18n";
 import { formatFiat } from "@/lib/asean";
 import { formatUsdc } from "@/lib/program";
 import { notesForProgram } from "@/lib/notes";
 import { useCountdown } from "@/lib/use-countdown";
-import { holdThreshold, PHASE, stagePhase, type StagePhase } from "@/lib/stage-phase";
-import type { ProgramView, StageView } from "@/lib/server/program-view";
+import { PHASE, stagePhase, type StagePhase } from "@/lib/stage-phase";
+import type { ProgramView } from "@/lib/server/program-view";
 
-// Parts of the program detail (house page, Finance tab): status header, context banner, escrow overview, stewards,
-// the active stage's timeline, timing and a role-aware actions card. Everything is read from the program view;
+// Parts of the program detail (house page, Program tab): the status line, and, folded for verifiers, the escrow
+// overview, stewards and timing; a role-aware actions card for stewards. Everything is read from the program view;
 // a step that has not happened shows "Waiting", never a placeholder date.
 
 export type Role = "steward" | "donor" | "visitor";
@@ -46,107 +47,40 @@ export function useRole(view: ProgramView, stewardAddress: string | null): Role 
   return donor ? "donor" : "visitor";
 }
 
-const ROLE: Record<Role, [string, string]> = {
-  steward: ["You are a steward", "Anda pengurus"],
-  donor: ["You gave to this program", "Anda donatur program ini"],
-  visitor: ["Visitor", "Pengunjung"],
-};
-
-export function RoleTag({ role, t }: { role: Role; t: T }) {
-  return (
-    <span className="pill pill-locked inline-flex items-center gap-1">
-      <Icon name={role === "steward" ? "board" : role === "donor" ? "donations" : "eye"} className="size-3.5" />
-      {t(...ROLE[role])}
-    </span>
-  );
-}
-
-type Tone = "info" | "warn" | "good";
-
-function Banner({ tone, title, children }: { tone: Tone; title: string; children: ReactNode }) {
-  return (
-    <div className={`ctx-banner ctx-${tone}`} role="status">
-      <Icon name={tone === "good" ? "check" : tone === "warn" ? "info" : "lock"} className="mt-0.5 size-5 shrink-0" />
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <p className="font-semibold">{title}</p>
-        <p className="text-sm">{children}</p>
-      </div>
-    </div>
-  );
-}
-
-/** One line on what is happening right now with the active stage, and what happens next. */
-export function ContextBanner({ view, index }: { view: ProgramView; index: number }) {
+/** One plain sentence on where the program is now (the program card's status line), and whether it needs care. */
+export function useStatusLine(view: ProgramView, index: number): { warn: boolean; text: string } {
   const { t } = useLang();
   const s = view.stages[index];
   const phase = stagePhase(s);
   const n = index + 1;
+  const of = view.stages.length;
   const target = view.program.approvalsTarget;
   const signed = s.state?.approval?.signers.length ?? 0;
   const expires = useCountdown(s.state?.approval?.expiresAt);
-
   if (view.stages.every((x) => stagePhase(x) === "released"))
-    return (
-      <Banner tone="good" title={t("Every stage is released", "Semua tahap sudah cair")}>
-        {t("The program is complete. Receipts and work photos are below each stage.", "Program selesai. Kwitansi dan foto pengerjaan ada di bawah tiap tahap.")}
-      </Banner>
-    );
+    return { warn: false, text: t("Every stage is paid out. The receipts and work photos are below.", "Semua tahap sudah dibayar. Kwitansi dan foto pengerjaan ada di bawah.") };
   if (phase === "held")
-    return (
-      <Banner tone="warn" title={t(`Stage ${n} is on hold`, `Tahap ${n} ditahan`)}>
-        {t(
-          "Objections reached a third of donors, so the stewards cannot approve this stage.",
-          "Keberatan mencapai sepertiga donatur, jadi pengurus tidak bisa menyetujui tahap ini.",
-        )}
-      </Banner>
-    );
-  if (phase === "objections" || phase === "approval") {
-    const o = s.objections;
-    return (
-      <Banner
-        tone="info"
-        title={
-          signed > 0
-            ? t(`Stage ${n}: ${signed} of ${target} signatures`, `Tahap ${n}: ${signed} dari ${target} tanda tangan`)
-            : phase === "objections"
-              ? t(`Stage ${n}: objection window open`, `Tahap ${n}: masa keberatan dibuka`)
-              : t(`Stage ${n}: waiting for ${target} stewards to sign`, `Tahap ${n}: menunggu ${target} pengurus menandatangani`)
-        }
-      >
-        {phase === "objections" &&
-          (o
-            ? t(
-                `Open until ${target} stewards approve. ${o.objections} of ${o.donors} donors objected; ${holdThreshold(o.donors)} hold the stage.`,
-                `Dibuka sampai ${target} pengurus menyetujui. ${o.objections} dari ${o.donors} donatur berkeberatan; ${holdThreshold(o.donors)} menahan tahap.`,
-              )
-            : t(`Open until ${target} stewards approve.`, `Dibuka sampai ${target} pengurus menyetujui.`))}
-        {expires && ` ${t(`The collected signatures expire in ${expires}.`, `Tanda tangan yang terkumpul kedaluwarsa dalam ${expires}.`)}`}
-      </Banner>
-    );
-  }
+    return { warn: true, text: t(`Stage ${n} of ${of} is on hold: a third of donors objected.`, `Tahap ${n} dari ${of} ditahan: sepertiga donatur berkeberatan.`) };
+  if (phase === "objections" || phase === "approval")
+    return {
+      warn: false,
+      text:
+        t(
+          `Stage ${n} of ${of}: invoice posted, ${signed} of ${target} stewards have signed. Donors can object until then.`,
+          `Tahap ${n} dari ${of}: nota diunggah, ${signed} dari ${target} pengurus sudah menandatangani. Donatur bisa berkeberatan sampai saat itu.`,
+        ) + (expires ? t(` Signatures expire in ${expires}.`, ` Tanda tangan kedaluwarsa dalam ${expires}.`) : ""),
+    };
   if (phase === "approved" || (phase === "released" && s.state && !s.state.payout))
-    return (
-      <Banner tone="warn" title={t(`Stage ${n}: payout not finished`, `Tahap ${n}: pembayaran belum selesai`)}>
-        {t(
-          "Approved on Stellar. The payout is paused or still running (for example while USDC is off its peg); a steward can retry it.",
-          "Disetujui di Stellar. Pembayaran tertunda atau masih berjalan (misalnya saat USDC lepas dari patokannya); pengurus bisa mengulanginya.",
-        )}
-      </Banner>
-    );
+    return { warn: true, text: t(`Stage ${n} of ${of}: approved, the payout is not finished yet.`, `Tahap ${n} dari ${of}: disetujui, pembayaran belum selesai.`) };
   if (phase === "released" && !s.report)
-    return (
-      <Banner tone="info" title={t(`Stage ${n} is paid out`, `Tahap ${n} sudah dibayar`)}>
-        {t("Waiting for the stewards' report: the paid receipt and work photos.", "Menunggu laporan pengurus: kwitansi lunas dan foto pengerjaan.")}
-      </Banner>
-    );
-  return (
-    <Banner tone="info" title={t(`Stage ${n} is not requested yet`, `Tahap ${n} belum diajukan`)}>
-      {t(
-        "Donations wait safely in the escrow until a steward requests this stage with an invoice.",
-        "Donasi menunggu aman di escrow sampai pengurus mengajukan tahap ini dengan nota.",
-      )}
-    </Banner>
-  );
+    return { warn: false, text: t(`Stage ${n} of ${of} is paid. Waiting for the receipt and work photos.`, `Tahap ${n} dari ${of} sudah dibayar. Menunggu kwitansi dan foto pengerjaan.`) };
+  return {
+    warn: false,
+    text: t(
+      `Stage ${n} of ${of}: waiting for the stewards to ask for it with an invoice. Gifts wait safely in escrow.`,
+      `Tahap ${n} dari ${of}: menunggu pengurus mengajukan dengan nota. Donasi menunggu aman di escrow.`,
+    ),
+  };
 }
 
 /** Locked in escrow, released so far and paid out locally, with one split bar for the first two. */
@@ -207,7 +141,8 @@ export function EscrowOverview({ view }: { view: ProgramView }) {
   );
 }
 
-/** The program's stewards, each with a copy button, and a check on those who signed the active stage's approval. */
+/** "Who is accountable": the program's stewards, each with their avatar, address (copy) and, for the active stage,
+ *  a check when they have signed. */
 export function StewardsCard({ view, index }: { view: ProgramView; index: number }) {
   const { t } = useLang();
   const [copied, setCopied] = useState<string | null>(null);
@@ -216,14 +151,15 @@ export function StewardsCard({ view, index }: { view: ProgramView; index: number
   const signers = new Set(state?.approval?.signers ?? []);
   const approvedOnChain = !!state?.approveTxHash;
   return (
-    <section className="panel">
+    <section className="panel" aria-labelledby="accountable-h">
       <header className="panel-head">
         <div>
-          <h2>{t("Stewards", "Pengurus")}</h2>
+          <p className="eyebrow">{t("Who is accountable", "Yang bertanggung jawab")}</p>
+          <h2 id="accountable-h">{t(`The ${p.stewards.length} stewards`, `${p.stewards.length} pengurus`)}</h2>
           <p className="panel-sub">
             {t(
-              `${p.approvalsTarget} of ${p.stewards.length} must sign to release a stage. Signatures for stage ${index + 1}:`,
-              `${p.approvalsTarget} dari ${p.stewards.length} harus menandatangani untuk mencairkan tahap. Tanda tangan tahap ${index + 1}:`,
+              `Every payment needs ${p.approvalsTarget} of their ${p.stewards.length} signatures on Stellar; none of them can move money alone. Signatures for stage ${index + 1} are marked.`,
+              `Setiap pembayaran perlu ${p.approvalsTarget} dari ${p.stewards.length} tanda tangan mereka di Stellar; tidak ada yang bisa memindahkan uang sendirian. Tanda tangan tahap ${index + 1} ditandai.`,
             )}
           </p>
         </div>
@@ -233,6 +169,7 @@ export function StewardsCard({ view, index }: { view: ProgramView; index: number
           const did = signers.has(s);
           return (
             <li key={s} className="flex items-center gap-3 rounded-[12px] border px-3 py-2">
+              <StewardAvatar address={s} size={44} />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{t(`Steward ${i + 1}`, `Pengurus ${i + 1}`)}</span>
                 <a className="mono block truncate text-xs underline" href={expert.account(s)} target="_blank" rel="noreferrer" title={s}>
@@ -269,92 +206,6 @@ export function StewardsCard({ view, index }: { view: ProgramView; index: number
           </a>
         </p>
       )}
-    </section>
-  );
-}
-
-type Step = { key: string; en: string; id: string; done: boolean; current: boolean; at: string | null; tx: string | null; note?: string };
-
-function timelineSteps(view: ProgramView, index: number, t: T): Step[] {
-  const s: StageView = view.stages[index];
-  const st = s.state;
-  const phase = stagePhase(s);
-  const target = view.program.approvalsTarget;
-  const signed = st?.approval?.signers.length ?? 0;
-  const approved = !!st?.approvedAt || phase === "approved" || phase === "released";
-  const released = phase === "released";
-  const paid = !!st?.payout && st.payout.status === "completed";
-  const steps: Omit<Step, "current">[] = [
-    { key: "requested", en: "Requested with an invoice", id: "Diajukan dengan nota", done: !!st, at: st?.requestedAt ?? null, tx: st?.evidenceTxHash ?? null },
-    {
-      key: "window",
-      en: phase === "held" ? "Objection window: held" : approved ? "Objection window closed" : "Objection window open",
-      id: phase === "held" ? "Masa keberatan: ditahan" : approved ? "Masa keberatan ditutup" : "Masa keberatan dibuka",
-      done: approved,
-      at: st?.requestedAt ?? null,
-      tx: st?.windowTxHash ?? null,
-      note: st && s.objections ? t(`${s.objections.objections} of ${s.objections.donors} donors objected`, `${s.objections.objections} dari ${s.objections.donors} donatur berkeberatan`) : undefined,
-    },
-    {
-      key: "approved",
-      en: approved ? `Approved ${target} of ${target}` : `Approved ${signed} of ${target}`,
-      id: approved ? `Disetujui ${target} dari ${target}` : `Disetujui ${signed} dari ${target}`,
-      done: approved,
-      at: st?.approvedAt ?? st?.approval?.createdAt ?? null,
-      tx: st?.approveTxHash ?? null,
-    },
-    { key: "released", en: "Released from escrow", id: "Dicairkan dari escrow", done: released, at: st?.releasedAt ?? null, tx: st?.releaseTxHash ?? null },
-    {
-      key: "paid",
-      en: "Paid to the vendor",
-      id: "Dibayar ke toko",
-      done: paid,
-      at: paid ? st!.payout!.updatedAt : null,
-      tx: st?.payout?.depositTxHash ?? null,
-      note: st?.payout ? formatFiat(st.payout.fiatAmount, view.program.currency) + (st.payout.mock ? t(" (demo, simulated)", " (demo, disimulasikan)") : "") : undefined,
-    },
-    { key: "reported", en: "Receipt and photos posted", id: "Kwitansi dan foto diunggah", done: !!s.report, at: s.report?.createdAt ?? null, tx: null },
-  ];
-  const first = steps.findIndex((x) => !x.done);
-  return steps.map((x, i) => ({ ...x, current: i === first }));
-}
-
-/** The active stage step by step, with times and Stellar Expert links for what happened. */
-export function StageTimeline({ view, index }: { view: ProgramView; index: number }) {
-  const { t, locale } = useLang();
-  const steps = timelineSteps(view, index, t);
-  const stage = view.program.stages[index];
-  return (
-    <section className="panel">
-      <header className="panel-head">
-        <div>
-          <h2>{t("Timeline", "Lini waktu")}</h2>
-          <p className="panel-sub">
-            {t(`Stage ${index + 1}: ${stage.title}`, `Tahap ${index + 1}: ${stage.title}`)}
-          </p>
-        </div>
-      </header>
-      <ol className="timeline">
-        {steps.map((x) => (
-          <li key={x.key} className={`tl-step${x.done ? " is-done" : ""}${x.current ? " is-current" : ""}`}>
-            <span className="tl-dot" aria-hidden="true">
-              {x.done && <Icon name="check" />}
-            </span>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="font-medium">{t(x.en, x.id)}</p>
-              <p className="text-sm text-muted-foreground">
-                {x.done && x.at ? fmtDate(x.at, locale, true) : t("Waiting", "Menunggu")}
-                {x.note && ` · ${x.note}`}
-              </p>
-              {x.tx && (
-                <a className="text-sm underline" href={expert.tx(x.tx)} target="_blank" rel="noreferrer">
-                  {t("View on Stellar Expert", "Lihat di Stellar Expert")}
-                </a>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
     </section>
   );
 }

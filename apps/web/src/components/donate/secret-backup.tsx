@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n";
 import { encodeNote, type DepositNote } from "@/lib/zk";
 
-export function SecretBackup({ note, receiptCode }: { note: DepositNote; receiptCode: string }) {
+/** `onSaved`: called once the key is downloaded or copied (the receipt's Done waits for it). */
+export function SecretBackup({ note, receiptCode, onSaved }: { note: DepositNote; receiptCode: string; onSaved?: () => void }) {
   const secret = encodeNote(note);
   const [copied, setCopied] = useState(false);
   const { t } = useLang();
@@ -14,6 +15,7 @@ export function SecretBackup({ note, receiptCode }: { note: DepositNote; receipt
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `interelij-${receiptCode}.txt` });
     a.click();
     URL.revokeObjectURL(a.href);
+    onSaved?.();
   };
   return (
     <div className="flex flex-col gap-3 rounded-lg border p-4">
@@ -25,15 +27,18 @@ export function SecretBackup({ note, receiptCode }: { note: DepositNote; receipt
         )}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={download}>
-          {t("Save to this device", "Simpan ke perangkat ini")}
+        <Button size="lg" onClick={download}>
+          {t("Save my key", "Simpan kunci saya")}
         </Button>
         <Button
           variant="outline"
           size="sm"
           onClick={() =>
             navigator.clipboard.writeText(secret).then(
-              () => setCopied(true),
+              () => {
+                setCopied(true);
+                onSaved?.();
+              },
               () => setCopied(false),
             )
           }
