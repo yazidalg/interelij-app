@@ -9,6 +9,7 @@ import { ApiError, api, friendlyError, postJson } from "@/lib/errors";
 import { notesForProgram } from "@/lib/notes";
 import { ObjectionInputError, proveObjection, type Snarkjs } from "@/lib/objection";
 import { decodeNote, encodeNote } from "@/lib/zk";
+import { ImportantBox, ReviewBox } from "@/components/proto/review-box";
 
 // snarkjs's official browser bundle, served from public/zk (avoids bundling its Node polyfills).
 let snarkjsPromise: Promise<Snarkjs> | null = null;
@@ -144,6 +145,30 @@ export function ObjectPanel({ programId, stage }: { programId: string; stage: nu
         <p className="text-sm text-muted-foreground" data-testid="proof-time">
           {t(`Proof built in your browser in ${(proofMs / 1000).toFixed(1)} s.`, `Bukti dibuat di browser Anda dalam ${(proofMs / 1000).toFixed(1)} dtk.`)}
         </p>
+      )}
+      {/* Confirm screen once a key is in: what is about to be sent, and what stays private. */}
+      {secret.trim() && (
+        <>
+          <ReviewBox
+            title={t("Review your objection", "Periksa keberatan Anda")}
+            rows={[
+              [t("Stage", "Tahap"), String(stage + 1)],
+              [t("Who can see it was you", "Siapa yang tahu itu Anda"), t("Nobody, including us", "Tidak ada, termasuk kami")],
+              [t("What it does", "Dampaknya"), t("Counts toward holding the stage", "Dihitung untuk menahan tahap")],
+            ]}
+          />
+          <ImportantBox
+            title={t("Important", "Penting")}
+            items={[
+              t("Each donation can object once per stage; a second try is refused.", "Tiap donasi bisa berkeberatan sekali per tahap; percobaan kedua ditolak."),
+              t("The proof is built on this device. Your key never leaves it.", "Bukti dibuat di perangkat ini. Kunci Anda tidak pernah keluar."),
+              t(
+                "The objection itself is public on Stellar. A third of donors objecting holds the stage.",
+                "Keberatannya sendiri publik di Stellar. Keberatan dari sepertiga donatur menahan tahap.",
+              ),
+            ]}
+          />
+        </>
       )}
       <Button size="lg" onClick={object} disabled={busy || !secret.trim()}>
         {t(...STEP_LABEL[step])}

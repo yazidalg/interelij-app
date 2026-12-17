@@ -10,6 +10,7 @@ import { useLang } from "@/lib/i18n";
 import { formatFiat, type Currency } from "@/lib/asean";
 import { currencyWord, formatUsdc, type PendingApproval, type Stage } from "@/lib/program";
 import { DocLink } from "@/components/doc-viewer";
+import { ImportantBox, ReviewBox } from "@/components/proto/review-box";
 
 type Props = {
   programId: string;
@@ -26,7 +27,6 @@ type Props = {
 };
 
 const CONFIRM_WORD = "APPROVE";
-
 
 export function ApprovePanel({ programId, index, stage, currency, steward, approvalsTarget, payoutAccount, invoiceUrl, pending, held }: Props) {
   const router = useRouter();
@@ -114,26 +114,32 @@ export function ApprovePanel({ programId, index, stage, currency, steward, appro
       ) : !confirming ? (
         <Button onClick={() => setConfirming(true)}>{t("Review and approve", "Periksa dan setujui")}</Button>
       ) : (
-        <div className="flex flex-col gap-3 rounded-lg border-2 border-destructive/40 p-3">
-          <p className="font-medium">{t("You are approving a release of funds", "Anda menyetujui pencairan dana")}</p>
-          <ul className="list-disc pl-5">
-            <li>
-              {t("Stage", "Tahap")} {index + 1}: {stage.title}
-            </li>
-            <li>
-              {formatUsdc(stage.amountUsdc)} ({formatFiat(stage.amountFiat, currency)}) {t("leaves the escrow for the payout account", "keluar dari escrow ke rekening pembayaran")}{" "}
-              <a className="font-mono underline" href={expert.account(payoutAccount)} target="_blank" rel="noreferrer">
-                {shortId(payoutAccount)}
-              </a>
-              {t(`, then is paid out in ${currencyWord(currency)}.`, `, lalu dibayarkan dalam ${currencyWord(currency)}.`)}
-            </li>
-            <li>
-              {t(
+        <div className="flex flex-col gap-3">
+          <ReviewBox
+            title={t("You are approving a release of funds", "Anda menyetujui pencairan dana")}
+            rows={[
+              [t("Stage", "Tahap"), `${index + 1}. ${stage.title}`],
+              [t("Amount", "Jumlah"), `${formatFiat(stage.amountFiat, currency)} · ${formatUsdc(stage.amountUsdc)}`],
+              [
+                t("To the payout account", "Ke rekening pembayaran"),
+                <a key="payout" className="font-mono underline" href={expert.account(payoutAccount)} target="_blank" rel="noreferrer">
+                  {shortId(payoutAccount)}
+                </a>,
+              ],
+              [t("Signatures", "Tanda tangan"), t(`${signers.length} of ${approvalsTarget}, yours next`, `${signers.length} dari ${approvalsTarget}, berikutnya Anda`)],
+            ]}
+          />
+          <ImportantBox
+            title={t("Important", "Penting")}
+            items={[
+              t(`The USDC is then paid out in ${currencyWord(currency)} to the vendor.`, `USDC lalu dibayarkan dalam ${currencyWord(currency)} ke toko.`),
+              t(
                 `Once ${approvalsTarget} stewards sign, it is submitted to Stellar and cannot be undone.`,
                 `Setelah ${approvalsTarget} pengurus menandatangani, transaksi dikirim ke Stellar dan tidak bisa dibatalkan.`,
-              )}
-            </li>
-          </ul>
+              ),
+              t("Collected signatures expire after a while; an expired approval is rebuilt and signed again.", "Tanda tangan yang terkumpul kedaluwarsa setelah beberapa waktu; persetujuan yang kedaluwarsa dibuat ulang dan ditandatangani lagi."),
+            ]}
+          />
           <label className="flex items-start gap-2">
             <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-1" />
             <span>
