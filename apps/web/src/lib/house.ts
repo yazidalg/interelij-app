@@ -181,3 +181,8 @@ export function sumDonorCountries(donations: readonly Pick<Donation, "amountUsdc
   const countries = shown.map(([code, r]) => ({ code, usdc: round2(r.usdc), donations: r.donations })).sort((a, b) => b.usdc - a.usdc);
   return { countries, unknownUsdc: round2(Math.max(0, totalUsdc - counted)) };
 }
+
+/** A program inside its house page, Finance tab; `focus` is what to scroll to there ("donate" or "stage-2"). */
+export function houseProgramHref(house: string, programId: string, focus?: string): string {
+  return `/houses/${house}?program=${encodeURIComponent(programId)}${focus ? `&focus=${focus}` : ""}#keuangan`;
+}

@@ -380,3 +380,18 @@
   .ij-dash .ij-proto .don-list li .subtle { grid-column: 1; grid-row: 2; font-size: 13px; margin-top: -8px; }
   .ij-dash .ij-proto .don-list li a { grid-column: 2; grid-row: 1 / span 2; }
 }
+
+/* Finance tab, "Programs and stages": the old program page as one block (picker, figures, stages, donate, chain) */
+.ij-dash .ij-proto .prog-block { display: flex; flex-direction: column; gap: 20px; scroll-margin-top: calc(var(--top, 64px) + 12px); padding-top: 8px; }
+.ij-dash .ij-proto .prog-block-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+.ij-dash .ij-proto .prog-block-head h2 { font-size: clamp(22px, 3vw, 30px); font-weight: 500; margin: 0; }
+.ij-dash .ij-proto .prog-pick select { min-width: 240px; max-width: 100%; }
+.ij-dash .ij-proto .prog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
+.ij-dash .ij-proto .prog-head .lead { margin: 6px 0 0; }
+.ij-dash .ij-proto .prog-title { font-size: 22px; font-weight: 600; margin: 4px 0 0; }
+.ij-dash .ij-proto .prog-block #donate, .ij-dash .ij-proto .prog-block [id^="stage-"] { scroll-margin-top: calc(var(--top, 64px) + 16px); }
+@media (max-width: 640px) {
+  .ij-dash .ij-proto .prog-head { padding: 16px; }
+  .ij-dash .ij-proto .prog-head .head-actions { width: 100%; }
+  .ij-dash .ij-proto .prog-pick, .ij-dash .ij-proto .prog-pick select { width: 100%; min-width: 0; }
+}
