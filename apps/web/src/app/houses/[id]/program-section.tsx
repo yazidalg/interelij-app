@@ -125,7 +125,7 @@ export function ProgramSection({ view }: { view: ProgramView }) {
           <HowProtected />
 
           <div className="program-embed">
-            <DonatePanel programId={p.id} escrowContractId={p.escrowContractId} currency={p.currency} />
+            <DonatePanel programId={p.id} escrowContractId={p.escrowContractId} currency={p.currency} programName={p.name} />
           </div>
 
           <section className="panel program-embed">

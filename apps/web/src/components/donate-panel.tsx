@@ -17,8 +17,10 @@ import { DONOR_COUNTRIES, donorCountryOf } from "@/lib/places";
 import { donateWith, type DonationReceipt, type SendUsdc } from "./donate/donate-core";
 import { FundWallet } from "./donate/fund-wallet";
 import { SecretBackup } from "./donate/secret-backup";
+import { ImportantBox, ReviewBox, Stepper } from "./proto/review-box";
 
-type Props = { programId: string; escrowContractId: string; currency: Currency };
+/** `programName`: shown on the review step. */
+type Props = { programId: string; escrowContractId: string; currency: Currency; programName?: string };
 type Step = "idle" | "faucet" | "sending" | "recording";
 /** Which wallet pays: the passkey smart wallet (fees sponsored, the default) or the donor's own Stellar account. */
 type Payer = "passkey" | "stellar";
@@ -33,16 +35,22 @@ const SENDING_LABEL: Record<Payer, [string, string]> = {
 };
 const INSUFFICIENT_ID = "Saldo USDC di dompet Anda tidak cukup. Ambil USDC uji dulu, atau kurangi jumlahnya.";
 
-export function DonatePanel({ programId, escrowContractId, currency }: Props) {
+export function DonatePanel({ programId, escrowContractId, currency, programName }: Props) {
   const wallet = useDonorWallet();
   const stellar = useDonorStellarWallet();
   const router = useRouter();
   const { t } = useLang();
   const [payer, setPayer] = useState<Payer>("passkey");
   const [receipt, setReceipt] = useState<DonationReceipt | null>(null);
+  // Three steps: amount (with wallet setup and funding), review, receipt.
+  const [reviewing, setReviewing] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const steps = [t("Amount", "Jumlah"), t("Review", "Periksa"), t("Receipt", "Kuitansi")];
 
   const donated = (r: DonationReceipt) => {
     setReceipt(r);
+    setReviewing(false);
+    setSaved(false);
     router.refresh();
   };
 
@@ -50,6 +58,7 @@ export function DonatePanel({ programId, escrowContractId, currency }: Props) {
     const { donation, note } = receipt;
     return (
       <section id="donate" className="card scroll-mt-20">
+        <Stepper steps={steps} at={2} />
         <h2>{t("Thank you", "Terima kasih")}</h2>
         <p className="text-sm text-muted-foreground">
           {t("Your receipt code. Keep it to", "Kode kuitansi Anda. Simpan untuk")}{" "}
@@ -79,8 +88,13 @@ export function DonatePanel({ programId, escrowContractId, currency }: Props) {
           )}
         </p>
         <SecretBackup note={note} receiptCode={donation.receiptCode} />
-        <Button variant="outline" onClick={() => setReceipt(null)}>
-          {t("Donate again", "Donasi lagi")}
+        {/* The key cannot be recovered: the donor confirms saving it before leaving the receipt. */}
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
+          <span>{t("I saved my private key (file or copy)", "Saya sudah menyimpan kunci pribadi (file atau salinan)")}</span>
+        </label>
+        <Button variant="outline" className="self-start" disabled={!saved} onClick={() => setReceipt(null)}>
+          {t("Done", "Selesai")}
         </Button>
       </section>
     );
@@ -134,6 +148,9 @@ export function DonatePanel({ programId, escrowContractId, currency }: Props) {
         payer="passkey"
         send={(to, usdc) => wallet.sendUsdc(to, usdc)}
         onDonated={donated}
+        programName={programName}
+        reviewing={reviewing}
+        setReviewing={setReviewing}
         intro={
           <p className="text-sm text-muted-foreground">
             {t("Giving from your wallet", "Berdonasi dari dompet Anda")}{" "}
@@ -177,6 +194,9 @@ export function DonatePanel({ programId, escrowContractId, currency }: Props) {
         payer="stellar"
         send={(_escrow, usdc) => stellar.send(programId, usdc)}
         onDonated={donated}
+        programName={programName}
+        reviewing={reviewing}
+        setReviewing={setReviewing}
         intro={
           <>
             <p className="text-sm text-muted-foreground">
@@ -200,6 +220,7 @@ export function DonatePanel({ programId, escrowContractId, currency }: Props) {
 
   return (
     <section id="donate" className="card scroll-mt-20">
+      <Stepper steps={steps} at={reviewing ? 1 : 0} />
       <h2>{t("Donate", "Donasi")}</h2>
       {body}
       {/* The fingerprint wallet is the default; donors who already hold a Stellar wallet switch here. */}
@@ -222,8 +243,12 @@ function DonateForm(props: {
   send: SendUsdc;
   onDonated: (receipt: DonationReceipt) => void;
   intro: ReactNode;
+  programName?: string;
+  /** Step 2 of 3: the review screen instead of the amount form (state lives in DonatePanel's stepper). */
+  reviewing: boolean;
+  setReviewing: (on: boolean) => void;
 }) {
-  const { programId, escrowContractId, currency, address, payer, send, onDonated, intro } = props;
+  const { programId, escrowContractId, currency, address, payer, send, onDonated, intro, programName, reviewing, setReviewing } = props;
   const { t } = useLang();
   const rate = useFiatRate(currency);
   const [amount, setAmount] = useState(5);
@@ -308,6 +333,54 @@ function DonateForm(props: {
       )}
     </>
   );
+  const fiat = rate && amount > 0 ? formatFiat(amount * rate.perUsdc, currency) : null;
+  if (reviewing)
+    return (
+      <>
+        <ReviewBox
+          title={t("Review your gift", "Periksa donasi Anda")}
+          rows={[
+            [t("Amount", "Jumlah"), fiat ? `${formatUsdc(amount)} (≈ ${fiat})` : formatUsdc(amount)],
+            ...(programName ? [[t("Program", "Program"), programName] as [string, string]] : []),
+            [t("From", "Dari"), <span key="from" className="font-mono">{shortId(address)}</span>],
+            [t("Network fee", "Biaya jaringan"), payer === "passkey" ? t("Paid for you", "Ditanggung") : t("Small XLM fee from your account", "Biaya XLM kecil dari akun Anda")],
+            ...(country ? [[t("Country counted", "Negara dihitung"), shareCountry ? t(DONOR_COUNTRIES[country].en, DONOR_COUNTRIES[country].id) : t("Not shared", "Tidak dibagikan")] as [string, string]] : []),
+          ]}
+        />
+        <ImportantBox
+          title={t("Important", "Penting")}
+          items={[
+            t(
+              `${formatUsdc(amount)} leaves your wallet now and goes into this program's escrow on Stellar. It cannot be taken back.`,
+              `${formatUsdc(amount)} keluar dari dompet Anda sekarang dan masuk ke escrow program ini di Stellar. Tidak bisa ditarik kembali.`,
+            ),
+            t("It is released only stage by stage, when 2 of 3 stewards sign.", "Dana hanya cair per tahap, saat 2 dari 3 pengurus menandatangani."),
+            t(
+              "Next you get a receipt code and a private key. Save the key: it is the only way to object anonymously later.",
+              "Setelah ini Anda mendapat kode kuitansi dan kunci pribadi. Simpan kuncinya: hanya itu cara berkeberatan secara anonim nanti.",
+            ),
+            t("This is Stellar's test network: no real money moves.", "Ini jaringan uji Stellar: tidak ada uang sungguhan yang berpindah."),
+          ]}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button size="lg" variant="outline" onClick={() => setReviewing(false)} disabled={busy}>
+            {t("Back", "Kembali")}
+          </Button>
+          <Button size="lg" onClick={donate} disabled={busy || !(amount > 0) || tooMuch}>
+            {step === "sending"
+              ? t(...SENDING_LABEL[payer])
+              : step === "recording"
+                ? t(...STEP_LABEL.recording)
+                : t(`Donate ${formatUsdc(amount)}`, `Donasi ${formatUsdc(amount)}`)}
+          </Button>
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+      </>
+    );
   return (
     <>
       {intro}
@@ -364,12 +437,8 @@ function DonateForm(props: {
           </span>
         </label>
       )}
-      <Button size="lg" className="self-start" onClick={donate} disabled={busy || !(amount > 0) || tooMuch}>
-        {step === "sending"
-          ? t(...SENDING_LABEL[payer])
-          : step === "recording"
-            ? t(...STEP_LABEL.recording)
-            : t(`Donate ${formatUsdc(amount)}`, `Donasi ${formatUsdc(amount)}`)}
+      <Button size="lg" className="self-start" onClick={() => setReviewing(true)} disabled={busy || !(amount > 0) || tooMuch}>
+        {t("Review gift", "Periksa donasi")}
       </Button>
       <FundWallet address={address} onFunded={() => void refreshBalance()}>
         {!empty && faucet}

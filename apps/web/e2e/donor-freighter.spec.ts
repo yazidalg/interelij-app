@@ -73,9 +73,12 @@ test("donor connects a Stellar wallet, gets test USDC, donates and gets a receip
 
   await donate.getByLabel("Amount (USDC)").fill("50");
   await expect(donate.getByText("Not enough USDC in your wallet")).toBeVisible();
-  await expect(donate.getByRole("button", { name: /^Donate/ })).toBeDisabled();
+  await expect(donate.getByRole("button", { name: "Review gift" })).toBeDisabled();
 
   await donate.getByLabel("Amount (USDC)").fill("1");
+  // Step 2 of 3: review with the "Important" box, then confirm.
+  await donate.getByRole("button", { name: "Review gift" }).click();
+  await expect(donate.getByText("Review your gift")).toBeVisible();
   await donate.getByRole("button", { name: "Donate 1 USDC" }).click();
   await expect(page.getByTestId("receipt-code")).toBeVisible({ timeout: 180_000 });
   const receiptCode = (await page.getByTestId("receipt-code").textContent())!.trim();
