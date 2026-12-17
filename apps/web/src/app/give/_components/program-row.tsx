@@ -11,7 +11,8 @@ import { townShort } from "@/lib/places";
 import { houseId } from "@/lib/house";
 
 // One program in the donor list (the prototype's "hrow" card). Real numbers: raised = escrow balance plus released.
-// The picture and the title open the house of worship's public profile; "Details" opens this program's stages.
+// The picture and the title open the house of worship's public profile; "Details" opens its Finance tab (money in,
+// releases, reports). "Donate" goes straight to the program's donate panel.
 
 export const pctOf = (p: DashProgram) => (p.totalUsdc ? Math.min(100, Math.round((p.raisedUsdc / p.totalUsdc) * 100)) : 0);
 
@@ -68,7 +69,7 @@ export function ProgramRow({ p, dist, t, onFocus }: { p: DashProgram; dist: numb
               {t("Donate", "Donasi")}
             </Link>
           )}
-          <Link className="btn btn-quiet btn-sm" href={`/programs/${p.id}`}>
+          <Link className="btn btn-quiet btn-sm" href={`${house}#keuangan`}>
             {t("Details", "Detail")}
           </Link>
           <button className={`btn btn-quiet btn-sm follow${following ? " is-on" : ""}`} type="button" aria-pressed={following} onClick={toggle}>

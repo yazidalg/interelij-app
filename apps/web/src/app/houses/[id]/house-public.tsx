@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
 import { openDocs } from "@/components/doc-viewer";
 import dynamic from "next/dynamic";
 import { Icon, Ring } from "@/components/proto/icon";
@@ -111,6 +111,11 @@ export function HousePublic({ house }: { house: HouseView }) {
   const { t, locale } = useLang();
   const profile = useDonorProfile();
   const tab = useSyncExternalStore(onHash, hashTab, () => "profil" as Tab);
+  // Arriving from a link inside the app (e.g. a card's "Details" to #keuangan), the router sets the URL with
+  // pushState, which fires no hashchange: read the hash once more after mounting.
+  useEffect(() => {
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  }, []);
   const go = (next: Tab) => {
     if (next !== tab) openTab(next);
   };
