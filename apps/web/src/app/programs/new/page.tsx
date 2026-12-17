@@ -80,9 +80,12 @@ export default function NewProgramPage() {
   const places = city.trim().length >= 2 && suggestions.length ? suggestions : placesIn(country.code);
   const otherStewards = house ? house.stewards.filter((s) => s !== steward.address) : form.otherStewards;
 
+  // The form is noValidate (native checks would also block on the hidden steps), so each step is checked here.
+  const fieldsOf = (i: number) =>
+    steps.current[i]?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea") ?? [];
+  const stepValid = (i: number) => [...fieldsOf(i)].every((f) => f.checkValidity());
   const next = () => {
-    const fields = steps.current[wizard]?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea") ?? [];
-    for (const f of fields) if (!f.reportValidity()) return;
+    for (const f of fieldsOf(wizard)) if (!f.reportValidity()) return;
     setError(null);
     setWizard((w) => Math.min(w + 1, 3));
   };
@@ -90,6 +93,8 @@ export default function NewProgramPage() {
   async function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (wizard < 3) return next();
+    const bad = [0, 1, 2].find((i) => !stepValid(i));
+    if (bad !== undefined) return setWizard(bad);
     setSubmitting(true);
     setError(null);
     const body: CreateProgramInput = {
@@ -131,7 +136,7 @@ export default function NewProgramPage() {
           </p>
         </div>
       </header>
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Stepper
           steps={[t("Place and target", "Tempat dan target"), t("Stages", "Tahap"), t("Stewards", "Pengurus"), t("Review", "Periksa")]}
           at={wizard}

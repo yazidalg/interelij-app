@@ -39,7 +39,8 @@ test("home, program, login, lookup and new program pages in the dashboard theme"
   const first = page.locator("article.hrow").first().getByRole("link", { name: "Details" });
   if (await first.count()) {
     await first.click();
-    await expect(page.getByRole("heading", { name: "Stages" })).toBeVisible({ timeout: 30_000 });
+    // "Stages" plus its info button; "Programs and stages" above it also contains the word.
+    await expect(page.getByRole("heading", { name: /^Stages/ })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("heading", { name: "Verify on Stellar" })).toBeVisible();
     await shot("program");
   }
