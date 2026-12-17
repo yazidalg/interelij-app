@@ -81,7 +81,7 @@ export const STATUS_LABEL: Record<Stage["status"], string> = {
 
 export const rupiah = (n: number) => "Rp" + n.toLocaleString("en-US");
 
-/** The intereliJ app: a separate repo and Vercel project. Override at build time with NEXT_PUBLIC_APP_URL. */
+/** The intereliJ app (apps/web, its own Vercel project). Override at build time with NEXT_PUBLIC_APP_URL. */
 export const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "https://app.interelij.com").replace(/\/$/, "");
 /** The seeded demo program on testnet (Masjid Al-Ikhlas renovation). */
 const DEMO_PROGRAM_ID = process.env.NEXT_PUBLIC_DEMO_PROGRAM_ID ?? "rju56dze";

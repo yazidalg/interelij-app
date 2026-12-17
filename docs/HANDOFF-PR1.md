@@ -36,14 +36,15 @@ PR: https://github.com/yazidalg/interelij-app/pull/1 (branch `feat/freighter-mob
 
 ## Next: house of worship profiles (branch `feat/house-profile`, written Dec 15)
 
-- [ ] **Apply the migration** `apps/web/supabase/migrations/20261216000001_houses.sql` (table `houses`). Until it
+- [x] **Apply the migration** `apps/web/supabase/migrations/20261216000001_houses.sql` (table `houses`). Until it
       is applied, house pages (`/houses/[id]`) show what the programs say, and the board's "House profile" form
       explains that saving waits for it. Nothing that moves money reads this table.
-- [ ] **Apply the migration** `apps/web/supabase/migrations/20261216000002_donor_country.sql` (nullable
+- [x] **Apply the migration** `apps/web/supabase/migrations/20261216000002_donor_country.sql` (nullable
       `donations.donor_country`). Until it is applied, donations save without the country, so the "where the money
       comes from" ranking stays empty. The API never lists a country per donation, only totals per house.
-- [ ] **Review and merge** the house profile PR, then check `/houses/<id>` from a program page ("House of
-      worship profile, contacts and other programs") and `/board/house` as a steward.
+- [x] **Review and merge** the house profile PR (merged; the live check waits for the deploy), then check
+      `/houses/<id>` from a program page ("House of worship profile, contacts and other programs") and
+      `/board/house` as a steward.
 
 ## What changed (so you can review fast)
 
