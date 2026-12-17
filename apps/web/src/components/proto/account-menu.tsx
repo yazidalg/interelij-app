@@ -4,13 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/proto/icon";
+import { useDonorWallet } from "@/components/wallet/donor-wallet";
 import { useStewardWallet } from "@/components/wallet/steward-wallet";
+import { useDonorProfile } from "@/lib/donor-profile";
 import { expert, shortId } from "@/lib/config";
 import { useLang } from "@/lib/i18n";
 
-// The signed-in steward's account, one component in two looks: "bar" (a compact pill in the top bar) and "block"
-// (avatar, name, short address with a copy button, in the board sidebar). Both open the same menu: copy the
-// address, the board, Stellar Expert, sign out.
+// The signed-in account, one component in two looks: "bar" (a compact pill in the top bar) and "block" (avatar,
+// name, short address with a copy button, in the board sidebar). The menu follows the role (lib/roles.ts):
+//   steward  Freighter account: copy, steward board, new program, Stellar Expert, sign out (ends the session)
+//   donor    passkey wallet on this device: copy, my donations, profile, Stellar Expert, sign out (forgets the
+//            wallet on this device; the passkey itself stays and "I've given before" brings it back)
 
 /** A 5x5 mirrored identicon from the address, in the theme's ink: the same address always draws the same mark. */
 export function Identicon({ address, size = 36 }: { address: string; size?: number }) {
@@ -37,6 +41,8 @@ export function Identicon({ address, size = 36 }: { address: string; size?: numb
 
 export function AccountMenu({ look }: { look: "bar" | "block" }) {
   const steward = useStewardWallet();
+  const donor = useDonorWallet();
+  const profile = useDonorProfile();
   const router = useRouter();
   const { t } = useLang();
   const [open, setOpen] = useState(false);
@@ -54,8 +60,10 @@ export function AccountMenu({ look }: { look: "bar" | "block" }) {
       document.removeEventListener("keydown", esc);
     };
   }, [open]);
-  const address = steward.address;
-  if (!address) return null;
+  // One role at a time: a Freighter session wins over a donor wallet on the same device.
+  const kind: "steward" | "donor" | null = steward.address ? "steward" : donor.contractId ? "donor" : null;
+  const address = steward.address ?? donor.contractId;
+  if (!kind || !address) return null;
   const copy = () =>
     navigator.clipboard.writeText(address).then(
       () => {
@@ -66,11 +74,15 @@ export function AccountMenu({ look }: { look: "bar" | "block" }) {
     );
   const signOut = async () => {
     setOpen(false);
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-    steward.disconnect();
+    if (kind === "steward") {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+      steward.disconnect();
+    } else await donor.disconnect();
     router.refresh();
   };
-  const name = t("Steward wallet", "Dompet pengurus");
+  const name = kind === "steward" ? t("Steward wallet", "Dompet pengurus") : profile.name || t("Donor wallet", "Dompet donatur");
+  const role = kind === "steward" ? t("Steward", "Pengurus") : t("Donor", "Donatur");
+  const explorer = kind === "steward" ? expert.account(address) : expert.contract(address);
 
   return (
     <div className={`acct acct-${look}`} ref={box}>
@@ -84,7 +96,9 @@ export function AccountMenu({ look }: { look: "bar" | "block" }) {
         <div className="acct-card">
           <Identicon address={address} size={40} />
           <span className="acct-text">
-            <span className="acct-name">{name}</span>
+            <span className="acct-name">
+                  {name} <span className={`acct-role acct-role-${kind}`}>{role}</span>
+                </span>
             <span className="acct-addr">
               <span className="mono" title={address}>
                 {shortId(address)}
@@ -105,7 +119,9 @@ export function AccountMenu({ look }: { look: "bar" | "block" }) {
             <div className="acct-card acct-card-pop">
               <Identicon address={address} size={40} />
               <span className="acct-text">
-                <span className="acct-name">{name}</span>
+                <span className="acct-name">
+                  {name} <span className={`acct-role acct-role-${kind}`}>{role}</span>
+                </span>
                 <span className="acct-addr">
                   <span className="mono">{shortId(address)}</span>
                 </span>
@@ -116,13 +132,32 @@ export function AccountMenu({ look }: { look: "bar" | "block" }) {
             <Icon name={copied ? "check" : "copy"} />
             {copied ? t("Copied", "Tersalin") : t("Copy address", "Salin alamat")}
           </button>
-          {look === "bar" && (
-            <Link role="menuitem" className="acct-item" href="/board" onClick={() => setOpen(false)}>
-              <Icon name="board" />
-              {t("Steward board", "Papan pengurus")}
-            </Link>
+          {kind === "steward" ? (
+            <>
+              {look === "bar" && (
+                <Link role="menuitem" className="acct-item" href="/board" onClick={() => setOpen(false)}>
+                  <Icon name="board" />
+                  {t("Steward board", "Papan pengurus")}
+                </Link>
+              )}
+              <Link role="menuitem" className="acct-item" href="/programs/new" onClick={() => setOpen(false)}>
+                <Icon name="plus" />
+                {t("New program", "Program baru")}
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link role="menuitem" className="acct-item" href="/give/mine" onClick={() => setOpen(false)}>
+                <Icon name="approvals" />
+                {t("My donations", "Donasiku")}
+              </Link>
+              <Link role="menuitem" className="acct-item" href="/give/profile" onClick={() => setOpen(false)}>
+                <Icon name="user" />
+                {t("Profile", "Profil")}
+              </Link>
+            </>
           )}
-          <a role="menuitem" className="acct-item" href={expert.account(address)} target="_blank" rel="noreferrer" onClick={() => setOpen(false)}>
+          <a role="menuitem" className="acct-item" href={explorer} target="_blank" rel="noreferrer" onClick={() => setOpen(false)}>
             <Icon name="external" />
             {t("View on Stellar Expert", "Lihat di Stellar Expert")}
           </a>

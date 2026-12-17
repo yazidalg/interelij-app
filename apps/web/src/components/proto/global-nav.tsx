@@ -2,26 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { CSSProperties } from "react";
 import { AccountMenu } from "@/components/proto/account-menu";
-import { Icon, Ring, type IconName } from "@/components/proto/icon";
-import { useStewardWallet } from "@/components/wallet/steward-wallet";
+import { Icon, Ring } from "@/components/proto/icon";
+import { useDonorWallet } from "@/components/wallet/donor-wallet";
 import { useDonorProfile } from "@/lib/donor-profile";
 import { LangSwitch, useLang } from "@/lib/i18n";
+import { BOTTOM_NAV, TOP_NAV, useAppRole } from "@/lib/roles";
 
 // The one top bar of the app, the same on every page: start page, donor app, house and program pages, public
-// dashboard, lookup, login, new program and the steward board. Tabs on wide screens; on phones the donor tabs move
-// to a bottom bar (the board keeps its own bottom bar of board sections, so it passes bottom={false}).
-
-const TABS: [string, IconName, string, string][] = [
-  ["/give", "donations", "Give", "Donasi"],
-  ["/give/explore", "search", "Explore", "Jelajah"],
-  ["/give/mine", "approvals", "My donations", "Donasiku"],
-  ["/give/news", "activity", "News", "Kabar"],
-  ["/dashboard", "overview", "Dashboard", "Dasbor"],
-  ["/board", "board", "Board", "Pengurus"],
-];
-// Phones: five slots at most, so the bottom bar keeps the donor tabs and the profile.
-const BOTTOM = [...TABS.slice(0, 4), ["/give/profile", "user", "Profile", "Profil"] as (typeof TABS)[number]];
+// dashboard, lookup, login, new program and the steward board. Its tabs, the phone bottom bar and the account
+// control follow the role (lib/roles.ts): a visitor, a donor or a steward sees only what is theirs. The board
+// keeps its own bottom bar of board sections, so it passes bottom={false}.
 
 const isOn = (path: string, href: string) => (href === "/give" ? path === "/give" : path === href || path.startsWith(`${href}/`));
 
@@ -38,7 +30,9 @@ export function GlobalNav({ bottom = true, className = "" }: { bottom?: boolean;
   const path = usePathname();
   const { lang, t } = useLang();
   const profile = useDonorProfile();
-  const steward = useStewardWallet();
+  const role = useAppRole();
+  const donor = useDonorWallet();
+  const tabs = BOTTOM_NAV[role];
   return (
     <div className={`ij-proto global-nav ${className}`} lang={lang}>
       <header className="dtop">
@@ -48,7 +42,7 @@ export function GlobalNav({ bottom = true, className = "" }: { bottom?: boolean;
             intereliJ
           </Link>
           <nav className="dtabs" aria-label={t("Main", "Utama")}>
-            {TABS.map(([href, , en, id]) => (
+            {TOP_NAV[role].map(([href, , en, id]) => (
               <Link key={href} href={href} className={isOn(path, href) ? "is-on" : ""} aria-current={isOn(path, href) ? "page" : undefined}>
                 {t(en, id)}
               </Link>
@@ -56,9 +50,10 @@ export function GlobalNav({ bottom = true, className = "" }: { bottom?: boolean;
           </nav>
           <div className="top-actions">
             <LangSwitch t={t} lang={lang} />
-            {steward.address ? (
+            {role === "steward" || donor.contractId ? (
               <AccountMenu look="bar" />
-            ) : (
+            ) : role === "donor" ? (
+              // A donor known only by receipts on this device (no wallet connected now): the profile chip.
               <Link className={`me-chip top-nav${path === "/give/profile" ? " is-on" : ""}`} href="/give/profile" aria-label={t("Profile", "Profil")}>
                 {profile.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element -- a local data URL, nothing to optimise
@@ -69,13 +64,17 @@ export function GlobalNav({ bottom = true, className = "" }: { bottom?: boolean;
                   <Icon name="user" />
                 )}
               </Link>
+            ) : (
+              <Link className="btn btn-quiet btn-sm top-nav" href="/login">
+                {t("Sign in", "Masuk")}
+              </Link>
             )}
           </div>
         </div>
       </header>
       {bottom && (
-        <nav className="bnav" aria-label={t("Main", "Utama")}>
-          {BOTTOM.map(([href, icon, en, id]) => (
+        <nav className="bnav" aria-label={t("Main", "Utama")} style={{ "--bnav-n": tabs.length } as CSSProperties}>
+          {tabs.map(([href, icon, en, id]) => (
             <Link key={href} href={href} className={isOn(path, href) ? "is-on" : ""} aria-current={isOn(path, href) ? "page" : undefined}>
               <Icon name={icon} />
               <span>{t(en, id)}</span>

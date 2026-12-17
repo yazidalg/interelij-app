@@ -532,3 +532,9 @@
 .ij-dash .ij-proto .acct-item svg { width: 16px; height: 16px; color: var(--ink-soft); }
 .ij-dash .ij-proto .acct-item:hover { background: var(--surface); }
 @media (max-width: 760px) { .ij-dash .ij-proto .acct-pill .mono { display: none; } }
+
+/* Role chip next to the account name (Steward / Donor) */
+.ij-dash .ij-proto .acct-role { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; vertical-align: 2px; background: var(--surface); color: var(--ink-soft); }
+.ij-dash .ij-proto .acct-role-steward { background: var(--ink); color: var(--bg); }
+/* The bottom bar has as many columns as the role's tabs */
+@media (max-width: 760px) { .ij-dash .ij-proto .global-nav .bnav { grid-template-columns: repeat(var(--bnav-n, 5), 1fr); } }
