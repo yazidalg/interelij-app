@@ -1,0 +1,25 @@
+{
+ "palettes": [
+  "teal-on-paper"
+ ],
+ "types": [
+  "urbanist"
+ ],
+ "dealt": [
+  "urbanist",
+  "funnel",
+  "instrument"
+ ],
+ "moments": [
+  {
+   "id": "marquee-row",
+   "at": "2026-12-03T14:38:30.744Z",
+   "seed": "af7286b8"
+  },
+  {
+   "id": "liquid-type",
+   "at": "2026-12-03T14:38:30.744Z",
+   "seed": "af7286b8"
+  }
+ ]
+}
