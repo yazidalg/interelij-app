@@ -176,17 +176,14 @@ export function ProgramSection({ view, onHistory }: { view: ProgramView; onHisto
             className={`icon-btn pcard-icon${following ? " is-on" : ""}`}
             type="button"
             aria-pressed={following}
-            aria-label={following ? t("Following", "Diikuti") : t("Follow", "Ikuti")}
-            title={following ? t("Following", "Diikuti") : t("Follow", "Ikuti")}
             onClick={() => saveProfile({ follows: following ? profile.follows.filter((x) => x !== p.id) : [...profile.follows, p.id] })}
           >
             <Icon name={following ? "approvals" : "plus"} />
+            {following ? t("Following", "Diikuti") : t("Follow", "Ikuti")}
           </button>
           <button
             className="icon-btn pcard-icon"
             type="button"
-            aria-label={copied ? t("Link copied", "Tautan tersalin") : t("Share", "Bagikan")}
-            title={copied ? t("Link copied", "Tautan tersalin") : t("Share", "Bagikan")}
             onClick={() =>
               navigator.clipboard
                 .writeText(`${window.location.origin}/houses/${houseId(p.stewards)}?program=${p.id}#keuangan`)
@@ -194,6 +191,7 @@ export function ProgramSection({ view, onHistory }: { view: ProgramView; onHisto
             }
           >
             <Icon name={copied ? "check" : "share"} />
+            {copied ? t("Link copied", "Tautan tersalin") : t("Share", "Bagikan")}
           </button>
         </div>
       </section>

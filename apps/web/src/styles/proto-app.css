@@ -554,8 +554,8 @@
 .ij-dash .ij-proto .pcard-status.is-warn { background: var(--warn-bg); color: var(--warn-ink); }
 .ij-dash .ij-proto .pcard-actions { display: flex; align-items: center; gap: 8px; }
 .ij-dash .ij-proto .pcard-donate { flex: 1; max-width: 360px; height: 48px; font-size: 16px; justify-content: center; }
-/* Follow and Share: the same filled button as Donate, icon only; Following shows its check icon */
-.ij-dash .ij-proto .pcard-icon { width: 48px; height: 48px; flex: none; border: 0; border-radius: var(--r-btn); background: var(--ink); color: var(--bg); display: inline-grid; place-items: center; cursor: pointer; transition: background .2s var(--ease); }
+/* Follow and Share: the same filled button as Donate, with icon and label; Following shows its check icon */
+.ij-dash .ij-proto .pcard-icon { width: auto; height: 48px; flex: none; padding: 0 16px; gap: 8px; border: 0; border-radius: var(--r-btn); background: var(--ink); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-weight: 500; font-size: 15px; white-space: nowrap; cursor: pointer; transition: background .2s var(--ease); }
 .ij-dash .ij-proto .pcard-icon:hover { background: color-mix(in oklab, var(--ink) 86%, #000); }
 .ij-dash .ij-proto .pcard-icon:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .ij-dash .ij-proto .pcard-icon svg { width: 20px; height: 20px; }
@@ -584,3 +584,9 @@
 .ij-dash .ij-proto .money-path .verify-fold > summary h2 { font-size: 17px; }
 .ij-dash .steward-ava { flex: none; display: block; border-radius: 50%; }
 .ij-dash .ij-proto .hp-avatar-img { margin: 0 auto 6px; }
+/* Phones: Donate on its own row, Follow and Share as two equal buttons below it */
+@media (max-width: 560px) {
+  .ij-dash .ij-proto .pcard-actions { flex-wrap: wrap; }
+  .ij-dash .ij-proto .pcard-donate { flex: 1 1 100%; }
+  .ij-dash .ij-proto .pcard-icon { flex: 1 1 0; }
+}
