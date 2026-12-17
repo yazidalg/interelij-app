@@ -9,6 +9,8 @@ import { formatFiat } from "@/lib/asean";
 import { faith, formatUsdc } from "@/lib/program";
 import { townShort } from "@/lib/places";
 import { houseId, houseProgramHref } from "@/lib/house";
+import { PHASE } from "@/lib/stage-phase";
+import { useCountdown } from "@/lib/use-countdown";
 
 // One program in the donor list (the prototype's "hrow" card). Real numbers: raised = escrow balance plus released.
 // No picture: programs carry none, and an empty box read as broken. The title opens the house of worship's public profile; "Details" opens its Finance tab (money in,
@@ -24,6 +26,10 @@ export function ProgramRow({ p, dist, t, onFocus }: { p: DashProgram; dist: numb
   const following = profile.follows.includes(p.id);
   const pct = pctOf(p);
   const released = p.stages.filter((s) => s.status === "released").length;
+  // The stage that matters now (first not released) and its one real deadline, the collected signatures' expiry.
+  const activeIdx = p.stages.findIndex((s) => s.status !== "released");
+  const active = activeIdx === -1 ? null : p.stages[activeIdx];
+  const left = useCountdown(active?.approvalExpiresAt);
   const house = `/houses/${houseId(p.stewards)}`;
   const toggle = () => saveProfile({ follows: following ? profile.follows.filter((x) => x !== p.id) : [...profile.follows, p.id] });
   return (
@@ -46,6 +52,22 @@ export function ProgramRow({ p, dist, t, onFocus }: { p: DashProgram; dist: numb
           </span>
           <span className="mono">{pct}%</span>
         </div>
+        <p className="hrow-status">
+          {active ? (
+            <span className={`pill ${PHASE[active.status].pill}`}>
+              {p.stages.length > 1 ? t(`Stage ${activeIdx + 1}: `, `Tahap ${activeIdx + 1}: `) : ""}
+              {t(PHASE[active.status].en, PHASE[active.status].id)}
+            </span>
+          ) : (
+            <span className="pill pill-released">{t("Completed", "Selesai")}</span>
+          )}
+          {left && (
+            <span className="hrow-left">
+              <Icon name="info" className="inline-ic" />
+              {t(`${left} left to sign`, `${left} lagi untuk tanda tangan`)}
+            </span>
+          )}
+        </p>
         <p className="hrow-nums">
           <span className="mono">{fiat(p.raisedUsdc)}</span>{" "}
           <span className="subtle">

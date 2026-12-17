@@ -78,7 +78,10 @@ export function GiveExplore({ data }: { data: DashboardData }) {
             list.map(({ p, d }) => <ProgramRow key={p.id} p={p} dist={d} t={t} onFocus={(on) => setHot(on ? p.id : null)} />)
           ) : (
             <div className="empty">
-              <p className="empty-title">{t("Nothing matches", "Tidak ada yang cocok")}</p>
+              <span className="empty-ic" aria-hidden="true">
+            <Icon name="search" />
+          </span>
+          <p className="empty-title">{t("Nothing matches", "Tidak ada yang cocok")}</p>
               <p>
                 {only
                   ? t(`No ${FAITHS[only].label} program is registered yet.`, `Belum ada program ${FAITHS[only].label} yang terdaftar.`)
@@ -258,6 +261,9 @@ export function GiveMine() {
         ))
       ) : (
         <div className="empty">
+          <span className="empty-ic" aria-hidden="true">
+            <Icon name="donations" />
+          </span>
           <p className="empty-title">{t("No receipts yet", "Belum ada kuitansi")}</p>
           <p>
             {t(
@@ -323,6 +329,9 @@ export function GiveNews({ data, feed }: { data: DashboardData; feed: FeedEvent[
         </div>
       ) : (
         <div className="empty">
+          <span className="empty-ic" aria-hidden="true">
+            <Icon name="activity" />
+          </span>
           <p className="empty-title">{t("No news yet", "Belum ada kabar")}</p>
         </div>
       )}

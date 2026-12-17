@@ -154,6 +154,9 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
               near.map(({ p, d }) => <ProgramRow key={p.id} p={p} dist={d} t={t} onFocus={(on) => setHot(on ? p.id : null)} />)
             ) : (
               <div className="empty">
+                <span className="empty-ic" aria-hidden="true">
+                  <Icon name="pin" />
+                </span>
                 <p className="empty-title">
                   {ht
                     ? t(`No house of worship near ${townShort(ht.name)} is registered yet`, `Belum ada rumah ibadah di sekitar ${townShort(ht.name)} yang terdaftar`)
@@ -201,6 +204,9 @@ export function GiveHome({ data, feed }: { data: DashboardData; feed: FeedEvent[
           </ol>
         ) : (
           <div className="empty">
+            <span className="empty-ic" aria-hidden="true">
+              <Icon name="activity" />
+            </span>
             <p className="empty-title">{t("No news yet", "Belum ada kabar")}</p>
           </div>
         )}

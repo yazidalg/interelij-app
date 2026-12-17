@@ -450,3 +450,10 @@
 .ij-dash .review-box dd { margin: 0; text-align: right; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .ij-dash .important-box { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 12px; border: 1px solid color-mix(in oklab, var(--warn-ink) 30%, transparent); background: var(--warn-bg); color: var(--warn-ink); }
 .ij-dash .important-box ul { margin: 0; padding-left: 18px; list-style: disc; display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+
+/* Program rows: the active stage's status pill and, when signatures are pending, the time left to sign */
+.ij-dash .ij-proto .hrow-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 2px 0; font-size: 13px; }
+.ij-dash .ij-proto .hrow-left { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft); }
+/* Empty states get an icon above the title */
+.ij-dash .ij-proto .empty-ic { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-bottom: 8px; border-radius: 50%; background: var(--surface); color: var(--ink); }
+.ij-dash .ij-proto .empty-ic svg { width: 22px; height: 22px; }

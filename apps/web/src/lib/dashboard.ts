@@ -16,6 +16,8 @@ export type DashStage = {
   signers: number;
   /** Who signed it (steward G-addresses, already public on the program). */
   signerAddresses: string[];
+  /** When the collected signatures expire (pending approval only): the one real deadline a stage has. */
+  approvalExpiresAt: string | null;
   objections: number;
   donors: number;
   releaseTxHash: string | null;
@@ -116,6 +118,7 @@ export function buildDashboard(views: ProgramView[]): DashboardData {
         status: stagePhase(v),
         signers: v.state?.approval?.signers.length ?? 0,
         signerAddresses: v.state?.approval?.signers ?? [],
+        approvalExpiresAt: v.state?.approval?.expiresAt ?? null,
         objections: v.objections?.objections ?? 0,
         donors: v.objections?.donors ?? 0,
         releaseTxHash: v.state?.releaseTxHash ?? null,
