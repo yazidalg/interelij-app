@@ -212,6 +212,12 @@ test("2 of 3 stewards approve; the stage is released and paid out (mock) with th
   await page.getByText("Technical details").click();
   await expect(page.getByText(/MOCK: Gaian sandbox unavailable/)).toBeVisible();
   await expect(page.getByText(/USDC\/USD oracle: \d\.\d{4}/)).toBeVisible();
+  // The on-chain price guard passed (2 fresh oracles) before the payout, and its readings are shown.
+  const priceGuard = page.getByTestId("price-guard");
+  await expect(priceGuard).toContainText("Passed");
+  await expect(priceGuard).toContainText(/Reflector: \d\.\d{4} USD/);
+  await expect(priceGuard).toContainText(/RedStone: \d\.\d{4} USD/);
+  await expect(priceGuard).toContainText(/Median: \d\.\d{4} USD/);
   await shot("released-payout-processing");
   await expect(page.getByText(/Status: completed/)).toBeVisible({ timeout: 90_000 });
   // The status badge (a transaction link on the card also reads "Released").
