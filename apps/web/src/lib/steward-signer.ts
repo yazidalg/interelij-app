@@ -54,7 +54,7 @@ function loadKit(): Promise<Loaded> {
       const origin = window.location.origin;
       walletConnect = new WalletConnectModule({
         projectId: publicConfig.walletConnectProjectId,
-        metadata: { name: "intereliJ", description: "Sign in, donations and stage approvals", url: origin, icons: [`${origin}/favicon.ico`] },
+        metadata: { name: "intereliJ", description: "Sign in, donations and stage approvals", url: origin, icons: [`${origin}/apple-icon.png`] },
         allowedChains: [isTestnet ? WalletConnectTargetChain.TESTNET : WalletConnectTargetChain.PUBLIC],
       });
     }
