@@ -17,6 +17,7 @@ import { DONOR_COUNTRIES, donorCountryOf } from "@/lib/places";
 import { Icon } from "./proto/icon";
 import { ImportantBox, ReviewBox, Stepper } from "./proto/review-box";
 import { donateWith, type DonationReceipt } from "./donate/donate-core";
+import { CrossChainGive, clearPendingCrossChain, type CrossChainReady } from "./donate/cross-chain";
 import { FundWallet } from "./donate/fund-wallet";
 import { SecretBackup } from "./donate/secret-backup";
 
@@ -75,9 +76,11 @@ export function DonatePanel({ programId, escrowContractId, currency, programName
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<DonationReceipt | null>(null);
   const [saved, setSaved] = useState(false);
+  // USDC brought from another chain (CCTP): the gift is exactly what landed in the donor's wallet.
+  const [crossChain, setCrossChain] = useState<CrossChainReady | null>(null);
 
   // USDC moves on chain; cents are the smallest step shown.
-  const usdc = Math.round((fiat / per) * 100) / 100;
+  const usdc = crossChain ? crossChain.usdc : Math.round((fiat / per) * 100) / 100;
   const busy = phase !== "idle";
   const steps = [t("Amount", "Jumlah"), t("Confirm", "Konfirmasi"), t("Receipt", "Kuitansi")];
   const label = money(fiat);
@@ -119,6 +122,11 @@ export function DonatePanel({ programId, escrowContractId, currency, programName
         country: shareCountry ? country : null,
         onRecording: () => setPhase("recording"),
       });
+      if (crossChain) {
+        // Puts the burn and the mint on this receipt; the donation itself is already recorded.
+        await postJson("/api/cctp/link", { burnTxHash: crossChain.burnTxHash, donationTxHash: r.donation.txHash }).catch(() => null);
+        clearPendingCrossChain();
+      }
       setReceipt(r);
       setSaved(false);
       setStep(2);
@@ -155,6 +163,16 @@ export function DonatePanel({ programId, escrowContractId, currency, programName
             {t("View transaction", "Lihat transaksi")}
           </a>
         </p>
+        {crossChain && (
+          <p className="text-sm text-muted-foreground" data-testid="cross-chain-receipt">
+            {t(`Brought from ${crossChain.sourceChain} with Circle CCTP.`, `Dibawa dari ${crossChain.sourceChain} lewat Circle CCTP.`)}{" "}
+            {crossChain.mintTxHash && (
+              <a className="underline" href={expert.tx(crossChain.mintTxHash)} target="_blank" rel="noreferrer">
+                {t("Mint on Stellar", "Mint di Stellar")}
+              </a>
+            )}
+          </p>
+        )}
         <SecretBackup note={note} receiptCode={donation.receiptCode} onSaved={() => setSaved(true)} />
         <Button
           size="lg"
@@ -162,6 +180,7 @@ export function DonatePanel({ programId, escrowContractId, currency, programName
           disabled={!saved}
           onClick={() => {
             setReceipt(null);
+            setCrossChain(null);
             setStep(0);
           }}
         >
@@ -188,6 +207,7 @@ export function DonatePanel({ programId, escrowContractId, currency, programName
                 onClick={() => {
                   setOther("");
                   setFiat(c);
+                  setCrossChain(null);
                 }}
               >
                 {money(c)}
@@ -207,6 +227,7 @@ export function DonatePanel({ programId, escrowContractId, currency, programName
                 setOther(e.target.value);
                 const n = Number(e.target.value);
                 if (n > 0) setFiat(n);
+                setCrossChain(null);
               }}
             />
           </label>
@@ -232,6 +253,17 @@ export function DonatePanel({ programId, escrowContractId, currency, programName
               ? t("I already use a Stellar wallet (Freighter)", "Saya sudah punya dompet Stellar (Freighter)")
               : t("Use fingerprint or face instead", "Pakai sidik jari atau wajah saja")}
           </button>
+          <CrossChainGive
+            recipient={payer === "passkey" ? wallet.contractId : stellar.address}
+            prepareRecipient={payer === "passkey" ? () => wallet.create() : undefined}
+            connectRecipient={payer === "stellar" ? () => void stellar.connect() : undefined}
+            onReady={(r) => {
+              setCrossChain(r);
+              setOther("");
+              setFiat(Math.round(r.usdc * per));
+              setStep(1);
+            }}
+          />
         </>
       ) : (
         <>
