@@ -65,7 +65,7 @@ export function stewardSigners(tx: Transaction, stewards: string[]): string[] {
 }
 
 async function assertNotHeld(program: Program, stage: number) {
-  const o = await getStageObjections(program.id, stage);
+  const o = await getStageObjections(program, stage);
   if (o.held) {
     throw new StageError(
       `On hold: ${o.objections} of ${o.donors} donors objected (a third or more), so this stage cannot be approved.`,
@@ -170,7 +170,7 @@ async function addAccountSignature(program: Program, state: StageState, pending:
   }
   next = { ...next, status: "approved", approval: null, approveTxHash, approvedAt: new Date().toISOString() };
   await store.saveStage(next);
-  await setObjectionWindow(program.id, state.stage, false).catch((e) => console.error("closing objection window failed", e));
+  await setObjectionWindow(program, state.stage, false).catch((e) => console.error("closing objection window failed", e));
   return { stage: next, submitted: true };
 }
 
@@ -226,6 +226,6 @@ export async function addApprovalSignature(programId: string, stage: number, ste
   next = { ...next, status: "approved", approval: null, approveTxHash, approvedAt: new Date().toISOString() };
   await store.saveStage(next);
   // Objections end once the stage is approved. Best effort: the approval already stands on chain.
-  await setObjectionWindow(program.id, stage, false).catch((e) => console.error("closing objection window failed", e));
+  await setObjectionWindow(program, stage, false).catch((e) => console.error("closing objection window failed", e));
   return { stage: next, submitted: true };
 }

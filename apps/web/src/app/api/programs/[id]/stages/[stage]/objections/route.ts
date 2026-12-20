@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Program } from "@/lib/program";
 import { ContractError, RegistryErrorCode, submitObjection } from "@/lib/server/registry";
 import { StageError, loadProgramStage } from "@/lib/server/stages";
 import { getStore } from "@/lib/server/store";
@@ -32,9 +33,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/programs/[i
   if (!parsed.success) return Response.json({ error: "Malformed objection proof" }, { status: 400 });
 
   const stage = Number(stageParam);
+  let program: Program;
   try {
-    const { state } = await loadProgramStage(id, stage);
-    if (state?.status !== "requested") throw new StageError("This stage is not open for objections");
+    const loaded = await loadProgramStage(id, stage);
+    if (loaded.state?.status !== "requested") throw new StageError("This stage is not open for objections");
+    program = loaded.program;
   } catch (e) {
     if (e instanceof StageError) return Response.json({ error: e.message }, { status: e.status });
     throw e;
@@ -42,7 +45,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/programs/[i
 
   try {
     const { proof, root, nullifierHash } = parsed.data;
-    const { txHash, count } = await submitObjection(id, stage, proof, BigInt(root), BigInt(nullifierHash));
+    const { txHash, count } = await submitObjection(program, stage, proof, BigInt(root), BigInt(nullifierHash));
     // Mirror of the on-chain record, for the dashboard. The chain stays authoritative if this write fails.
     await getStore()
       .insertObjection({ programId: id, stage, nullifierHash, txHash, countAfter: count, createdAt: new Date().toISOString() })

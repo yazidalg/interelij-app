@@ -107,7 +107,7 @@ describe("approval queue (2 of 3)", () => {
 
     const submitted = parse(submitSignedXdr.mock.calls[0][0]);
     expect(stewardSigners(submitted, program.stewards)).toEqual([stewards[0].publicKey(), stewards[2].publicKey()]);
-    expect(setObjectionWindow).toHaveBeenCalledWith("prog1", 0, false);
+    expect(setObjectionWindow).toHaveBeenCalledWith(expect.objectContaining({ id: "prog1" }), 0, false);
   });
 
   it("counts the same steward signing twice only once", async () => {

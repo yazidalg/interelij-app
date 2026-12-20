@@ -38,7 +38,7 @@ export async function getProgramView(id: string): Promise<ProgramView | null> {
     getEscrow(program.escrowContractId).catch(logNull("escrow")),
     store.listDonations(id),
     store.listStages(id),
-    Promise.all(program.stages.map((_, i) => getStageObjections(id, i).catch(logNull("objections")))),
+    Promise.all(program.stages.map((_, i) => getStageObjections(program, i).catch(logNull("objections")))),
     store.listReports(id),
   ]);
   return {

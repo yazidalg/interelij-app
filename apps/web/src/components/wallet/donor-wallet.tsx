@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { SmartAccountKit } from "smart-account-kit";
 import { publicConfig } from "@/lib/config";
+import { buildDonateCall } from "./donate-call";
 import { friendlyError } from "@/lib/errors";
 
 // Donor login: a passkey smart wallet (Smart Account Kit). Network fees are paid by our relay (/api/relay).
@@ -17,6 +18,12 @@ type DonorWallet = {
   disconnect: () => Promise<void>;
   /** Sends `amount` USDC from the passkey wallet. Resolves to the tx hash. */
   sendUsdc: (to: string, amount: number) => Promise<string>;
+  /**
+   * Version 2 programs: calls the registry's donate(program, wallet, amount, commitment), which moves the USDC into
+   * the program's escrow and appends the commitment in one transaction. The passkey signs one auth entry covering
+   * donate and the nested USDC transfer. Resolves to the tx hash.
+   */
+  donate: (registryId: string, programId: string, amount: number, commitment: bigint) => Promise<string>;
 };
 
 const Ctx = createContext<DonorWallet | null>(null);
@@ -90,6 +97,14 @@ export function DonorWalletProvider({ children }: { children: ReactNode }) {
     sendUsdc: (to, amount) =>
       run(async (k) => {
         const r = await k.transfer(publicConfig.usdcContractId, to, amount);
+        if (!r.success) throw new Error(friendlyError(new Error(r.error.message)));
+        return r.hash;
+      }),
+    donate: (registryId, programId, amount, commitment) =>
+      run(async (k) => {
+        if (!k.contractId) throw new Error("Connect your giving wallet first.");
+        const tx = await buildDonateCall({ registryId, programId, from: k.contractId, amount, commitment });
+        const r = await k.signAndSubmit(tx);
         if (!r.success) throw new Error(friendlyError(new Error(r.error.message)));
         return r.hash;
       }),

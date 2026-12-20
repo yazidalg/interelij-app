@@ -7,6 +7,8 @@ export const publicConfig = {
   usdcIssuer: process.env.NEXT_PUBLIC_USDC_ISSUER ?? "",
   usdcContractId: process.env.NEXT_PUBLIC_USDC_CONTRACT_ID ?? "",
   registryContractId: process.env.NEXT_PUBLIC_REGISTRY_CONTRACT_ID ?? "",
+  /** Registry version 3 (atomic donate), the registry of new (version 2) programs. */
+  registryV3ContractId: process.env.NEXT_PUBLIC_REGISTRY_V3_CONTRACT_ID ?? "",
   idrPerUsdc: Number(process.env.NEXT_PUBLIC_IDR_PER_USDC ?? 16300),
   /** The marketing site (separate repo and Vercel project). Empty: the logo stays inside the app. */
   landingUrl: process.env.NEXT_PUBLIC_LANDING_URL ?? "",

@@ -36,7 +36,7 @@ describe("POST /api/donate/submit", () => {
     const res = await post({ programId: "prog1", signedXdr: "AAAA-signed" });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ txHash: HASH });
-    expect(parseDonationTx).toHaveBeenCalledWith("AAAA-signed", "CESCROW1");
+    expect(parseDonationTx).toHaveBeenCalledWith("AAAA-signed", { id: "prog1", escrowContractId: "CESCROW1" });
     expect(submitSignedXdr).toHaveBeenCalledWith("AAAA-signed");
   });
 
