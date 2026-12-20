@@ -15,7 +15,6 @@ export const metadata: Metadata = {
     images: ["share.jpg"],
   },
   twitter: { card: "summary_large_image" },
-  icons: { icon: "favicon.svg" },
   other: { "page-type": "software", "site-kind": "software" },
 };
 
