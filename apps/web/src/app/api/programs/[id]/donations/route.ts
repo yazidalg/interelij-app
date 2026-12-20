@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Donation } from "@/lib/program";
 import { newReceiptCode } from "@/lib/receipt";
-import { ContractError, RegistryErrorCode, registerCommitment } from "@/lib/server/registry";
+import { ContractError, RegistryErrorCode, registerCommitment, verifyAtomicDonation } from "@/lib/server/registry";
 import { DonationVerifyError, verifyUsdcDeposit } from "@/lib/server/stellar";
 import { getStore } from "@/lib/server/store";
 import { FIELD_P } from "@/lib/zk";
@@ -28,9 +28,11 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/programs/[id]/d
 }
 
 /**
- * Records a donation: checks on chain that the tx moved USDC into this program's escrow, then registers the
- * donor's Poseidon commitment in the registry. The backend registers it (not the donor's wallet) because the
- * passkey transfer and the registry call are separate transactions; see SPEC.md risks.
+ * Records a donation.
+ *   Version 2 programs: the tx is the donor's registry donate(), which already moved the USDC and appended the
+ *   commitment; this checks its event matches the posted commitment and stores the leaf index.
+ *   Version 1 programs: checks on chain that the tx moved USDC into the escrow, then the backend registers the
+ *   donor's Poseidon commitment (the transfer and the registry call are separate transactions there).
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/programs/[id]/donations">) {
   const { id } = await ctx.params;
@@ -52,19 +54,27 @@ export async function POST(request: Request, ctx: RouteContext<"/api/programs/[i
   }
 
   let amountUsdc: number;
+  let registered: { txHash: string; leafIndex: number } | null = null;
   try {
-    ({ amountUsdc } = await verifyUsdcDeposit(txHash, program.escrowContractId));
+    if (program.version === 2) {
+      // The donor's own donate() call moved the USDC and appended this commitment in one transaction: read the
+      // leaf from its event. Nothing is registered by the backend, and no one else can attach a commitment.
+      const atomic = await verifyAtomicDonation(txHash, program, commitment);
+      amountUsdc = atomic.amountUsdc;
+      registered = { txHash, leafIndex: atomic.leafIndex };
+    } else {
+      ({ amountUsdc } = await verifyUsdcDeposit(txHash, program.escrowContractId));
+    }
   } catch (e) {
     if (e instanceof DonationVerifyError) return Response.json({ error: e.message }, { status: 422 });
     console.error("donation verify failed", e);
     return Response.json({ error: "Could not read the transaction from Stellar" }, { status: 502 });
   }
 
-  // Known gap: whoever first posts a verified tx hash attaches the commitment. Binding the commitment to
-  // the transfer itself needs a deposit-and-register contract call, which the passkey flow cannot do yet.
-  let registered: { txHash: string; leafIndex: number };
+  // Version 1 programs, known gap: whoever first posts a verified tx hash attaches the commitment. Version 2
+  // programs close it with the registry's atomic donate().
   try {
-    registered = await registerCommitment(program.id, commitment);
+    registered ??= await registerCommitment(program, commitment);
   } catch (e) {
     if (e instanceof ContractError && e.code === RegistryErrorCode.DuplicateCommitment) {
       return Response.json({ error: "This commitment is already registered. Generate a new secret." }, { status: 409 });

@@ -7,7 +7,14 @@ vi.mock("../donation-tx", async (importOriginal) => ({
   buildDonationTx,
 }));
 vi.mock("@/lib/server/store", () => ({
-  getStore: () => ({ getProgram: async (id: string) => (id === "prog1" ? { id, escrowContractId: "CESCROW1" } : null) }),
+  getStore: () => ({
+    getProgram: async (id: string) =>
+      id === "prog1"
+        ? { id, escrowContractId: "CESCROW1" }
+        : id === "prog2"
+          ? { id, escrowContractId: "CESCROW2", version: 2, registryContractId: "CREGISTRYV3" }
+          : null,
+  }),
 }));
 
 const { POST } = await import("./route");
@@ -26,7 +33,19 @@ describe("POST /api/donate/build", () => {
     const res = await post({ from: donor, programId: "prog1", amountUsdc: 2 });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ xdr: "AAAA-unsigned" });
-    expect(buildDonationTx).toHaveBeenCalledWith(donor, "CESCROW1", 2);
+    expect(buildDonationTx).toHaveBeenCalledWith(donor, { id: "prog1", escrowContractId: "CESCROW1" }, 2, undefined);
+  });
+
+  it("passes the commitment for a version 2 program's donate()", async () => {
+    const res = await post({ from: donor, programId: "prog2", amountUsdc: 2, commitment: "123" });
+    expect(res.status).toBe(200);
+    expect(buildDonationTx).toHaveBeenCalledWith(donor, expect.objectContaining({ id: "prog2", version: 2 }), 2, BigInt(123));
+  });
+
+  it("requires the commitment for a version 2 program", async () => {
+    expect((await post({ from: donor, programId: "prog2", amountUsdc: 2 })).status).toBe(400);
+    expect((await post({ from: donor, programId: "prog2", amountUsdc: 2, commitment: "0x1" })).status).toBe(400);
+    expect(buildDonationTx).not.toHaveBeenCalled();
   });
 
   it("returns 404 for an unknown program", async () => {

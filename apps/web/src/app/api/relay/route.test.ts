@@ -5,6 +5,8 @@ import { publicConfig } from "@/lib/config";
 vi.hoisted(() => {
   process.env.NEXT_PUBLIC_USDC_CONTRACT_ID = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
   process.env.NEXT_PUBLIC_SMART_ACCOUNT_WASM_HASH = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
+  process.env.NEXT_PUBLIC_REGISTRY_V3_CONTRACT_ID = "CACCFBEAW4NAC6U6G4OZUPTR7VREE3JIEXVOGLDQEOT4OMXB2I4QG3VX";
+  process.env.NEXT_PUBLIC_REGISTRY_CONTRACT_ID = "CASKSNK6YOI7KZK63J7BI4YSDG7JQQN77UDYHPNBKXTJ4UGX7K6VCEUQ";
 });
 
 const relay = vi.fn();
@@ -25,14 +27,18 @@ const deploy = (wasmHex: string) =>
 const OTHER_CONTRACT = "CBQSS4YPUN4ILCETRPYTMNT2DVQDZFRKPGJNO24L5VI2M765QL5QVF2U";
 
 describe("relayPolicy", () => {
-  it("allows USDC transfer and passkey wallet deployment", () => {
+  it("allows USDC transfer, donate on the version 3 registry and passkey wallet deployment", () => {
     expect(relayPolicy(call(publicConfig.usdcContractId, "transfer"))).toBeNull();
+    expect(relayPolicy(call(publicConfig.registryV3ContractId, "donate"))).toBeNull();
     expect(relayPolicy(deploy(publicConfig.smartAccount.wasmHash))).toBeNull();
   });
 
   it.each([
     ["another function on USDC", () => call(publicConfig.usdcContractId, "approve")],
     ["a transfer on another contract", () => call(OTHER_CONTRACT, "transfer")],
+    ["another function on the version 3 registry", () => call(publicConfig.registryV3ContractId, "set_program_escrow")],
+    ["donate on the legacy registry", () => call(publicConfig.registryContractId, "donate")],
+    ["donate on another contract", () => call(OTHER_CONTRACT, "donate")],
     ["deploying other code", () => deploy("ab".repeat(32))],
   ])("refuses %s", (_, fn) => {
     expect(relayPolicy(fn())).toMatch(/Only/);

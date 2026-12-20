@@ -6,20 +6,33 @@
 //! used plus an objection count. `submit_objection` verifies a Groth16 proof (BN254, circuit
 //! `circuits/src/objection.circom`) that the caller knows a leaf of a known root, without saying which.
 //!
-//! Commitments are registered by the admin (the backend) after it verifies the USDC deposit on chain,
-//! because the passkey wallet's transfer and this call are separate transactions (stated in SPEC.md).
+//! Two ways in:
+//! - `donate` (version 3, for version 2 programs): the donor's own call moves USDC into the program's escrow and
+//!   appends the donor's commitment in the same transaction, so no one else can attach a commitment to it. The
+//!   escrow, token and minimum come from storage, set once by the admin with `set_program_escrow`.
+//! - `register_commitment` (legacy programs): the admin (the backend) registers a commitment after it verifies a
+//!   separate USDC deposit on chain.
 
 use soroban_poseidon::poseidon_hash;
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype,
     crypto::bn254::{Bn254Fr, Bn254G1Affine, Bn254G2Affine},
-    vec, Address, Bytes, Env, Symbol, Vec, U256,
+    token, vec, Address, Bytes, Env, Symbol, Vec, U256,
 };
+
+/// The Trustless Work multi-release escrow, imported from the deployed wasm so `get_escrow` decodes exactly.
+/// Source: `stellar contract fetch --network testnet --id CABUIJOBYP5VSEONSQEOY7VMRDZIGS2QOL4LIBNVSO5WVBEQBDUS5P2D`
+/// (branch multi-release-main of github.com/Trustless-Work/trustlesswork-smart-contract-stellar).
+pub mod tw_escrow {
+    soroban_sdk::contractimport!(file = "tw_escrow.wasm");
+}
 
 pub const LEVELS: u32 = 10;
 /// Every root the tree has had stays valid for objections, so late proofs against an older root still work.
 const TTL_BUMP: u32 = 535_000; // ~31 days of ledgers
 const TTL_THRESHOLD: u32 = 100_000;
+/// Smallest donation when `set_program_escrow` gets no positive minimum: 1 USDC (7 decimals).
+pub const DEFAULT_MIN_AMOUNT: i128 = 10_000_000;
 
 /// BN254 scalar field modulus r. Public inputs at or above r are rejected: `Bn254Fr` would silently
 /// reduce them, which would let `nh` and `nh + r` pass as two different nullifiers for one proof.
@@ -44,6 +57,16 @@ pub enum Error {
     /// Objections for this stage are not open.
     WindowClosed = 7,
     MalformedVerifyingKey = 8,
+    /// `set_program_escrow` was already called for this program.
+    EscrowAlreadySet = 9,
+    /// No escrow is set for this program, so it cannot take donations through `donate`.
+    UnknownProgram = 10,
+    /// The donation is below the program's minimum.
+    BelowMinimum = 11,
+    /// The escrow's approver is no longer the one set for the program (its roles were changed while it was empty).
+    ApproverChanged = 12,
+    /// The escrow does not hold the token set for the program.
+    TokenMismatch = 13,
 }
 
 #[derive(Clone)]
@@ -62,6 +85,17 @@ pub struct Proof {
     pub a: Bn254G1Affine,
     pub b: Bn254G2Affine,
     pub c: Bn254G1Affine,
+}
+
+/// Where a program's donations go, set once by the admin.
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[contracttype]
+pub struct ProgramEscrow {
+    pub escrow: Address,
+    pub token: Address,
+    /// The escrow's `approver` role (the program's steward account); `donate` refuses if the escrow says otherwise.
+    pub approver: Address,
+    pub min_amount: i128,
 }
 
 #[derive(Clone)]
@@ -84,6 +118,7 @@ enum Key {
     Nullifier(Symbol, u32, U256),
     Objections(Symbol, u32),
     Window(Symbol, u32),
+    Escrow(Symbol),
 }
 
 #[contractevent]
@@ -93,6 +128,17 @@ pub struct CommitmentRegistered {
     pub commitment: U256,
     pub leaf_index: u32,
     pub root: U256,
+}
+
+/// One donation through `donate`: the USDC transfer and the commitment's leaf, in one transaction.
+#[contractevent]
+pub struct Donated {
+    #[topic]
+    pub program: Symbol,
+    pub commitment: U256,
+    pub leaf_index: u32,
+    pub root: U256,
+    pub amount: i128,
 }
 
 #[contractevent]
@@ -151,55 +197,98 @@ impl Registry {
 
     /// Contract interface version, bumped when the public API changes.
     pub fn version(_env: Env) -> u32 {
-        2
+        3
     }
 
-    /// Appends a deposit commitment to the program's tree. Admin only. Returns the leaf index.
+    /// Appends a deposit commitment to the program's tree. Admin only, for legacy programs whose deposits are
+    /// separate transfers. Returns the leaf index.
     pub fn register_commitment(env: Env, program: Symbol, commitment: U256) -> Result<u32, Error> {
         Self::admin(&env).require_auth();
-        if !in_field(&env, &commitment) {
-            return Err(Error::NotInField);
-        }
-        let ckey = Key::Commitment(program.clone(), commitment.clone());
-        if env.storage().persistent().has(&ckey) {
-            return Err(Error::DuplicateCommitment);
-        }
-        let zeros: Vec<U256> = env.storage().instance().get(&Key::Zeros).unwrap();
-        let tkey = Key::Tree(program.clone());
-        let mut tree = Self::tree(&env, &program, &zeros);
-        let leaf_index = tree.next_index;
-        if leaf_index >= 1 << LEVELS {
-            return Err(Error::TreeFull);
-        }
-
-        let mut idx = leaf_index;
-        let mut node = commitment.clone();
-        for level in 0..LEVELS {
-            if idx & 1 == 0 {
-                tree.filled.set(level, node.clone());
-                node = hash2(&env, &node, &zeros.get_unchecked(level));
-            } else {
-                node = hash2(&env, &tree.filled.get_unchecked(level), &node);
-            }
-            idx >>= 1;
-        }
-        tree.next_index += 1;
-        tree.root = node.clone();
-
-        let p = env.storage().persistent();
-        p.set(&tkey, &tree);
-        p.set(&ckey, &true);
-        let rkey = Key::Root(program.clone(), node.clone());
-        p.set(&rkey, &true);
-        for k in [&tkey, &ckey, &rkey] {
-            bump(&env, k);
-        }
-        env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_BUMP);
+        let (leaf_index, root) = Self::insert(&env, &program, &commitment)?;
         CommitmentRegistered {
             program,
             commitment,
             leaf_index,
-            root: node,
+            root,
+        }
+        .publish(&env);
+        Ok(leaf_index)
+    }
+
+    /// Sets where the program's donations go. Admin only, once per program, when the program is created.
+    /// `min_amount` at or below 0 means `DEFAULT_MIN_AMOUNT`.
+    pub fn set_program_escrow(
+        env: Env,
+        program: Symbol,
+        escrow: Address,
+        token: Address,
+        approver: Address,
+        min_amount: i128,
+    ) -> Result<(), Error> {
+        Self::admin(&env).require_auth();
+        let key = Key::Escrow(program);
+        let p = env.storage().persistent();
+        if p.has(&key) {
+            return Err(Error::EscrowAlreadySet);
+        }
+        let min_amount = if min_amount > 0 {
+            min_amount
+        } else {
+            DEFAULT_MIN_AMOUNT
+        };
+        p.set(
+            &key,
+            &ProgramEscrow {
+                escrow,
+                token,
+                approver,
+                min_amount,
+            },
+        );
+        bump(&env, &key);
+        Ok(())
+    }
+
+    pub fn program_escrow(env: Env, program: Symbol) -> Option<ProgramEscrow> {
+        env.storage().persistent().get(&Key::Escrow(program))
+    }
+
+    /// A donation: moves `amount` of the program's token from `from` into the program's escrow and appends
+    /// `commitment` to the program's tree, atomically. `from` authorizes this call and the nested transfer.
+    /// Returns the leaf index.
+    pub fn donate(
+        env: Env,
+        program: Symbol,
+        from: Address,
+        amount: i128,
+        commitment: U256,
+    ) -> Result<u32, Error> {
+        from.require_auth();
+        let cfg: ProgramEscrow = env
+            .storage()
+            .persistent()
+            .get(&Key::Escrow(program.clone()))
+            .ok_or(Error::UnknownProgram)?;
+        if amount < cfg.min_amount {
+            return Err(Error::BelowMinimum);
+        }
+        // Trustless Work lets the platform change an empty escrow's roles; refuse to fund one whose approver moved.
+        let escrow = tw_escrow::Client::new(&env, &cfg.escrow).get_escrow();
+        if escrow.roles.approver != cfg.approver {
+            return Err(Error::ApproverChanged);
+        }
+        if escrow.trustline.address != cfg.token {
+            return Err(Error::TokenMismatch);
+        }
+        token::Client::new(&env, &cfg.token).transfer(&from, &cfg.escrow, &amount);
+        let (leaf_index, root) = Self::insert(&env, &program, &commitment)?;
+        bump(&env, &Key::Escrow(program.clone()));
+        Donated {
+            program,
+            commitment,
+            leaf_index,
+            root,
+            amount,
         }
         .publish(&env);
         Ok(leaf_index)
@@ -314,6 +403,49 @@ impl Registry {
         env.storage().instance().get(&Key::Admin).unwrap()
     }
 
+    /// Appends a commitment to the program's tree and records the new root. Returns (leaf index, root).
+    fn insert(env: &Env, program: &Symbol, commitment: &U256) -> Result<(u32, U256), Error> {
+        if !in_field(env, commitment) {
+            return Err(Error::NotInField);
+        }
+        let ckey = Key::Commitment(program.clone(), commitment.clone());
+        if env.storage().persistent().has(&ckey) {
+            return Err(Error::DuplicateCommitment);
+        }
+        let zeros: Vec<U256> = env.storage().instance().get(&Key::Zeros).unwrap();
+        let tkey = Key::Tree(program.clone());
+        let mut tree = Self::tree(env, program, &zeros);
+        let leaf_index = tree.next_index;
+        if leaf_index >= 1 << LEVELS {
+            return Err(Error::TreeFull);
+        }
+
+        let mut idx = leaf_index;
+        let mut node = commitment.clone();
+        for level in 0..LEVELS {
+            if idx & 1 == 0 {
+                tree.filled.set(level, node.clone());
+                node = hash2(env, &node, &zeros.get_unchecked(level));
+            } else {
+                node = hash2(env, &tree.filled.get_unchecked(level), &node);
+            }
+            idx >>= 1;
+        }
+        tree.next_index += 1;
+        tree.root = node.clone();
+
+        let p = env.storage().persistent();
+        p.set(&tkey, &tree);
+        p.set(&ckey, &true);
+        let rkey = Key::Root(program.clone(), node.clone());
+        p.set(&rkey, &true);
+        for k in [&tkey, &ckey, &rkey] {
+            bump(env, k);
+        }
+        env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_BUMP);
+        Ok((leaf_index, node))
+    }
+
     fn tree(env: &Env, program: &Symbol, zeros: &Vec<U256>) -> Tree {
         env.storage()
             .persistent()
@@ -343,5 +475,7 @@ impl Registry {
 
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod test_donate;
 #[cfg(test)]
 mod test_fixture;

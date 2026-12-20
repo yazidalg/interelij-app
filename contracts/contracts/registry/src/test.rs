@@ -11,7 +11,7 @@ fn bytes<const N: usize>(env: &Env, hex: &str) -> BytesN<N> {
     }
     BytesN::from_array(env, &out)
 }
-fn u256(env: &Env, hex: &str) -> U256 {
+pub(crate) fn u256(env: &Env, hex: &str) -> U256 {
     U256::from_be_bytes(env, &bytes::<32>(env, hex).into())
 }
 fn g1(env: &Env, hex: &str) -> Bn254G1Affine {
@@ -27,7 +27,7 @@ fn proof(env: &Env, p: &fx::P) -> Proof {
         c: g1(env, p.c),
     }
 }
-fn vk(env: &Env) -> VerificationKey {
+pub(crate) fn vk(env: &Env) -> VerificationKey {
     let mut ic = Vec::new(env);
     for h in fx::VK_IC {
         ic.push_back(g1(env, h));
@@ -41,7 +41,7 @@ fn vk(env: &Env) -> VerificationKey {
     }
 }
 
-const PROG: Symbol = symbol_short!("prog1");
+pub(crate) const PROG: Symbol = symbol_short!("prog1");
 
 /// Registry with the fixture's 3 deposits registered for PROG and stages 0 and 1 open.
 fn setup(env: &Env) -> RegistryClient<'_> {

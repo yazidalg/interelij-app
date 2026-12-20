@@ -37,7 +37,7 @@ describe("POST /api/programs/[id]/stages/[stage]/objections", () => {
     const res = await post(body());
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual({ txHash: "9".repeat(64), count: 1 });
-    expect(submitObjection).toHaveBeenCalledWith("prog1", 0, body().proof, BigInt(123), BigInt(456));
+    expect(submitObjection).toHaveBeenCalledWith(program, 0, body().proof, BigInt(123), BigInt(456));
     expect(insertObjection).toHaveBeenCalledWith(expect.objectContaining({ programId: "prog1", stage: 0, nullifierHash: "456", txHash: "9".repeat(64), countAfter: 1 }));
   });
 

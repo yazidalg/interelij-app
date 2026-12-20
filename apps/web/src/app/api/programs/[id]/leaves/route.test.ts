@@ -29,6 +29,8 @@ describe("GET /api/programs/[id]/leaves", () => {
       { commitment: "20", leafIndex: 1 },
     ];
     expect(await (await get()).json()).toEqual({ leaves: ["10", "20", "30"], root: "42" });
+    // The root comes from the program's own registry (version 2 programs name theirs).
+    expect(getRegistryRoot).toHaveBeenCalledWith({ id: "prog1" });
   });
 
   it("refuses to serve a tree with a gap (the proof would use a wrong root)", async () => {

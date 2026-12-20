@@ -44,7 +44,7 @@ export async function requestStage(input: { programId: string; stage: number; st
   }
 
   const invoice = await saveInvoice(program.id, input.stage, input.invoice);
-  const windowTxHash = await setObjectionWindow(program.id, input.stage, true);
+  const windowTxHash = await setObjectionWindow(program, input.stage, true);
 
   // The evidence link is a nice-to-have on chain; the request stands without it.
   let evidenceTxHash: string | null = null;

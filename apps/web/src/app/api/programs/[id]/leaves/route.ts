@@ -9,7 +9,8 @@ import { getStore } from "@/lib/server/store";
 export async function GET(_req: Request, ctx: RouteContext<"/api/programs/[id]/leaves">) {
   const { id } = await ctx.params;
   const store = getStore();
-  if (!(await store.getProgram(id))) return Response.json({ error: "Program not found" }, { status: 404 });
+  const program = await store.getProgram(id);
+  if (!program) return Response.json({ error: "Program not found" }, { status: 404 });
   const registered = (await store.listDonations(id))
     .filter((d) => d.commitment !== null && d.leafIndex !== null)
     .toSorted((a, b) => a.leafIndex! - b.leafIndex!);
@@ -17,5 +18,5 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/programs/[id]/l
     console.error(`leaf gap in program ${id}`);
     return Response.json({ error: "Donation records are out of sync with the registry" }, { status: 500 });
   }
-  return Response.json({ leaves: registered.map((d) => d.commitment), root: (await getRegistryRoot(id)).toString() });
+  return Response.json({ leaves: registered.map((d) => d.commitment), root: (await getRegistryRoot(program)).toString() });
 }
