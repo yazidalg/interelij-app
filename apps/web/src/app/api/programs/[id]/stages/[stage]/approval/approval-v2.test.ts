@@ -151,7 +151,7 @@ describe("version 2 approval flow", () => {
     expect(sa.authSigners(sent, program.stewards)).toEqual([stewards[0].publicKey(), stewards[1].publicKey()]);
     expect(state?.status).toBe("approved");
     expect(state?.approveTxHash).toBe("c".repeat(64));
-    expect(setObjectionWindow).toHaveBeenCalledWith("prog2", 0, false);
+    expect(setObjectionWindow).toHaveBeenCalledWith(program, 0, false);
     expect(res.status).not.toBe(500);
   });
 

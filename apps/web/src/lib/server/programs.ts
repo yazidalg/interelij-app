@@ -6,6 +6,7 @@ import { optionalEnv, serverEnv } from "./env";
 import { getFiatRate } from "./fx";
 import { createApproverAccount } from "./stellar";
 import { bindEscrow, deployStewardAccount } from "./steward-account";
+import { setProgramEscrow } from "./registry";
 import { ASEAN_MIGRATION, getStore } from "./store";
 import { deployMultiRelease } from "./trustless-work";
 
@@ -22,6 +23,9 @@ const newProgramId = () => {
   const a = "abcdefghjkmnpqrstuvwxyz23456789";
   return Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => a[b % a.length]).join("");
 };
+
+/** Smallest donation a version 2 program accepts (1 USDC, 7 decimals): cheap fake donors cannot pad the anonymity set. */
+const MIN_DONATION_UNITS = BigInt(10_000_000);
 
 /** Version 2 needs the steward-account wasm and the v3 registry; without both, programs are created as version 1. */
 export function versionTwoSetup() {
@@ -79,7 +83,11 @@ export async function createProgram(input: CreateProgramInput): Promise<Program>
     },
     releaseSigner,
   );
-  if (v2) await bindEscrow(releaseSigner, approver.publicKey, escrow.contractId);
+  if (v2) {
+    await bindEscrow(releaseSigner, approver.publicKey, escrow.contractId);
+    // donate() only pays into this escrow, and only while its TW approver is still this steward account.
+    await setProgramEscrow(v2.registry, id, escrow.contractId, approver.publicKey, MIN_DONATION_UNITS);
+  }
 
   const program: Program = {
     id,

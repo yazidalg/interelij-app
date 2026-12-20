@@ -170,7 +170,7 @@ async function addAccountSignature(program: Program, state: StageState, pending:
   }
   next = { ...next, status: "approved", approval: null, approveTxHash, approvedAt: new Date().toISOString() };
   await store.saveStage(next);
-  await setObjectionWindow(program.id, state.stage, false).catch((e) => console.error("closing objection window failed", e));
+  await setObjectionWindow(program, state.stage, false).catch((e) => console.error("closing objection window failed", e));
   return { stage: next, submitted: true };
 }
 

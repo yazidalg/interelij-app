@@ -5,6 +5,9 @@ import type { Program } from "@/lib/program";
 const createApproverAccount = vi.fn();
 const deployMultiRelease = vi.fn();
 const insertProgram = vi.fn();
+const deployStewardAccount = vi.fn();
+const bindEscrow = vi.fn();
+const setProgramEscrow = vi.fn();
 let existing: Program[] = [];
 let acceptsAnyCountry = true;
 
@@ -12,6 +15,11 @@ vi.mock("@/lib/server/stellar", () => ({ createApproverAccount }));
 vi.mock("@/lib/server/trustless-work", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/server/trustless-work")>()),
   deployMultiRelease,
+}));
+vi.mock("@/lib/server/steward-account", () => ({ deployStewardAccount, bindEscrow }));
+vi.mock("@/lib/server/registry", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/registry")>()),
+  setProgramEscrow,
 }));
 vi.mock("@/lib/server/store", () => ({
   ASEAN_MIGRATION: "20261215000001_asean_currency.sql",
@@ -59,6 +67,40 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_IDR_PER_USDC = "16300";
   createApproverAccount.mockResolvedValue({ publicKey: "GAPPROVER", txHash: "a".repeat(64) });
   deployMultiRelease.mockResolvedValue({ contractId: "CESCROW", txHash: "b".repeat(64) });
+  deployStewardAccount.mockResolvedValue({ contractId: "CSTEWARDS", txHash: "c".repeat(64) });
+  bindEscrow.mockResolvedValue("d".repeat(64));
+  setProgramEscrow.mockResolvedValue("e".repeat(64));
+  delete process.env.STEWARD_ACCOUNT_WASM_HASH;
+  delete process.env.NEXT_PUBLIC_REGISTRY_V3_CONTRACT_ID;
+});
+
+describe("POST /api/programs, version 2 (Full Orbit)", () => {
+  it("deploys the steward account, names it the escrow approver, binds both and registers the escrow for donate()", async () => {
+    process.env.STEWARD_ACCOUNT_WASM_HASH = "ab".repeat(32);
+    process.env.NEXT_PUBLIC_REGISTRY_V3_CONTRACT_ID = "CREGISTRYV3";
+    const res = await post(validBody());
+    expect(res.status).toBe(201);
+    const { program } = (await res.json()) as { program: Program };
+
+    expect(createApproverAccount).not.toHaveBeenCalled();
+    expect(deployStewardAccount).toHaveBeenCalledWith(
+      expect.objectContaining({ wasmHash: "ab".repeat(32), stewards, threshold: 2, registry: "CREGISTRYV3", program: program.id }),
+    );
+    expect(deployMultiRelease.mock.calls[0][0].approver).toBe("CSTEWARDS");
+    expect(bindEscrow).toHaveBeenCalledWith(expect.any(Keypair), "CSTEWARDS", "CESCROW");
+    expect(setProgramEscrow).toHaveBeenCalledWith("CREGISTRYV3", program.id, "CESCROW", "CSTEWARDS", BigInt(10_000_000));
+    expect(program).toMatchObject({ version: 2, registryContractId: "CREGISTRYV3", approverAccount: "CSTEWARDS", approverTxHash: "c".repeat(64) });
+    expect(insertProgram.mock.calls[0][0]).toMatchObject({ version: 2, registryContractId: "CREGISTRYV3" });
+  });
+
+  it("stays version 1 unless both the wasm hash and the v3 registry are set", async () => {
+    process.env.STEWARD_ACCOUNT_WASM_HASH = "ab".repeat(32);
+    const res = await post(validBody());
+    const { program } = (await res.json()) as { program: Program };
+    expect(deployStewardAccount).not.toHaveBeenCalled();
+    expect(setProgramEscrow).not.toHaveBeenCalled();
+    expect(program.version).toBeUndefined();
+  });
 });
 
 describe("POST /api/programs", () => {
