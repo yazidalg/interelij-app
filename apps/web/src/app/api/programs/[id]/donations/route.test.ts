@@ -182,7 +182,8 @@ describe("GET /api/programs/[id]/donations", () => {
     const res = await GET(new Request("http://test"), { params: Promise.resolve({ id: "prog1" }) });
     const text = await res.text();
     expect(text).toContain(HASH);
-    expect(text).not.toContain("MY");
+    // Quoted, so a random receipt code such as IJ-MYRZ does not trip it.
+    expect(text).not.toContain(`"MY"`);
     expect(text).not.toContain("donorCountry");
   });
 });
