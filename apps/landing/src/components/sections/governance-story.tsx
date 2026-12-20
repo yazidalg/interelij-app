@@ -3,42 +3,95 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Invoice01Icon, Key01Icon, Store01Icon, Tick02Icon, UserIcon, ViewIcon } from "@hugeicons/core-free-icons";
+import { Invoice01Icon, Key01Icon, Store01Icon, Tick02Icon, ViewIcon } from "@hugeicons/core-free-icons";
+import { StewardFace, type Look } from "@/components/ui/steward-face";
 import { cn } from "@/lib/utils";
 
 /** #governance as one short story a newcomer can follow: who holds the keys, a stage asks for money with
  *  the store's invoice, enough of them say yes, then the store is paid. The chips swap in each
  *  community's own way of agreeing; the story plays while on screen and stands finished under reduced motion. */
 
-type Group = { label: string; people: string[]; need: number };
-type Way = { id: string; chip: string; groups: Group[]; watcher?: string; why: string };
+type Member = { role: string; look: Look };
+type Group = { label: string; people: Member[]; need: number };
+type Way = { id: string; chip: string; groups: Group[]; watcher?: Member; why: string };
+
+// Example stewards drawn with the app's default face (DiceBear Notionists), dressed lightly for each community:
+// a headscarf on the mosque treasurer, a shaved head for the watching monk, mixed ages and genders everywhere.
+const m = (role: string, look: Look): Member => ({ role, look });
 
 const WAYS: Way[] = [
   {
     id: "mosque",
     chip: "Mosque board",
-    groups: [{ label: "Board", people: ["Chair", "Treasurer", "Secretary"], need: 2 }],
+    groups: [
+      {
+        label: "Board",
+        people: [
+          m("Chair", { hair: "variant05", beard: "variant02", body: "variant14", bg: 1 }),
+          m("Treasurer", { hair: "variant62", body: "variant21", bg: 3 }),
+          m("Secretary", { hair: "variant55", glasses: "variant03", body: "variant13", bg: 2 }),
+        ],
+        need: 2,
+      },
+    ],
     why: "The trust (amanah) a mosque board already carries: two of its three officers must agree.",
   },
   {
     id: "council",
     chip: "Church, pura or klenteng council",
-    groups: [{ label: "Council", people: ["Member", "Member", "Member", "Member", "Member"], need: 3 }],
+    groups: [
+      {
+        label: "Council",
+        people: [
+          m("Elder", { hair: "variant42", beard: "variant03", body: "variant20", bg: 3 }),
+          m("Chair", { hair: "variant30", body: "variant14", bg: 1 }),
+          m("Treasurer", { hair: "variant49", glasses: "variant08", body: "variant19", bg: 2 }),
+          m("Secretary", { hair: "variant23", body: "variant21", bg: 0 }),
+          m("Member", { hair: "variant25", body: "variant13", bg: 1 }),
+        ],
+        need: 3,
+      },
+    ],
     why: "Many churches, Balinese temples and Chinese temples decide by a council vote: three of five.",
   },
   {
     id: "vihara",
     chip: "Buddhist vihara",
-    groups: [{ label: "Lay stewards", people: ["Steward", "Steward", "Steward"], need: 2 }],
-    watcher: "Monk",
+    groups: [
+      {
+        label: "Lay stewards",
+        people: [
+          m("Chair", { hair: "variant28", body: "variant14", bg: 1 }),
+          m("Treasurer", { hair: "variant25", glasses: "variant11", body: "variant13", bg: 2 }),
+          m("Secretary", { hair: "variant47", body: "variant21", bg: 3 }),
+        ],
+        need: 2,
+      },
+    ],
+    watcher: m("Monk", { body: "variant12", bg: 3 }),
     why: "Monks do not handle money, so lay stewards hold the keys and the monk only watches.",
   },
   {
     id: "jewish",
     chip: "Jewish community",
     groups: [
-      { label: "Collectors", people: ["Collector", "Collector"], need: 2 },
-      { label: "Distributors", people: ["Distributor", "Distributor", "Distributor"], need: 3 },
+      {
+        label: "Collectors",
+        people: [
+          m("Collector", { hair: "variant60", beard: "variant02", body: "variant14", bg: 1 }),
+          m("Collector", { hair: "variant39", body: "variant21", bg: 3 }),
+        ],
+        need: 2,
+      },
+      {
+        label: "Distributors",
+        people: [
+          m("Distributor", { hair: "variant42", beard: "variant03", glasses: "variant03", body: "variant20", bg: 2 }),
+          m("Distributor", { hair: "variant41", body: "variant13", bg: 0 }),
+          m("Distributor", { hair: "variant15", body: "variant19", bg: 1 }),
+        ],
+        need: 3,
+      },
     ],
     why: "Charity is collected by two people and handed out by three (Talmud, Bava Batra 8b).",
   },
@@ -66,27 +119,35 @@ function at(w: Way, tick: number) {
 }
 const startOf = (w: Way, step: number) => lengths(w).slice(0, step).reduce((a, b) => a + b, 0);
 
-function Person({ role, agreed, watcher }: { role: string; agreed?: boolean; watcher?: boolean }) {
+function Person({ member, seed, agreed, watcher }: { member: Member; seed: string; agreed?: boolean; watcher?: boolean }) {
   return (
     <span className="flex w-20 flex-col items-center gap-1.5 text-center">
       <span
         className={cn(
-          "relative grid size-14 place-items-center rounded-full border transition-colors duration-300",
-          watcher
-            ? "border-dashed border-[color-mix(in_oklab,var(--ink)_40%,transparent)] bg-card text-muted-foreground"
-            : agreed
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border bg-card text-foreground",
+          "relative grid size-16 place-items-center rounded-full border-2 transition-colors duration-300",
+          watcher ? "border-dashed border-[color-mix(in_oklab,var(--ink)_35%,transparent)]" : agreed ? "border-primary" : "border-transparent",
         )}
       >
-        <HugeiconsIcon icon={watcher ? ViewIcon : agreed ? Tick02Icon : UserIcon} size={20} strokeWidth={agreed ? 2.5 : 1.8} aria-hidden="true" />
-        {!watcher && (
-          <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full border border-border bg-background text-foreground">
-            <HugeiconsIcon icon={Key01Icon} size={11} aria-hidden="true" />
-          </span>
-        )}
+        <StewardFace seed={seed} look={member.look} size={56} className={cn("rounded-full transition-opacity duration-300", watcher && "opacity-80")} />
+        <span className="absolute -right-1 -top-1 grid size-6 place-items-center rounded-full border border-border bg-background text-foreground">
+          <HugeiconsIcon icon={watcher ? ViewIcon : Key01Icon} size={12} aria-hidden="true" />
+        </span>
+        <AnimatePresence>
+          {agreed && (
+            <motion.span
+              key="yes"
+              initial={{ scale: 0.4, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ type: "spring", bounce: 0.4, duration: 0.4 }}
+              className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-[var(--surface)]"
+            >
+              <HugeiconsIcon icon={Tick02Icon} size={13} strokeWidth={2.5} aria-hidden="true" />
+            </motion.span>
+          )}
+        </AnimatePresence>
       </span>
-      <span className="text-[13px] leading-tight text-muted-foreground">{watcher ? `${role}, watches` : role}</span>
+      <span className="text-[13px] leading-tight text-muted-foreground">{watcher ? `${member.role}, watches` : member.role}</span>
     </span>
   );
 }
@@ -106,9 +167,9 @@ function Scene({ way, step, yes }: { way: Way; step: number; yes: number }) {
             <div key={g.label} className="flex flex-col items-center gap-2">
               <div className="flex flex-wrap items-start justify-center gap-2">
                 {g.people.map((p, i) => (
-                  <Person key={i} role={p} agreed={i < done} />
+                  <Person key={`${way.id}-${g.label}-${i}`} member={p} seed={`${way.id}-${g.label}-${i}`} agreed={i < done} />
                 ))}
-                {way.watcher && <Person role={way.watcher} watcher />}
+                {way.watcher && <Person member={way.watcher} seed={`${way.id}-watcher`} watcher />}
               </div>
               <span className="text-[14px] text-muted-foreground">
                 {g.label}: <b className="font-medium text-foreground">{g.need} of {g.people.length}</b> must agree
