@@ -4,12 +4,13 @@ import { Suspense } from "react";
 import { houseId } from "@/lib/house";
 import { getStore } from "@/lib/server/store";
 import { ForwardToHouse } from "./forward";
+import { PageLoader } from "@/components/ui/logo-loader";
 
 // The program page moved into its house of worship's page, Finance tab. Old links (shared links, news, receipt
 // lookup, the board, e2e) still land here, so this forwards them, keeping where they pointed (#donate, #stage-2).
 export default function ProgramPage({ params }: PageProps<"/programs/[id]">) {
   return (
-    <Suspense fallback={<p style={{ padding: "96px 20px", textAlign: "center" }}>Opening the house of worship…</p>}>
+    <Suspense fallback={<PageLoader label="Opening the house of worship…" />}>
       <Forward params={params} />
     </Suspense>
   );

@@ -4,12 +4,13 @@ import { houseId } from "@/lib/house";
 import { currentSteward, loadViews } from "@/lib/server/overview";
 import { loadHouse } from "@/lib/server/houses";
 import { BoardHouse } from "../_components/board-house";
+import { PageLoader } from "@/components/ui/logo-loader";
 
 export const metadata = { title: "House profile · Board · intereliJ" };
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="muted-p">Reading your house of worship…</p>}>
+    <Suspense fallback={<PageLoader label="Reading your house of worship…" />}>
       <House />
     </Suspense>
   );

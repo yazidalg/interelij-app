@@ -10,6 +10,7 @@ import { notesForProgram } from "@/lib/notes";
 import { ObjectionInputError, proveObjection, type Snarkjs } from "@/lib/objection";
 import { decodeNote, encodeNote } from "@/lib/zk";
 import { ImportantBox, ReviewBox } from "@/components/proto/review-box";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 // snarkjs's official browser bundle, served from public/zk (avoids bundling its Node polyfills).
 let snarkjsPromise: Promise<Snarkjs> | null = null;
@@ -171,6 +172,7 @@ export function ObjectPanel({ programId, stage }: { programId: string; stage: nu
         </>
       )}
       <Button size="lg" onClick={object} disabled={busy || !secret.trim()}>
+        {busy && <LogoLoader inline size={16} />}
         {t(...STEP_LABEL[step])}
       </Button>
     </div>

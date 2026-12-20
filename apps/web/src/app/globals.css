@@ -128,3 +128,34 @@
     @apply font-sans;
   }
 }
+/* intereliJ logo loader (components/ui/logo-loader.tsx): the ten beads gather around the ring one by one while
+   it turns, hold, then let go; 2.4 s a cycle. Colour follows currentColor (teal ink by default). */
+.ij-loader { display: inline-flex; flex-direction: column; align-items: center; gap: 14px; color: var(--ij-loader-color, var(--ink, #06525c)); }
+.ij-loader--inline { display: inline-flex; vertical-align: -0.2em; color: currentColor; }
+.ij-loader__mark { display: block; overflow: visible; }
+.ij-loader__ring { transform-origin: 16px 16px; animation: ij-loader-turn 4.8s linear infinite; }
+.ij-loader__bead {
+  fill: currentColor; transform-box: fill-box; transform-origin: center;
+  animation: ij-loader-bead 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite both;
+  animation-delay: calc(var(--i) * 80ms);
+}
+.ij-loader__label { font-size: 14px; letter-spacing: 0.01em; opacity: 0.8; animation: ij-loader-fade 0.4s ease 0.3s both; }
+.ij-loader__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ij-page-loader {
+  flex: 1; min-height: 60vh; display: grid; place-items: center; padding: 48px 20px; text-align: center;
+  /* a fast load never flashes the loader */
+  animation: ij-loader-fade 0.3s ease 0.15s both;
+}
+@keyframes ij-loader-turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+@keyframes ij-loader-bead {
+  0% { transform: scale(0.55); opacity: 0.16; }
+  16% { transform: scale(1.18); opacity: 1; }
+  26%, 60% { transform: scale(1); opacity: 1; }
+  80%, 100% { transform: scale(0.55); opacity: 0.16; }
+}
+@keyframes ij-loader-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ij-loader-breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ij-loader__ring { animation: ij-loader-breathe 1.6s ease-in-out infinite; }
+  .ij-loader__bead { animation: none; }
+}

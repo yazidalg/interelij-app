@@ -11,6 +11,7 @@ import { formatFiat, type Currency } from "@/lib/asean";
 import { currencyWord, formatUsdc, type PendingApproval, type Stage } from "@/lib/program";
 import { DocLink } from "@/components/doc-viewer";
 import { ImportantBox, ReviewBox } from "@/components/proto/review-box";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 type Props = {
   programId: string;
@@ -160,6 +161,7 @@ export function ApprovePanel({ programId, index, stage, currency, steward, appro
           </label>
           <div className="flex flex-wrap gap-2">
             <Button onClick={approve} disabled={!checked || typed.trim() !== CONFIRM_WORD || !!busy}>
+              {busy && <LogoLoader inline size={16} />}
               {busy ?? t("Sign approval with Freighter", "Tanda tangani dengan Freighter")}
             </Button>
             <Button variant="outline" onClick={() => setConfirming(false)} disabled={!!busy}>

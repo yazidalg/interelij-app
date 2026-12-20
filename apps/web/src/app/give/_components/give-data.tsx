@@ -3,11 +3,12 @@ import { Suspense, type ReactNode } from "react";
 import { buildDashboard, type DashboardData } from "@/lib/dashboard";
 import { buildFeed, type FeedEvent } from "@/lib/feed";
 import { loadViews } from "@/lib/server/overview";
+import { PageLoader } from "@/components/ui/logo-loader";
 
 // Loads every program at request time (never while prerendering) and hands it to a client page.
 export function GiveData({ children }: { children: (data: DashboardData, feed: FeedEvent[]) => ReactNode }) {
   return (
-    <Suspense fallback={<p className="muted-p" style={{ padding: "96px 20px" }}>Reading the escrows on Stellar…</p>}>
+    <Suspense fallback={<PageLoader label="Reading the escrows on Stellar…" />}>
       <Load>{children}</Load>
     </Suspense>
   );

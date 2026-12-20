@@ -6,6 +6,7 @@ import { useStewardWallet } from "@/components/wallet/steward-wallet";
 import { WalletConnectStatus } from "@/components/wallet/walletconnect-notice";
 import { useLang } from "@/lib/i18n";
 import { InfoTip } from "@/components/proto/info-tip";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 export const FREIGHTER_URL = "https://www.freighter.app";
 
@@ -59,6 +60,7 @@ export function StewardOnboarding() {
         </ol>
         <WalletConnectStatus />
         <Button size="lg" onClick={steward.connect} disabled={steward.connecting}>
+          {steward.connecting && <LogoLoader inline size={16} />}
           {steward.connecting ? t("Check Freighter to sign in…", "Cek Freighter untuk masuk…") : t("Sign in with Freighter", "Masuk dengan Freighter")}
         </Button>
         {steward.error && (

@@ -9,6 +9,7 @@ import { useLang } from "@/lib/i18n";
 import { formatFiat, type Currency } from "@/lib/asean";
 import { VERDICT_TEXT, formatAge, formatPrice, type PriceGuardRecord } from "@/lib/price-guard";
 import { currencyWord, formatUsdc, type PayoutRecord } from "@/lib/program";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 const TERMINAL = ["completed", "success", "failed", "refunded", "expired", "cancelled"];
 
@@ -168,6 +169,7 @@ export function RetryRelease({ programId, index }: { programId: string; index: n
           router.refresh();
         }}
       >
+        {busy && <LogoLoader inline size={16} />}
         {busy ? t("Releasing on Stellar and paying out…", "Mencairkan di Stellar dan membayar…") : t("Retry release", "Ulangi pencairan")}
       </Button>
       {error && <p className="text-destructive">{error}</p>}

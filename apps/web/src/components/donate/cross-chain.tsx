@@ -10,6 +10,7 @@ import {
 import { publicConfig, shortId } from "@/lib/config";
 import { ApiError, api, friendlyError, postJson } from "@/lib/errors";
 import { useLang } from "@/lib/i18n";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 // "Give from another chain" (Full Orbit item 4): the donor burns USDC on an EVM testnet with Circle CCTP V2, our
 // server relays Circle's attestation to Stellar (mint_and_forward, fee paid by the app), and the USDC lands in the
@@ -297,7 +298,8 @@ export function CrossChainGive(props: {
           </>
         )}
         {busy && status[phase] && (
-          <p aria-live="polite" data-testid="cross-chain-status">
+          <p aria-live="polite" data-testid="cross-chain-status" className="flex items-center gap-2">
+            <LogoLoader inline size={16} />
             {status[phase]}
           </p>
         )}

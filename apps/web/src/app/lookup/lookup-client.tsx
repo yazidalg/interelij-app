@@ -9,6 +9,7 @@ import { useLang } from "@/lib/i18n";
 import { formatFiat, type CountryCode, type Currency } from "@/lib/asean";
 import { currencyWord, faith, formatUsdc } from "@/lib/program";
 import { PHASE, type StagePhase } from "@/lib/stage-phase";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 type LookupResult = {
   donation: { receiptCode: string; amountUsdc: number; createdAt: string; txHash: string; commitmentTxHash: string | null };
@@ -91,6 +92,7 @@ export function LookupClient() {
             spellCheck={false}
           />
           <Button type="submit" size="lg" disabled={state.loading}>
+            {state.loading && <LogoLoader inline size={16} />}
             {state.loading ? t("Looking up…", "Mengecek…") : t("Look up", "Cek")}
           </Button>
         </div>

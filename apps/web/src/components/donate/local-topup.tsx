@@ -10,6 +10,7 @@ import { DIASPORA } from "@/lib/places";
 import { formatUsdc } from "@/lib/program";
 import { rateSource, useFiatRate } from "@/lib/use-rate";
 import type { OnRampLimits, OnRampOrder, OnRampQuote } from "@/lib/server/onramp";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 // "Pay with local currency": a labelled mock on-ramp (POST /api/onramp/quote, then /api/onramp/orders). The local
 // payment is simulated; the USDC that arrives is real testnet USDC from the demo faucet. See src/lib/server/onramp.ts.
@@ -197,6 +198,7 @@ export function LocalTopup(props: { address: string; onFunded?: () => void }) {
             )}
           </p>
           <Button className="self-start" data-testid="topup-pay" onClick={pay} disabled={!q || busy}>
+            {busy && <LogoLoader inline size={16} />}
             {busy
               ? t("Confirming payment and sending USDC…", "Mengonfirmasi pembayaran dan mengirim USDC…")
               : q

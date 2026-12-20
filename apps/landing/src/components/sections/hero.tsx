@@ -31,13 +31,15 @@ function useHeroEntrance(ref: React.RefObject<HTMLElement | null>) {
       html.classList.add("m-enter-done");
       return;
     }
+    // after the first-visit logo splash (layout.tsx), the entrance waits for the logo to clear
+    const lead = html.classList.contains("splash") ? 0.85 : 0;
     const words = Array.from(root.querySelectorAll<HTMLElement>(".enter-word > span"));
     const tops = Array.from(new Set(words.map((w) => (w.parentElement as HTMLElement).offsetTop))).sort((a, b) => a - b);
     const ease = [0.22, 1, 0.36, 1] as const;
-    let last = 0;
+    let last = lead;
     words.forEach((w) => {
       const line = tops.indexOf((w.parentElement as HTMLElement).offsetTop);
-      const delay = Math.min(line * 0.08, 0.24);
+      const delay = lead + Math.min(line * 0.08, 0.24);
       last = Math.max(last, delay);
       animate(w, { y: ["105%", "0%"] }, { duration: 0.7, delay, ease });
     });
@@ -46,8 +48,8 @@ function useHeroEntrance(ref: React.RefObject<HTMLElement | null>) {
       animate(el, { opacity: [0, 1], y: [12, 0] }, { duration: 0.52, delay: last + 0.35 + i * 0.06, ease }),
     );
     const art = root.querySelector<HTMLElement>("[data-enter-media]");
-    if (art) animate(art, { scale: [0.98, 1] }, { duration: 0.9, ease });
-    const done = window.setTimeout(() => html.classList.add("m-enter-done"), 1200);
+    if (art) animate(art, { scale: [0.98, 1] }, { duration: 0.9, delay: lead, ease });
+    const done = window.setTimeout(() => html.classList.add("m-enter-done"), 1200 + lead * 1000);
     return () => window.clearTimeout(done);
   }, [ref]);
 }
