@@ -47,6 +47,8 @@ export type ProgramRow = {
   target_idr: number | null; idr_per_usdc: number | null; stages: StageJson[]; preset: Program["preset"]; stewards: string[];
   approvals_target: number; creator: string; approver_account: string; approver_tx_hash: string;
   escrow_contract_id: string; deploy_tx_hash: string; payout_account: string;
+  /** Missing until migration 20261221000001_program_version.sql; written only for version 2 programs. */
+  version?: number; registry_contract_id?: string | null;
 };
 type DonationRow = {
   receipt_code: string; program_id: string; tx_hash: string; amount_usdc: number; created_at: string; commitment: string | null;
@@ -95,6 +97,7 @@ export const toProgramRow = (p: Program, withCountry = true): ProgramRow => {
     stewards: p.stewards, approvals_target: p.approvalsTarget, creator: p.creator, approver_account: p.approverAccount,
     approver_tx_hash: p.approverTxHash, escrow_contract_id: p.escrowContractId, deploy_tx_hash: p.deployTxHash,
     payout_account: p.payoutAccount,
+    ...(p.version === 2 ? { version: 2, registry_contract_id: p.registryContractId ?? null } : {}),
   };
 };
 /** Rows from before the ASEAN migration have no country columns: they are Indonesian, in rupiah. */
@@ -110,6 +113,7 @@ export const fromProgramRow = (r: ProgramRow): Program => {
     preset: r.preset, stewards: r.stewards, approvalsTarget: r.approvals_target, creator: r.creator,
     approverAccount: r.approver_account, approverTxHash: r.approver_tx_hash, escrowContractId: r.escrow_contract_id,
     deployTxHash: r.deploy_tx_hash, payoutAccount: r.payout_account,
+    ...(r.version === 2 ? { version: 2 as const, registryContractId: r.registry_contract_id ?? undefined } : {}),
   };
 };
 const toDonationRow = (d: Donation): DonationRow => ({

@@ -1,3 +1,4 @@
+import { publicConfig } from "@/lib/config";
 import { StrKey } from "@stellar/stellar-sdk";
 import { z } from "zod";
 import { COUNTRY_CODES, countryOf, type CountryCode, type Currency } from "./asean";
@@ -105,7 +106,17 @@ export type Program = {
   escrowContractId: string;
   deployTxHash: string;
   payoutAccount: string;
+  /**
+   * Absent (version 1): classic multisig approver, global registry, hold checked by the backend. Version 2 (Full Orbit):
+   * approverAccount is the steward-account contract (hold enforced on chain) and donations use registryContractId's
+   * atomic donate().
+   */
+  version?: 2;
+  registryContractId?: string;
 };
+
+/** The registry holding this program's commitments and objections. */
+export const programRegistryId = (p: Pick<Program, "registryContractId">) => p.registryContractId || publicConfig.registryContractId;
 
 export type Donation = {
   receiptCode: string;
