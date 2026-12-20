@@ -7,6 +7,14 @@ Soroban (Rust) workspace. Each contract lives in `contracts/<name>/`.
   - Anyone: `submit_objection(program, proof, root, nullifier_hash, stage)`; reused nullifiers fail with `NullifierUsed` (#5).
   - Reads: `objection_count`, `donor_count`, `root`, `is_held` (objections >= 1/3 of deposits).
   - Tests use real proofs from `circuits/scripts/fixture.mjs` (`src/test_fixture.rs`). Regenerate after changing the circuit or keys.
+  - Version 3 (testnet `CACCFBEAW4NAC6U6G4OZUPTR7VREE3JIEXVOGLDQEOT4OMXB2I4QG3VX`, the registry of version 2 programs) adds
+    `set_program_escrow(program, escrow, token, approver, min_amount)` (admin, once per program) and
+    `donate(program, from, amount, commitment)`: `from` authorizes it, the USDC goes from `from` to the stored escrow
+    and the commitment is appended in the same call, with one `donated` event. It refuses an unknown program (#10),
+    less than the minimum (#11, default 1 USDC), an escrow whose Trustless Work approver (#12) or token (#13) no
+    longer matches. `tw_escrow.wasm` is the deployed TW multi-release escrow, imported so `get_escrow` decodes
+    exactly (`stellar contract fetch --network testnet --id CABUIJOBYP5VSEONSQEOY7VMRDZIGS2QOL4LIBNVSO5WVBEQBDUS5P2D`).
+    Tests in `src/test_donate.rs` run against that wasm. Deploy with `spikes/08-atomic-donation/deploy-registry.mjs`.
 - Planned: Reflector rate snapshot contract.
 
 Deploy (the constructor takes the admin and the verification key from `apps/web/public/zk/verification_key.json`, encoded as G1 = x||y, G2 = x.c1||x.c0||y.c1||y.c0):
