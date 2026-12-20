@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { normalizeReceiptCode } from "@/lib/receipt";
+import { crossChainOf } from "@/lib/server/cctp";
 import { getProgramView } from "@/lib/server/program-view";
 import { getStore } from "@/lib/server/store";
 import { stagePhase } from "@/lib/stage-phase";
@@ -39,6 +40,8 @@ export async function GET(request: NextRequest) {
       txHash: donation.txHash,
       commitmentTxHash: donation.commitmentTxHash,
     },
+    // Given from another chain (CCTP): the EVM burn and the Stellar mint that funded this donation.
+    crossChain: await crossChainOf(donation.txHash),
     program: {
       id: p.id, name: p.name, worshipType: p.worshipType, country: p.country, currency: p.currency, city: p.city,
       escrowContractId: p.escrowContractId,

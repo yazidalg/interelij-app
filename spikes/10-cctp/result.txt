@@ -1,0 +1,47 @@
+
+== Stellar recipient
+USDC trustline: yes
+PASS  MessageTransmitter local domain is 27: 27
+PASS  forwarder points at the TokenMessengerMinter: CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP
+PASS  forwarder points at the MessageTransmitter: CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY
+PASS  forwarder expects message v1 and burn message v1: 1/1
+PASS  forwarder not paused
+forwarder bytes32 (mintRecipient, destinationCaller): 0x3de86ac50b47eaf2840fe23e48179551660fd1072fba6f445d4a6bd7af4ab93e
+TokenMessengerMinter bytes32 (message recipient):       0xda6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b8
+
+== EVM side, read on chain
+PASS  Base Sepolia: USDC 0x036CbD53842c5426634e7929541eC2318f3dCF7e, domain 6, remote messenger for 27 = Stellar TMM: symbol USDC, decimals 6, localDomain 6, remote(27) 0xda6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b8, getMinFeeAmount(1 USDC) n/a
+PASS  Arbitrum Sepolia: USDC 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d, domain 3, remote messenger for 27 = Stellar TMM: symbol USDC, decimals 6, localDomain 3, remote(27) 0xda6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b8, getMinFeeAmount(1 USDC) n/a
+PASS  Ethereum Sepolia: USDC 0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238, domain 0, remote messenger for 27 = Stellar TMM: symbol USDC, decimals 6, localDomain 0, remote(27) 0xda6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b8, getMinFeeAmount(1 USDC) n/a
+
+== hookData and message encoding
+recipient GDQAN2WXJ67EZVLQTL7PYEWB756DWBXHZ34E7XOL4T4M3ZOU2KCR5SLS
+hookData  0x0000000000000000000000000000000000000000000000000000000000000038474451414e3257584a3637455a564c51544c37505945574237353644574258485a33344537584f4c3454344d335a4f55324b435235534c53
+PASS  hookData is 32 + strkey length bytes
+PASS  decoder round trip
+
+== Stellar: simulate mint_and_forward with a well-formed message and a fake attestation
+PASS  forwarder accepts our message (fails later, at the attestation): HostError: Error(Contract, #6000)
+PASS  control: hook version 1 is refused by the forwarder (InvalidHookVersion 7313): HostError: Error(Contract, #7313)
+
+== Real Stellar-bound CCTP traffic on testnet (forwarder events in RPC retention)
+5 forwarder events since ledger 6252844
+  f8229654ba0be4224c844e86971051a893fb37a9d558e6bf1e33ae8637c9a11b mint_and_forward {"amount":"10000000","forward_recipient":"GCQ3EFKKMOVPXPXIOSJY6FGSZEFFRDRSMGXEKWLF2Y7FO6X72XW2LXJD","token":"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"}
+    message 0x00000001000000000000001b1ad8ba829d366f66244172385e967f394823a409c9a54aaff069d84459b4085a0000000000000000000000008fe6b999dc680ccfdd5bf7eb0974218be2542daada6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b83de86ac50b47eaf2840fe23e48179551660fd1072fba6f445d4a6bd7af4ab93e000007d0000007d0000000010000000000000000000000001c7d4b196cb0c7b01d743fbc6116a902379c72383de86ac50b47eaf2840fe23e48179551660fd1072fba6f445d4a6bd7af4ab93e00000000000000000000000000000000000000000000000000000000000f4240000000000000000000000000826abf3b74c59b6aec8a0d4af07fe5fc81a0fe0f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000384743513345464b4b4d4f5650585058494f534a59364647535a454646524452534d4758454b574c46325937464f365837325857324c584a44
+    hook magic (first 24 bytes): 0x000000000000000000000000000000000000000000000000
+    decoded: domain 0 -> 27, mintRecipient = forwarder, destinationCaller = forwarder, hook v0 -> GCQ3EFKKMOVPXPXIOSJY6FGSZEFFRDRSMGXEKWLF2Y7FO6X72XW2LXJD, amount 1000000, fee 0, finality 2000
+PASS  a real mint_and_forward message decodes with our layout
+
+== Iris reachability (https://iris-api-sandbox.circle.com)
+Iris unreachable from this machine: ERR_TLS_CERT_ALTNAME_INVALID (TLS interception on this network; the app calls Iris from the server)
+
+== Base Sepolia: simulate the approve + depositForBurnWithHook
+PASS  depositForBurnWithHook simulates OK (balance and allowance overridden), standard
+
+== Live run
+EVM address 0xA32a3F3F29f8B37e2329E9c0F786BB34C74660d7: 0 ETH, 0 USDC on Base Sepolia
+
+FUND ME: send Base Sepolia ETH (gas, e.g. https://www.alchemy.com/faucets/base-sepolia) and at least 1 USDC
+(https://faucet.circle.com, network "Base Sepolia") to 0xA32a3F3F29f8B37e2329E9c0F786BB34C74660d7, then rerun: node spikes/10-cctp/run.mjs
+
+14/14 checks passed
