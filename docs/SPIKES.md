@@ -59,6 +59,7 @@ source, each linked. Testnet was on protocol 30 when these ran.
 | R2 | CCTP V2 into Stellar testnet (docs and on-chain reads) | LIVE | Item 4 can go ahead after the owner's OK |
 | R3 | USDC/USD oracles on Stellar testnet (docs and on-chain reads) | 2 sources | On-chain guard is possible; RedStone freshness is the risk |
 | 09 | Price guard: oracle update cadence | PASS (per-source max age) | On-chain `price-guard`; Reflector 15 min, RedStone 13 h |
+| 10 | CCTP from an EVM testnet into Stellar | PASS without funds; live burn pending | Build item 4; burn needs a funded EVM key |
 
 ## 07 Steward account as the escrow approver (PASS)
 `cd spikes/07-steward-account && stellar contract build && node run.mjs ../../apps/web/.env.local`. Output in
@@ -187,3 +188,37 @@ around 17:25 UTC. Oracle ids from [oracle providers](https://developers.stellar.
   Guard `CCXA6SCA3LDGWUIJCCQBF7XSPMZRUKA6KRTAVGV2G3LHLI7Z6DOC45OP` (per-source max age) returns `Ok`, median
   0.99985360842654; strict copy `CBPQ5M3LMVKGBQR3YRFO77T22277NQ6NMEN3M56BUOY5FGVKYH467JBD` (15 min for both) returns
   `TooFewFresh`. Evidence: [`docs/evidence/item-3.md`](evidence/item-3.md).
+
+## 10 CCTP: USDC from an EVM testnet into Stellar (PASS for everything that needs no EVM funds; live burn pending)
+`node spikes/10-cctp/run.mjs` (reads `apps/web/.env.local`, pays Stellar fees from the `item4` friendbot key). Output in
+`spikes/10-cctp/result.txt`: 14 of 14 checks pass.
+
+- **hookData confirmed byte for byte** from Circle's source, [circlefin/stellar-cctp](https://github.com/circlefin/stellar-cctp)
+  at `45746f2`, `contracts/cctp-forwarder/src/message.rs`: bytes 0..24 are not checked (zero for us; Circle's forwarding
+  service writes `cctp-forward` there), u32 big-endian hook version at 24 (must be 0), u32 big-endian strkey length at 28,
+  the recipient strkey (G, M or C) as UTF-8 from 32. Also confirmed by decoding real Stellar-bound messages from the
+  forwarder's recent `mint_and_forward` calls on testnet, e.g. tx
+  [f8229654…](https://stellar.expert/explorer/testnet/tx/f8229654ba0be4224c844e86971051a893fb37a9d558e6bf1e33ae8637c9a11b):
+  Ethereum Sepolia (domain 0) to 27, zero magic, hook v0, 1 USDC burned, 10000000 minted (6 to 7 decimals), fee 0.
+- The forwarder checks: message recipient = TokenMessengerMinter, mintRecipient = forwarder, versions 1/1 (read on
+  chain). The MessageTransmitter checks destinationCaller is zero or the caller (the forwarder), destination domain 27
+  and a fresh nonce (error 6908 when reused). So `mintRecipient` and `destinationCaller` are both the forwarder's 32-byte id
+  `0x3de86ac5…b93e`.
+- On chain reads: MessageTransmitter local domain 27; forwarder points at TMM `CDNG7HXA…RTHP` and MT `CBJ6MTCK…VVJY`, not
+  paused. Base Sepolia (6), Arbitrum Sepolia (3) and Ethereum Sepolia (0): USDC symbol and 6 decimals, local domain, and
+  `remoteTokenMessengers(27)` = the Stellar TMM. No `getMinFeeAmount` on these TokenMessengerV2 deployments.
+- `mint_and_forward` simulated with our own well-formed message and a fake attestation fails only in the attestation
+  check (`#6000` InvalidAttestationLength), after the forwarder's validation; the control with hook version 1 fails with
+  `#7313` InvalidHookVersion. `depositForBurnWithHook` (standard, maxFee 0) simulates OK on Base Sepolia with the
+  sender's USDC balance and allowance overridden in `eth_call`.
+- **Not run yet:** a real burn, attestation and mint. No funded EVM key exists. The spike generated one into the
+  owner's `apps/web/.env.local` (`CCTP_SPIKE_EVM_PRIVATE_KEY`, never committed); fund
+  `0xA32a3F3F29f8B37e2329E9c0F786BB34C74660d7` with Base Sepolia ETH and at least 1 USDC (https://faucet.circle.com) and
+  rerun. Iris (`iris-api-sandbox.circle.com`) is unreachable from the owner's network (TLS intercepted by the ISP, a
+  Telkomsel certificate), so run the attestation leg from another network or from the deployed preview
+  (`/api/cctp/relay`); `CCTP_SPIKE_BURN_TX=0x… node spikes/10-cctp/run.mjs` resumes after the burn.
+- Fast transfers (threshold 1000) pay a fee capped by `maxFee`; the app asks Iris for it (`/v2/burn/USDC/fees/{src}/27`)
+  and falls back to a standard burn (no fee, waits for finality) when Iris does not answer. Not measured yet.
+
+**Decision:** build item 4 against this layout (owner's OK needed per CLAUDE.md). The donor's own wallet is the
+recipient, the backend relays with the release signer.

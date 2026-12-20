@@ -14,6 +14,8 @@ type LookupResult = {
   donation: { receiptCode: string; amountUsdc: number; createdAt: string; txHash: string; commitmentTxHash: string | null };
   program: { id: string; name: string; worshipType: string; country: CountryCode; currency: Currency; city: string; escrowContractId: string };
   escrow: { balanceUsdc: number } | null;
+  /** Present when the donation was funded from another chain over CCTP. */
+  crossChain?: { sourceChain: string; burnTxHash: string; burnTxUrl: string | null; mintTxHash: string | null } | null;
   stages: {
     title: string;
     amountFiat: number;
@@ -123,6 +125,17 @@ export function LookupClient() {
                 {t("Escrow contract", "Kontrak escrow")}
               </a>
             </p>
+            {r.crossChain && (
+              <p className="flex flex-wrap gap-x-3 text-sm" data-testid="receipt-cross-chain">
+                <span className="subtle">{t(`Given from ${r.crossChain.sourceChain} with Circle CCTP:`, `Dikirim dari ${r.crossChain.sourceChain} lewat Circle CCTP:`)}</span>
+                {r.crossChain.burnTxUrl && (
+                  <a className="underline" href={r.crossChain.burnTxUrl} target="_blank" rel="noreferrer">
+                    {t(`Burn on ${r.crossChain.sourceChain}`, `Burn di ${r.crossChain.sourceChain}`)}
+                  </a>
+                )}
+                {r.crossChain.mintTxHash && <TxLink hash={r.crossChain.mintTxHash}>{t("Mint on Stellar", "Mint di Stellar")}</TxLink>}
+              </p>
+            )}
             {r.escrow && <p className="card-note">{t(`The escrow holds ${formatUsdc(r.escrow.balanceUsdc)} right now.`, `Escrow menyimpan ${formatUsdc(r.escrow.balanceUsdc)} saat ini.`)}</p>}
           </section>
 
