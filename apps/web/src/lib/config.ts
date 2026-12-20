@@ -21,7 +21,8 @@ export const publicConfig = {
 };
 
 export const expert = {
-  account: (id: string) => `${publicConfig.expertUrl}/account/${id}`,
+  /** A G account, or a contract account (C..., e.g. a version 2 program's steward account): Stellar Expert's contract page. */
+  account: (id: string) => `${publicConfig.expertUrl}/${id.startsWith("C") ? "contract" : "account"}/${id}`,
   contract: (id: string) => `${publicConfig.expertUrl}/contract/${id}`,
   tx: (hash: string) => `${publicConfig.expertUrl}/tx/${hash}`,
 };

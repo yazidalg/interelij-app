@@ -7,12 +7,29 @@ import { StageError, assertSteward, loadProgramStage } from "./stages";
 import { getStore } from "./store";
 import { TxRejectedError, submitSignedXdr } from "./stellar";
 import { buildApproveXdr, getEscrow } from "./trustless-work";
+import { serverEnv } from "./env";
+import {
+  AccountRefusedError,
+  ApprovalStaleError,
+  StewardAccountError,
+  addAuthSignature,
+  authPreimage,
+  authSigners,
+  buildApproveAuthEntry,
+  prepareApproval,
+  submitApproval,
+} from "./steward-account";
 
 // 2-of-3 approval queue. The approve-milestone tx's source is the stewards' multisig approver account, so
 // it needs signatures from approvalsTarget stewards. The first steward signs and we store the XDR; the
 // next adds a signature; at the target we submit. TW's XDR expires in ~100 s, so we keep its operation,
 // auth and resource data but extend the time bound. It can still go stale (time bound passed, or the
 // approver's sequence moved); then it is rebuilt and every steward signs again.
+//
+// Version 2 programs: the approver is the steward-account contract. The pending approval's `xdr` is the account's
+// Soroban auth entry for approve_milestone; each steward signs its preimage (Freighter signAuthEntry) and the signatures
+// collect inside the entry. At the target the release signer submits the tx as fee source, and the account checks the
+// signatures and the registry's hold on chain. assertNotHeld stays as an early, friendlier message.
 
 export const APPROVAL_TTL_SECONDS = 24 * 60 * 60;
 
@@ -73,7 +90,25 @@ async function requireRequested(programId: string, stage: number, steward: strin
   return { program, state };
 }
 
+const releaseSigner = () => Keypair.fromSecret(serverEnv("RELEASE_SIGNER_SECRET"));
+
+/** What a version 2 approval needs to be signed: the preimage wallets sign. Not stored; derived from the entry. */
+const withPreimage = (program: Program, state: StageState): StageState =>
+  program.version === 2 && state.approval ? { ...state, approval: { ...state.approval, preimage: authPreimage(state.approval.xdr).preimage } } : state;
+
 async function freshApproval(program: Program, state: StageState): Promise<StageState> {
+  if (program.version === 2) {
+    const { entryXdr, expiresAt } = await buildApproveAuthEntry({
+      escrow: program.escrowContractId,
+      stage: state.stage,
+      account: program.approverAccount,
+      feeSource: releaseSigner().publicKey(),
+      ttlSeconds: APPROVAL_TTL_SECONDS,
+    });
+    const next = { ...state, approval: { xdr: entryXdr, signers: [], createdAt: new Date().toISOString(), expiresAt } };
+    await getStore().saveStage(next);
+    return next;
+  }
   const unsigned = await buildApproveXdr(program.escrowContractId, state.stage, program.approverAccount);
   const { xdr, expiresAt } = extendTimeBound(unsigned, APPROVAL_TTL_SECONDS);
   const approval: PendingApproval = { xdr, signers: [], createdAt: new Date().toISOString(), expiresAt };
@@ -89,8 +124,54 @@ export async function getOrStartApproval(programId: string, stage: number, stewa
   const { program, state } = await requireRequested(programId, stage, steward);
   await assertNotHeld(program, stage);
   await assertFunded(program, stage);
-  if (state.approval && !opts.rebuild && !isExpired(state.approval)) return state;
-  return freshApproval(program, state);
+  if (state.approval && !opts.rebuild && !isExpired(state.approval)) return withPreimage(program, state);
+  return withPreimage(program, await freshApproval(program, state));
+}
+
+/** Why the steward account refused, for stewards. */
+function refusal(e: AccountRefusedError, txHash?: string): StageError {
+  const onChain = txHash ? ` (refused on Stellar: ${txHash})` : "";
+  switch (e.code) {
+    case StewardAccountError.StageHeld:
+      return new StageError(`On hold: a third or more of donors objected, and the stewards' account on Stellar refuses this approval${onChain}.`, 423);
+    case StewardAccountError.WindowNotOpen:
+      return new StageError(`Stellar refuses this approval: the stage was not requested on chain${onChain}.`, 409);
+    default:
+      return new StageError(`The stewards' account on Stellar refused this approval${e.code ? ` (code ${e.code})` : ""}${onChain}.`, 409);
+  }
+}
+
+async function addAccountSignature(program: Program, state: StageState, pending: PendingApproval, steward: string, signature: string) {
+  const store = getStore();
+  let xdr: string;
+  try {
+    xdr = addAuthSignature(pending.xdr, steward, signature);
+  } catch {
+    throw new StageError("The signature is not from your steward account for this approval. Reload and sign again.", 403);
+  }
+  const signers = authSigners(xdr, program.stewards);
+  let next: StageState = { ...state, approval: { ...pending, xdr, signers } };
+  await store.saveStage(next);
+  if (signers.length < program.approvalsTarget) return { stage: withPreimage(program, next), submitted: false };
+
+  await assertNotHeld(program, state.stage);
+  const target = { entryXdr: xdr, escrow: program.escrowContractId, stage: state.stage, account: program.approverAccount };
+  let approveTxHash: string;
+  try {
+    const prepared = await prepareApproval({ ...target, feeSource: releaseSigner().publicKey() });
+    approveTxHash = await submitApproval(prepared, releaseSigner());
+  } catch (e) {
+    if (e instanceof AccountRefusedError) throw refusal(e, (e as AccountRefusedError & { txHash?: string }).txHash);
+    if (e instanceof ApprovalStaleError) {
+      await store.saveStage({ ...next, approval: null });
+      throw new StageError("This approval went stale on Stellar. It will be rebuilt; every steward needs to sign again.", 410);
+    }
+    throw e;
+  }
+  next = { ...next, status: "approved", approval: null, approveTxHash, approvedAt: new Date().toISOString() };
+  await store.saveStage(next);
+  await setObjectionWindow(program.id, state.stage, false).catch((e) => console.error("closing objection window failed", e));
+  return { stage: next, submitted: true };
 }
 
 /**
@@ -106,6 +187,7 @@ export async function addApprovalSignature(programId: string, stage: number, ste
     await store.saveStage({ ...state, approval: null });
     throw new StageError("This approval expired. It will be rebuilt; every steward needs to sign again.", 410);
   }
+  if (program.version === 2) return addAccountSignature(program, state, pending, steward, signedXdr);
 
   const stored = parse(pending.xdr);
   let incoming: Transaction;

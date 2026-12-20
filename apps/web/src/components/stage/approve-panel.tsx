@@ -43,9 +43,13 @@ export function ApprovePanel({ programId, index, stage, currency, steward, appro
 
   async function signOnce(rebuild: boolean): Promise<"done" | "expired"> {
     setBusy(t("Preparing the approval…", "Menyiapkan persetujuan…"));
-    const started = await postJson<{ approval: { xdr: string } }>(base, { rebuild });
+    const started = await postJson<{ approval: { xdr: string; preimage?: string } }>(base, { rebuild });
     setBusy(t("Confirm in Freighter (on a phone, open the Freighter app)…", "Konfirmasi di Freighter (di HP, buka aplikasi Freighter)…"));
-    const signedXdr = await stewardSigner.signTransaction(started.approval.xdr, steward);
+    // Version 2 programs: sign the stewards' account authorization (the account checks the hold on Stellar).
+    const { preimage } = started.approval;
+    const signed = preimage
+      ? { signature: await stewardSigner.signAuthEntry(preimage, steward) }
+      : { signedXdr: await stewardSigner.signTransaction(started.approval.xdr, steward) };
     setBusy(
       t(
         "Recording your signature; at 2 of 3 this submits, releases and pays out (up to a minute)…",
@@ -54,7 +58,7 @@ export function ApprovePanel({ programId, index, stage, currency, steward, appro
     );
     let res: { submitted: boolean; releaseError?: string };
     try {
-      res = await postJson(`${base}/sign`, { signedXdr });
+      res = await postJson(`${base}/sign`, signed);
     } catch (e) {
       if (e instanceof ApiError && e.status === 410) return "expired";
       throw e;

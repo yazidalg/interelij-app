@@ -11,7 +11,8 @@ DoraHacks countdown is the official clock. The earlier "Build Your Bridge" phase
 - Every feature ships with tests, a working demo path, and real testnet contract IDs and tx hashes in `docs/EVIDENCE.md`.
 - The plan has five items: 1 on-chain objection hold (custom account approver), 2 atomic donation plus commitment,
   3 multi-oracle price guard, 4 CCTP cross-chain donation, 5 market and regulatory docs. Each item gets a PR from a
-  branch `full-orbit/<n>-<slug>` into `full-orbit`.
+  branch `full-orbit-<n>-<slug>` into `full-orbit` (git cannot hold both `full-orbit` and
+  `full-orbit/...` branches).
 - Each item starts with a throwaway spike in `spikes/`. Report PASS or FAIL to the owner after every spike. Items 1 and 4
   need the owner's OK before the real build.
 - Verify every 2026 Stellar feature (custom accounts, delegated auth, OpenZeppelin smart accounts, Trustless Work

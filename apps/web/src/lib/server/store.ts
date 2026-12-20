@@ -1,6 +1,7 @@
 import "server-only";
 import { TransactionBuilder } from "@stellar/stellar-sdk";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { authEntryId } from "./steward-account";
 import { publicConfig } from "@/lib/config";
 import { countryOf, type CountryCode, type Currency } from "@/lib/asean";
 import type { Donation, ObjectionRecord, PayoutRecord, Program, Stage, StageReport, StageState } from "@/lib/program";
@@ -33,8 +34,14 @@ export interface Store {
 }
 
 /** Hash of the unsigned approval tx: stable while signatures are added, so it identifies the attempt. */
-const approvalId = (xdr: string) =>
-  Buffer.from(TransactionBuilder.fromXdr(xdr, publicConfig.networkPassphrase).hash()).toString("hex");
+const approvalId = (xdr: string) => {
+  try {
+    return Buffer.from(TransactionBuilder.fromXdr(xdr, publicConfig.networkPassphrase).hash()).toString("hex");
+  } catch {
+    // Version 2: a steward account auth entry; its preimage hash is stable while signatures are added.
+    return authEntryId(xdr);
+  }
+};
 
 // --- Supabase Postgres (apps/web/supabase/migrations) ---
 

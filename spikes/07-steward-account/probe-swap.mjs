@@ -1,0 +1,13 @@
+import { readFileSync } from "node:fs";
+import { Address, Contract, Keypair, Networks, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
+const env = Object.fromEntries(readFileSync(process.argv[2], "utf8").split("\n").map((l) => l.match(/^([A-Z0-9_]+)=(.*)$/)).filter(Boolean).map((m) => [m[1], m[2].replace(/^"|"$/g, "")]));
+const escrow = process.argv[3]; const s = new rpc.Server("https://soroban-testnet.stellar.org");
+const rs = Keypair.fromSecret(env.RELEASE_SIGNER_SECRET);
+const tx = async (fn, ...args) => new TransactionBuilder(await s.getAccount(rs.publicKey()), { fee: "100000", networkPassphrase: Networks.TESTNET }).setTimeout(60).addOperation(new Contract(escrow).call(fn, ...args)).build();
+const cur = (await s.simulateTransaction(await tx("get_escrow"))).result.retval;
+const ent = (m, k) => m.value.find((e) => e.key.value?.toString() === k || Buffer.from(e.key.value ?? []).toString() === k);
+const roles = ent(cur, "roles").val; const approver = ent(roles, "approver");
+console.log("approver now:", Address.fromScVal(approver.val).toString());
+approver.val = new Address(rs.publicKey()).toScVal();
+const sim = await s.simulateTransaction(await tx("update_escrow", new Address(rs.publicKey()).toScVal(), cur));
+console.log("update_escrow swapping approver to platform key:", rpc.Api.isSimulationError(sim) ? "REFUSED " + String(sim.error).match(/Error\([^)]*\)/)?.[0] : "WOULD SUCCEED");

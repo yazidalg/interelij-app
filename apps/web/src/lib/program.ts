@@ -160,7 +160,11 @@ export type PayoutRecord = {
 };
 
 /** Approve-milestone XDR collecting steward signatures before it is submitted (2 of 3). */
-export type PendingApproval = { xdr: string; signers: string[]; createdAt: string; expiresAt: string };
+/**
+ * An approval collecting steward signatures. Version 1: `xdr` is the approve transaction. Version 2: `xdr` is the
+ * steward account's Soroban auth entry, and `preimage` (sent to stewards, not stored) is what their wallet signs.
+ */
+export type PendingApproval = { xdr: string; signers: string[]; createdAt: string; expiresAt: string; preimage?: string };
 
 export type StageState = {
   programId: string;

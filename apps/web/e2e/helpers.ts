@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
-import { Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TransactionBuilder, hash } from "@stellar/stellar-sdk";
 import type { BrowserContext, Page, TestInfo } from "@playwright/test";
 
 export const WEB_DIR = path.resolve(__dirname, "..");
@@ -128,6 +128,10 @@ export async function installStewardBridge(context: BrowserContext, active: () =
     tx.sign(active());
     return tx.toXdr();
   });
+  // Version 2 approvals: what Freighter's signAuthEntry does (sign the SHA-256 of the preimage), base64.
+  await context.exposeFunction("__e2eStewardSignAuthEntry", async (preimage: string) =>
+    Buffer.from(active().sign(hash(Buffer.from(preimage, "base64")))).toString("base64"),
+  );
 }
 
 /**
