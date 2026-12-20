@@ -7,6 +7,7 @@ import { expert } from "@/lib/config";
 import { friendlyError, postJson } from "@/lib/errors";
 import { useLang } from "@/lib/i18n";
 import { formatFiat, type Currency } from "@/lib/asean";
+import { VERDICT_TEXT, formatAge, formatPrice, type PriceGuardRecord } from "@/lib/price-guard";
 import { currencyWord, formatUsdc, type PayoutRecord } from "@/lib/program";
 
 const TERMINAL = ["completed", "success", "failed", "refunded", "expired", "cancelled"];
@@ -75,6 +76,7 @@ export function PayoutPanel({ programId, index, payout }: { programId: string; i
               t("USDC/USD oracle: unavailable at payout time", "Oracle USDC/USD: tidak tersedia saat pembayaran")
             )}
           </p>
+          {payout.priceGuard && <PriceGuardDetails guard={payout.priceGuard} />}
           <p className="text-muted-foreground">
             {t(
               `Reflector has no ${word} feed on testnet, so the ${word} rate above is the payout provider's quote, not an oracle rate.`,
@@ -94,6 +96,52 @@ export function PayoutPanel({ programId, index, payout }: { programId: string; i
           </p>
         </div>
       </details>
+    </div>
+  );
+}
+
+/** The multi-oracle price guard this payout passed: each source, its age and limit, the median and the verdict. */
+function PriceGuardDetails({ guard }: { guard: PriceGuardRecord }) {
+  const { t } = useLang();
+  const [en, id] = VERDICT_TEXT[guard.verdict];
+  return (
+    <div className="flex flex-col gap-0.5 rounded border p-2" data-testid="price-guard">
+      <p className="font-medium">
+        {t("Price guard", "Penjaga harga")}:{" "}
+        <span className={guard.verdict === "ok" ? "text-emerald-700 dark:text-emerald-300" : "text-destructive"}>{t(en, id)}</span>
+      </p>
+      <ul className="flex flex-col gap-0.5">
+        {guard.sources.map((s) => (
+          <li key={s.contractId}>
+            <a className="underline" href={expert.contract(s.contractId)} target="_blank" rel="noreferrer">
+              {s.name}
+            </a>
+            {": "}
+            {s.available
+              ? t(
+                  `${formatPrice(s.price, guard.decimals)} USD, ${formatAge(s.ageSeconds)} old (limit ${formatAge(s.maxAgeSeconds)}), ${s.fresh ? "fresh" : "stale"}`,
+                  `${formatPrice(s.price, guard.decimals)} USD, umur ${formatAge(s.ageSeconds)} (batas ${formatAge(s.maxAgeSeconds)}), ${s.fresh ? "segar" : "kedaluwarsa"}`,
+                )
+              : t("unavailable", "tidak tersedia")}
+          </li>
+        ))}
+      </ul>
+      <p>
+        {t("Median", "Median")}: {formatPrice(guard.median, guard.decimals)} USD.{" "}
+        {t(
+          `Rule: at least 2 fresh oracles, each within ${guard.maxSpreadBps / 100}% of the median, median within ${guard.maxDepegBps / 100}% of 1 USD.`,
+          `Aturan: minimal 2 oracle segar, masing-masing dalam ${guard.maxSpreadBps / 100}% dari median, median dalam ${guard.maxDepegBps / 100}% dari 1 USD.`,
+        )}{" "}
+        <a className="underline" href={expert.contract(guard.contractId)} target="_blank" rel="noreferrer">
+          {t("Guard contract", "Kontrak penjaga")}
+        </a>
+      </p>
+      <p className="text-muted-foreground">
+        {t(
+          "Freshness limits differ because the testnet feeds do: Reflector updates every 5 minutes (fresh for 15 minutes), RedStone's testnet USDC feed every 12 hours (fresh for 13 hours). A sudden move shows on Reflector first, and the guard then pauses because the two disagree.",
+          "Batas kesegaran berbeda karena feed testnet-nya berbeda: Reflector diperbarui tiap 5 menit (segar 15 menit), feed USDC RedStone di testnet tiap 12 jam (segar 13 jam). Gerakan mendadak terlihat dulu di Reflector, lalu penjaga menahan karena keduanya tidak sepakat.",
+        )}
+      </p>
     </div>
   );
 }

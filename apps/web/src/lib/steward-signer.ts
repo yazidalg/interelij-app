@@ -20,6 +20,11 @@ export interface WalletSigner {
   /** Asks for the account to use (Freighter's access prompt); throws with a user-facing message. */
   connect(): Promise<string>;
   signTransaction(xdr: string, address: string): Promise<string>;
+  /**
+   * Signs a Soroban authorization preimage (base64 HashIdPreimage XDR): the wallet hashes it and signs the hash with
+   * the account key. Returns the 64-byte ed25519 signature, base64. Used for version 2 stage approvals.
+   */
+  signAuthEntry(preimage: string, address: string): Promise<string>;
 }
 
 /** @deprecated name kept for steward callers; same interface as WalletSigner. */
@@ -73,6 +78,20 @@ async function ready(module: ModuleInterface) {
 const message = (e: unknown, fallback: string) =>
   e && typeof e === "object" && "message" in e && typeof e.message === "string" && e.message ? e.message : fallback;
 
+/** The kit with a connected wallet (WalletConnect needs a moment to come back after a page load). */
+async function connectedKit() {
+  const { kit, walletConnect } = await loadKit();
+  let active: ModuleInterface;
+  try {
+    active = kit.selectedModule;
+  } catch {
+    throw new Error("Connect Freighter again, then retry.");
+  }
+  if (!active) throw new Error("Connect Freighter again, then retry.");
+  if (walletConnect && active.productId === walletConnect.productId) await ready(walletConnect);
+  return kit;
+}
+
 const freighter: WalletSigner = {
   async connect() {
     const { kit, extension, walletConnect } = await loadKit();
@@ -106,18 +125,19 @@ const freighter: WalletSigner = {
     }
   },
   async signTransaction(xdr, address) {
-    const { kit, walletConnect } = await loadKit();
-    let active: ModuleInterface;
-    try {
-      active = kit.selectedModule;
-    } catch {
-      throw new Error("Connect Freighter again, then retry.");
-    }
-    if (!active) throw new Error("Connect Freighter again, then retry.");
-    if (walletConnect && active.productId === walletConnect.productId) await ready(walletConnect);
+    const kit = await connectedKit();
     try {
       const { signedTxXdr } = await kit.signTransaction(xdr, { networkPassphrase: publicConfig.networkPassphrase, address });
       return signedTxXdr;
+    } catch (e) {
+      throw new Error(message(e, "Freighter did not sign"));
+    }
+  },
+  async signAuthEntry(preimage, address) {
+    const kit = await connectedKit();
+    try {
+      const { signedAuthEntry } = await kit.signAuthEntry(preimage, { networkPassphrase: publicConfig.networkPassphrase, address });
+      return signedAuthEntry;
     } catch (e) {
       throw new Error(message(e, "Freighter did not sign"));
     }
@@ -126,15 +146,15 @@ const freighter: WalletSigner = {
 
 // One bridge per role, so a donor test never signs with a steward key (and the other way round).
 type Role = "steward" | "donor";
-const BRIDGE: Record<Role, { address: string; sign: string }> = {
-  steward: { address: "__e2eStewardAddress", sign: "__e2eStewardSign" },
-  donor: { address: "__e2eDonorAddress", sign: "__e2eDonorSign" },
+const BRIDGE: Record<Role, { address: string; sign: string; signAuthEntry: string }> = {
+  steward: { address: "__e2eStewardAddress", sign: "__e2eStewardSign", signAuthEntry: "__e2eStewardSignAuthEntry" },
+  donor: { address: "__e2eDonorAddress", sign: "__e2eDonorSign", signAuthEntry: "__e2eDonorSignAuthEntry" },
 };
 type BridgeFn = (arg?: string) => Promise<string>;
 
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 
-function bridge(role: Role, which: "address" | "sign"): BridgeFn {
+function bridge(role: Role, which: "address" | "sign" | "signAuthEntry"): BridgeFn {
   // Second guard after next.config.ts: only ever on a local server.
   if (!LOCAL_HOSTS.includes(window.location.hostname)) throw new Error("The e2e test signer only runs on localhost");
   const fn = (window as unknown as Record<string, BridgeFn | undefined>)[BRIDGE[role][which]];
@@ -145,6 +165,7 @@ function bridge(role: Role, which: "address" | "sign"): BridgeFn {
 const e2eTestSigner = (role: Role): WalletSigner => ({
   connect: () => bridge(role, "address")(),
   signTransaction: (xdr) => bridge(role, "sign")(xdr),
+  signAuthEntry: (preimage) => bridge(role, "signAuthEntry")(preimage),
 });
 
 const e2e = process.env.NEXT_PUBLIC_E2E_TEST_SIGNER === "1";

@@ -221,8 +221,8 @@ export function DashboardView({ data }: { data: DashboardData }) {
 
         <footer className="foot">
           {t(
-            "intereliJ runs on Stellar testnet with test money. Local currency payouts are simulated while the payout sandbox is down; the oracle reading is Reflector's USDC/USD (there is no rupiah or other ASEAN currency oracle feed). Objections are anonymous among a program's donors, so small programs give a small crowd to hide in.",
-            "intereliJ berjalan di Stellar testnet dengan uang uji. Pencairan mata uang lokal disimulasikan selama sandbox pembayaran mati; data oracle adalah USDC/USD dari Reflector (belum ada feed rupiah atau mata uang ASEAN lain). Keberatan anonim di antara donatur sebuah program, jadi program kecil berarti kerumunan kecil untuk bersembunyi.",
+            "intereliJ runs on Stellar testnet with test money. Local currency payouts are simulated while the payout sandbox is down; each payout waits for a price guard that checks USDC/USD on two oracles, Reflector and RedStone (there is no rupiah or other ASEAN currency oracle feed). Objections are anonymous among a program's donors, so small programs give a small crowd to hide in.",
+            "intereliJ berjalan di Stellar testnet dengan uang uji. Pencairan mata uang lokal disimulasikan selama sandbox pembayaran mati; setiap pencairan menunggu penjaga harga yang memeriksa USDC/USD di dua oracle, Reflector dan RedStone (belum ada feed rupiah atau mata uang ASEAN lain). Keberatan anonim di antara donatur sebuah program, jadi program kecil berarti kerumunan kecil untuk bersembunyi.",
           )}{" "}
           <Link href="/lookup" className="underline">
             {t("Look up a donation", "Cek donasi")}

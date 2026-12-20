@@ -1,9 +1,11 @@
 import "server-only";
 import { TransactionBuilder } from "@stellar/stellar-sdk";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { authEntryId } from "./steward-account";
 import { publicConfig } from "@/lib/config";
 import { countryOf, type CountryCode, type Currency } from "@/lib/asean";
 import type { Donation, ObjectionRecord, PayoutRecord, Program, Stage, StageReport, StageState } from "@/lib/program";
+import type { PriceGuardRecord } from "@/lib/price-guard";
 import { isTestEnv, optionalEnv } from "./env";
 
 /** Migration that gives programs a country and currency. Rupiah programs work without it; others need it. */
@@ -33,8 +35,14 @@ export interface Store {
 }
 
 /** Hash of the unsigned approval tx: stable while signatures are added, so it identifies the attempt. */
-const approvalId = (xdr: string) =>
-  Buffer.from(TransactionBuilder.fromXdr(xdr, publicConfig.networkPassphrase).hash()).toString("hex");
+const approvalId = (xdr: string) => {
+  try {
+    return Buffer.from(TransactionBuilder.fromXdr(xdr, publicConfig.networkPassphrase).hash()).toString("hex");
+  } catch {
+    // Version 2: a steward account auth entry; its preimage hash is stable while signatures are added.
+    return authEntryId(xdr);
+  }
+};
 
 // --- Supabase Postgres (apps/web/supabase/migrations) ---
 
@@ -47,6 +55,8 @@ export type ProgramRow = {
   target_idr: number | null; idr_per_usdc: number | null; stages: StageJson[]; preset: Program["preset"]; stewards: string[];
   approvals_target: number; creator: string; approver_account: string; approver_tx_hash: string;
   escrow_contract_id: string; deploy_tx_hash: string; payout_account: string;
+  /** Missing until migration 20261221000001_program_version.sql; written only for version 2 programs. */
+  version?: number; registry_contract_id?: string | null;
 };
 type DonationRow = {
   receipt_code: string; program_id: string; tx_hash: string; amount_usdc: number; created_at: string; commitment: string | null;
@@ -68,6 +78,8 @@ type PayoutRow = {
   program_id: string; stage: number; mock: boolean; order_id: string; status: string; fiat_amount: number; fiat_currency: string;
   settlement_usdc: number; exchange_rate: number; deposit_tx_hash: string | null; updated_at: string;
   oracle_usdc_usd: number | null; oracle_timestamp: string | null; oracle_contract: string | null; oracle_stale: boolean | null;
+  /** Price guard result (jsonb). Missing until migration 20261221000003_price_guard.sql. */
+  oracle_guard?: PriceGuardRecord | null;
 };
 type ReportRow = {
   program_id: string; stage: number; created_at: string; created_by: string; note: string;
@@ -95,6 +107,7 @@ export const toProgramRow = (p: Program, withCountry = true): ProgramRow => {
     stewards: p.stewards, approvals_target: p.approvalsTarget, creator: p.creator, approver_account: p.approverAccount,
     approver_tx_hash: p.approverTxHash, escrow_contract_id: p.escrowContractId, deploy_tx_hash: p.deployTxHash,
     payout_account: p.payoutAccount,
+    ...(p.version === 2 ? { version: 2, registry_contract_id: p.registryContractId ?? null } : {}),
   };
 };
 /** Rows from before the ASEAN migration have no country columns: they are Indonesian, in rupiah. */
@@ -110,6 +123,7 @@ export const fromProgramRow = (r: ProgramRow): Program => {
     preset: r.preset, stewards: r.stewards, approvalsTarget: r.approvals_target, creator: r.creator,
     approverAccount: r.approver_account, approverTxHash: r.approver_tx_hash, escrowContractId: r.escrow_contract_id,
     deployTxHash: r.deploy_tx_hash, payoutAccount: r.payout_account,
+    ...(r.version === 2 ? { version: 2 as const, registryContractId: r.registry_contract_id ?? undefined } : {}),
   };
 };
 const toDonationRow = (d: Donation): DonationRow => ({
@@ -134,6 +148,7 @@ const toPayoutRow = (s: StageState, p: PayoutRecord): PayoutRow => ({
   deposit_tx_hash: p.depositTxHash, updated_at: p.updatedAt,
   oracle_usdc_usd: p.oracle?.usdcUsd ?? null, oracle_timestamp: p.oracle?.timestamp ?? null,
   oracle_contract: p.oracle?.contractId ?? null, oracle_stale: p.oracle?.stale ?? null,
+  ...(p.priceGuard ? { oracle_guard: p.priceGuard } : {}),
 });
 const fromPayoutRow = (r: PayoutRow): PayoutRecord => ({
   mock: r.mock, orderId: r.order_id, status: r.status, fiatAmount: Number(r.fiat_amount), fiatCurrency: r.fiat_currency,
@@ -146,6 +161,7 @@ const fromPayoutRow = (r: PayoutRow): PayoutRecord => ({
           usdcUsd: Number(r.oracle_usdc_usd), timestamp: iso(r.oracle_timestamp!),
           contractId: r.oracle_contract!, stale: !!r.oracle_stale,
         },
+  ...(r.oracle_guard ? { priceGuard: r.oracle_guard } : {}),
 });
 const fromStageRows = (r: StageRow, approval: ApprovalRow | undefined, payout: PayoutRow | undefined): StageState => ({
   programId: r.program_id, stage: r.stage, status: r.status, requestedBy: r.requested_by, requestedAt: iso(r.requested_at),
@@ -294,7 +310,17 @@ export class SupabaseStore implements Store {
       check("save approval", await this.db.from("approvals").upsert(row));
     }
 
-    if (st.payout) check("save payout", await this.db.from("payouts").upsert(toPayoutRow(st, st.payout)));
+    if (st.payout) {
+      const row = toPayoutRow(st, st.payout);
+      let res = await this.db.from("payouts").upsert(row);
+      // Until the price guard migration is applied, save the payout without the guard result.
+      if (missingColumn(res.error) && "oracle_guard" in row) {
+        const withoutGuard = { ...row };
+        delete withoutGuard.oracle_guard;
+        res = await this.db.from("payouts").upsert(withoutGuard);
+      }
+      check("save payout", res);
+    }
   }
 
   async insertObjection(o: ObjectionRecord) {

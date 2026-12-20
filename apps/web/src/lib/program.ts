@@ -1,6 +1,8 @@
+import { publicConfig } from "@/lib/config";
 import { StrKey } from "@stellar/stellar-sdk";
 import { z } from "zod";
 import { COUNTRY_CODES, countryOf, type CountryCode, type Currency } from "./asean";
+import type { PriceGuardRecord } from "./price-guard";
 
 // "temple" is a pura (Hindu temple); klenteng and synagogue need migration 20261214000001_more_faiths.sql.
 export const WORSHIP_TYPES = ["mosque", "church", "temple", "vihara", "klenteng", "synagogue", "other"] as const;
@@ -105,7 +107,17 @@ export type Program = {
   escrowContractId: string;
   deployTxHash: string;
   payoutAccount: string;
+  /**
+   * Absent (version 1): classic multisig approver, global registry, hold checked by the backend. Version 2 (Full Orbit):
+   * approverAccount is the steward-account contract (hold enforced on chain) and donations use registryContractId's
+   * atomic donate().
+   */
+  version?: 2;
+  registryContractId?: string;
 };
+
+/** The registry holding this program's commitments and objections. */
+export const programRegistryId = (p: Pick<Program, "registryContractId">) => p.registryContractId || publicConfig.registryContractId;
 
 export type Donation = {
   receiptCode: string;
@@ -146,10 +158,16 @@ export type PayoutRecord = {
   updatedAt: string;
   /** Reflector USDC/USD read just before the payout. Null if the oracle could not be read. Never an IDR rate. */
   oracle: { usdcUsd: number; timestamp: string; contractId: string; stale: boolean } | null;
+  /** Multi-oracle price guard result the payout passed (absent on payouts made before the guard). */
+  priceGuard?: PriceGuardRecord;
 };
 
 /** Approve-milestone XDR collecting steward signatures before it is submitted (2 of 3). */
-export type PendingApproval = { xdr: string; signers: string[]; createdAt: string; expiresAt: string };
+/**
+ * An approval collecting steward signatures. Version 1: `xdr` is the approve transaction. Version 2: `xdr` is the
+ * steward account's Soroban auth entry, and `preimage` (sent to stewards, not stored) is what their wallet signs.
+ */
+export type PendingApproval = { xdr: string; signers: string[]; createdAt: string; expiresAt: string; preimage?: string };
 
 export type StageState = {
   programId: string;

@@ -1,11 +1,22 @@
 import { Asset, Keypair, Networks, Operation, TransactionBuilder, Account } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { GuardVerdict, PriceGuardRecord } from "@/lib/price-guard";
 import type { Program, StageState } from "@/lib/program";
 import type { GaianClient } from "@/lib/server/gaian";
 
 const releaseMilestone = vi.fn();
 const submitSignedXdr = vi.fn();
-const readUsdcUsd = vi.fn();
+const readPriceGuard = vi.fn();
+
+/** A guard result like the contract's, at 14 decimals: Reflector 1.0003 (60 s old), RedStone 1.0001 (2 h old). */
+const guard = (verdict: GuardVerdict = "ok", reflector = "100030000000000", fresh = true): PriceGuardRecord => ({
+  contractId: "CGUARD", asset: "USDC", verdict, median: verdict === "too_few_fresh" ? reflector : "100020000000000",
+  decimals: 14, freshCount: fresh ? 2 : 1, maxSpreadBps: 100, maxDepegBps: 200, checkedAt: "2026-12-20T17:30:00.000Z",
+  sources: [
+    { name: "Reflector", contractId: "CREFLECTOR", available: true, price: reflector, timestamp: "2026-12-20T17:29:00.000Z", ageSeconds: 60, maxAgeSeconds: 900, fresh: true },
+    { name: "RedStone", contractId: "CREDSTONE", available: true, price: "100010000000000", timestamp: "2026-12-20T15:30:00.000Z", ageSeconds: fresh ? 7200 : 50_000, maxAgeSeconds: 46_800, fresh },
+  ],
+});
 const payoutKp = Keypair.random();
 const stewards = [Keypair.random().publicKey(), Keypair.random().publicKey(), Keypair.random().publicKey()];
 const program = {
@@ -37,7 +48,7 @@ const gaian = {
 vi.mock("@/lib/server/trustless-work", () => ({ releaseMilestone }));
 vi.mock("@/lib/server/stellar", () => ({ submitSignedXdr }));
 vi.mock("@/lib/server/gaian", () => ({ getGaianClient: () => gaian }));
-vi.mock("@/lib/server/reflector", () => ({ readUsdcUsd }));
+vi.mock("@/lib/server/price-guard", async (original) => ({ ...(await original<object>()), readPriceGuard }));
 vi.mock("@/lib/server/files", () => ({}));
 vi.mock("@/lib/server/registry", () => ({}));
 vi.mock("@/lib/server/store", () => ({
@@ -70,7 +81,7 @@ beforeEach(() => {
   }));
   gaian.placeOrder.mockImplementation(async (quoteId: string) => ({ orderId: `ord_${quoteId}`, encodedTransaction: orderTx(), depositAddress: "GD", settlementUsdc: 4.98 }));
   gaian.status.mockResolvedValue({ status: "completed", terminal: true, ok: true });
-  readUsdcUsd.mockResolvedValue({ usdcUsd: 1.0003, timestamp: "2026-12-11T08:05:00.000Z", contractId: "CREFLECTOR", stale: false });
+  readPriceGuard.mockResolvedValue(guard());
 });
 
 describe("release + payout", () => {
@@ -93,37 +104,49 @@ describe("release + payout", () => {
     expect(signed.signatures).toHaveLength(1);
     expect(gaian.verify).toHaveBeenCalledWith(`ord_q_${second.fiatAmount}`, "d".repeat(64));
     expect(stage.payout).toMatchObject({ mock: true, status: "processing", depositTxHash: "d".repeat(64), fiatCurrency: "IDR" });
-    expect(stage.payout?.oracle).toEqual({ usdcUsd: 1.0003, timestamp: "2026-12-11T08:05:00.000Z", contractId: "CREFLECTOR", stale: false });
-    expect(readUsdcUsd.mock.invocationCallOrder[0]).toBeLessThan(gaian.placeOrder.mock.invocationCallOrder[0]);
+    // The guard result is stored with the payout; Reflector's reading still fills the original oracle fields.
+    expect(stage.payout?.priceGuard).toEqual(guard());
+    expect(stage.payout?.oracle).toEqual({ usdcUsd: 1.0003, timestamp: "2026-12-20T17:29:00.000Z", contractId: "CREFLECTOR", stale: false });
+    expect(readPriceGuard.mock.invocationCallOrder[0]).toBeLessThan(gaian.placeOrder.mock.invocationCallOrder[0]);
   });
 
-  it("records a null oracle reading instead of blocking the payout when Reflector is unreachable", async () => {
+  it("pauses the payout when the price guard cannot be read", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    readUsdcUsd.mockRejectedValue(new Error("rpc down"));
-    const { stage } = await (await post()).json();
-    expect(stage.payout.oracle).toBeNull();
-    expect(stage.payout.depositTxHash).toBe("d".repeat(64));
-  });
-
-  it("pauses the payout while a fresh reading shows USDC off its peg, and pays on retry once it recovers", async () => {
-    readUsdcUsd.mockResolvedValue({ usdcUsd: 0.97, timestamp: "2026-12-11T08:05:00.000Z", contractId: "CREFLECTOR", stale: false });
+    readPriceGuard.mockRejectedValue(new Error("rpc down"));
     const res = await post();
     expect(res.status).toBe(423);
-    expect((await res.json()).error).toMatch(/Payout paused: Reflector shows USDC at 0\.9700/);
+    expect((await res.json()).error).toMatch(/price guard could not be read/);
+    expect(gaian.quote).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ status: "released", payout: null });
+  });
+
+  it("pauses while the guard says off peg, and pays on retry once it passes", async () => {
+    readPriceGuard.mockResolvedValue({ ...guard("off_peg", "97000000000000"), median: "97005000000000" });
+    const res = await post();
+    expect(res.status).toBe(423);
+    expect((await res.json()).error).toMatch(/median USDC price 0\.9700 is more than 2% off 1 USD/);
     expect(gaian.quote).not.toHaveBeenCalled();
     expect(submitSignedXdr).not.toHaveBeenCalled();
     expect(state).toMatchObject({ status: "released", payout: null });
 
-    readUsdcUsd.mockResolvedValue({ usdcUsd: 0.995, timestamp: "2026-12-11T08:10:00.000Z", contractId: "CREFLECTOR", stale: false });
+    readPriceGuard.mockResolvedValue(guard());
     const { stage } = await (await post()).json();
     expect(releaseMilestone).toHaveBeenCalledTimes(1);
-    expect(stage.payout).toMatchObject({ status: "processing", oracle: { usdcUsd: 0.995 } });
+    expect(stage.payout).toMatchObject({ status: "processing", priceGuard: { verdict: "ok" } });
   });
 
-  it("does not let a stale off-peg reading block the payout; it is recorded as stale", async () => {
-    readUsdcUsd.mockResolvedValue({ usdcUsd: 0.9, timestamp: "2026-12-11T06:00:00.000Z", contractId: "CREFLECTOR", stale: true });
-    const { stage } = await (await post()).json();
-    expect(stage.payout.oracle).toMatchObject({ usdcUsd: 0.9, stale: true });
+  it("pauses with only one fresh oracle, naming the stale one", async () => {
+    readPriceGuard.mockResolvedValue(guard("too_few_fresh", "100030000000000", false));
+    const res = await post();
+    expect(res.status).toBe(423);
+    expect((await res.json()).error).toMatch(/only 1 fresh oracle reading, 2 needed .*RedStone 1\.0001 \(13\.8 h old, stale, limit 13 h\)/);
+  });
+
+  it("pauses when the oracles disagree", async () => {
+    readPriceGuard.mockResolvedValue(guard("disagree", "102000000000000"));
+    const res = await post();
+    expect(res.status).toBe(423);
+    expect((await res.json()).error).toMatch(/oracles are more than 1% apart/);
   });
 
   it("does not release twice; a retry only finishes a missing payout", async () => {
