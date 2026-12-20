@@ -1,16 +1,45 @@
-# intereliJ
+# 🌟 intereliJ - Giving with proof, building with trust
 
-A shared vault for cross-border religious community funds, on Stellar. Diaspora donors fund a mosque, church, temple or vihara project into an escrow. Each stage is released only after 2 of 3 stewards approve, donors can object anonymously with a zero-knowledge proof, and every step can be checked on Stellar Expert.
+![intereliJ Cover](docs/gitbook/.gitbook/assets/cover.png)
 
-**Testnet only.** Spec: [`docs/SPEC.md`](docs/SPEC.md). Spike results: [`docs/SPIKES.md`](docs/SPIKES.md). Full documentation (GitBook source): [`docs/gitbook`](docs/gitbook/README.md).
+[![Stellar Testnet](https://img.shields.io/badge/Stellar-Testnet-black?logo=stellar&logoColor=white)](https://stellar.org/)
+[![Soroban](https://img.shields.io/badge/Soroban-Rust%20contracts-orange?logo=rust&logoColor=white)](https://developers.stellar.org/docs/build/smart-contracts/overview)
+[![Groth16](https://img.shields.io/badge/ZK-Circom%20%2B%20Groth16-purple)](https://docs.circom.io/)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js&logoColor=white)](https://nextjs.org/)
 
-**Live: https://interelij.com** (landing page, separate repo `interelij-landing-page`) and **https://app.interelij.com** (this app, Stellar testnet). Demo program: [Masjid Al-Ikhlas renovation](https://app.interelij.com/programs/rju56dze).
+intereliJ is a shared vault for cross-border religious community funds, built on Stellar. Diaspora donors fund a mosque, church, pura, vihara, klenteng or synagogue project into an escrow, and the money is released stage by stage, never to a single person.
 
-## Built during Stellar Hacks: Full Orbit (Dec 14 to 29, 2026)
+Each stage is released only after 2 of 3 stewards approve. Donors can object anonymously with a zero-knowledge proof, and if a third of donors object, Stellar itself refuses the approval, even if every steward signs. Funds stay transparent on chain: every donation, invoice, objection and payout can be checked on Stellar Expert. Only which donor objected is hidden.
+
+🌟 **Built for Stellar Hacks: Full Orbit (DoraHacks, Dec 14 to 29, 2026)**. **Testnet only.**
+
+## 🎯 Why intereliJ?
+
+intereliJ starts with Indonesian diaspora workers (Malaysia, Saudi Arabia, Hong Kong, Taiwan) who give to the house of worship in their home town. Their concerns, as framed in [`docs/MARKET.md`](docs/MARKET.md):
+
+- **"I am far away."** Donors want to help build at home but cannot watch the work.
+- **"I cannot see what happens to the money."** A bank transfer puts custody with one treasurer; donors have no view and no veto.
+- **"I find out months later."** Bookkeeping apps and spreadsheets report after the fact. They cannot stop a payment.
+- **"If I speak up, I may offend my own community."** Raising a concern openly has a social cost.
+
+Our answer is an escrow whose rules are enforced on chain: money is held per stage, no single person can release it, any donor can stop a bad stage without revealing who they are, and everything can be checked on a public ledger.
+
+## 📚 Complete Resources
+
+- Live app (Stellar testnet): https://app.interelij.com
+- Landing page: https://interelij.com
+- Demo program: [Masjid Al-Ikhlas renovation](https://app.interelij.com/programs/rju56dze)
+- Docs (GitBook source): [`docs/gitbook`](docs/gitbook/README.md)
+- On-chain evidence (every contract id and tx hash): [`docs/EVIDENCE.md`](docs/EVIDENCE.md)
+- Research and spikes: [`docs/SPIKES.md`](docs/SPIKES.md#full-orbit-spikes)
+- Market, pilot plan and regulatory notes: [`docs/MARKET.md`](docs/MARKET.md)
+- Build Your Bridge spec: [`docs/SPEC.md`](docs/SPEC.md)
+- Start the demo: [`AGENTS.md`](AGENTS.md)
+
+## 🛰️ Built during Stellar Hacks: Full Orbit
 
 Every item below was built after Dec 14 2026 23:00 WIB, with tests and testnet references. All contract ids and tx
-hashes, each with a link and what it proves: [`docs/EVIDENCE.md`](docs/EVIDENCE.md). Research and spikes:
-[`docs/SPIKES.md`](docs/SPIKES.md#full-orbit-spikes). Start the demo: [`AGENTS.md`](AGENTS.md).
+hashes, each with a link and what it proves: [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 
 | # | Item | PR | On chain |
 |---|---|---|---|
@@ -26,7 +55,106 @@ multisig approver, passkey donor wallets, the registry contract (Poseidon Merkle
 nullifiers), the backend-only objection hold, a Reflector-only peg check and the labelled mock rupiah payout. Programs
 created before Full Orbit (version 1) keep working exactly as before; new programs are version 2.
 
-## How it works
+## 🌟 Features of intereliJ
+
+![Program page](docs/gitbook/.gitbook/assets/program.png)
+
+### Donor App (Passkey Wallet)
+
+Giving should feel like any other app, with no seed phrase and no gas token to buy first.
+
+- Find your home town and nearby programs, or browse every program by faith.
+- Create a **passkey wallet** in one tap; fees are sponsored by our relay.
+- Donate USDC straight into the program's escrow and see the rupiah estimate at the live market rate.
+- Get a **receipt code** (`IJ-7K3F`) and a secret to keep for objections.
+- See every gift under **My donations**, or look up a receipt at `/lookup`.
+
+| ![Home town search](docs/gitbook/.gitbook/assets/screens/d01-give-home.png) | ![Passkey wallet ready](docs/gitbook/.gitbook/assets/screens/d05-wallet-ready.png) | ![Receipt and secret](docs/gitbook/.gitbook/assets/screens/d07-receipt-secret.png) |
+| --- | --- | --- |
+
+---
+
+### Stage-by-Stage Escrow with 2 of 3 Stewards
+
+A **Trustless Work multi-release escrow** holds the funds per stage. No single steward can move money.
+
+- A steward creates a program with a rupiah target, two stages and the "Collective trust 2 of 3" preset.
+- Each stage is requested with an invoice; its link and hash are recorded on the escrow milestone.
+- 2 of 3 stewards approve in **Freighter** (the extension on a computer, or the Freighter app over WalletConnect on a phone).
+- Stellar rejects one signature alone.
+- The next stage can only be requested after a steward posts receipts and photos of the work.
+
+| ![Request a stage](docs/gitbook/.gitbook/assets/screens/s07-request-stage.png) | ![Approval confirmation](docs/gitbook/.gitbook/assets/screens/s10-approve-confirm.png) |
+| --- | --- |
+
+---
+
+### Anonymous Objections (Zero-Knowledge)
+
+Donors can stop a bad stage without exposing themselves to their own community.
+
+- The browser proves "I am one of this program's donors" with a **Groth16 proof**, without saying which one.
+- A per-stage **nullifier** stops a second objection from the same donation.
+- Proofs are verified on chain by our Soroban registry, using the BN254 and Poseidon host functions.
+
+| ![Objection form](docs/gitbook/.gitbook/assets/screens/d09-objection-form.png) | ![Objection verified](docs/gitbook/.gitbook/assets/screens/d10-objection-verified.png) | ![Second objection refused](docs/gitbook/.gitbook/assets/screens/d11-objection-blocked.png) |
+| --- | --- | --- |
+
+---
+
+### On-Chain Objection Hold (Custom Account)
+
+When objections reach one third of donors, the stage is **held by Stellar itself**, not by our backend.
+
+- The escrow's approver is our Soroban custom account, `steward-account`.
+- Its `__check_auth` needs 2 of 3 distinct steward signatures and allows only `approve_milestone` on its own escrow.
+- It reads the registry and refuses a held stage (`StageHeld`), even when every steward signs.
+
+---
+
+### Atomic Donation and Commitment
+
+Registry v3 `donate()` moves the USDC into the program's escrow **and** registers the donor's Poseidon commitment in one transaction, so a deposit and its right to object can never drift apart.
+
+- Refuses donations under 1 USDC.
+- Reads the escrow's approver on every donation and refuses if it is no longer the program's steward account, so no new money reaches an escrow whose approver was swapped.
+
+---
+
+### Multi-Oracle Price Guard
+
+Before every payout, the Soroban `price-guard` checks USDC/USD on chain.
+
+- Reads **Reflector** and **RedStone**; needs 2 fresh sources within 1% of their median.
+- The median must be within 2% of 1 USD, or the payout pauses.
+- Each reading is stored with the payout and shown per source.
+
+---
+
+### Cross-Chain Giving (Circle CCTP V2)
+
+Donors who hold USDC on an EVM testnet can still give.
+
+- Burn USDC on Base, Arbitrum or Ethereum Sepolia.
+- Our backend relays `mint_and_forward` on Stellar (CCTP domain 27) into the donor's own wallet and pays the fee.
+- The donor then gives through the normal donate step.
+
+---
+
+### Public Verification
+
+Anyone can check the money, not just donors.
+
+- Every program page shows the escrow balance, stages, invoices, reports, objections and payouts.
+- "Verify on Stellar" links the escrow, approver, payout account and every donation transaction on Stellar Expert.
+- `/dashboard` shows totals across all programs.
+
+| ![Public dashboard](docs/gitbook/.gitbook/assets/screens/p01-dashboard.png) | ![Verify on Stellar](docs/gitbook/.gitbook/assets/screens/p03-verify-links.png) |
+| --- | --- |
+
+---
+
+## 🔐 How intereliJ Works (White-Box View)
 
 1. **Steward creates a program**: a house of worship (mosque, church, pura, vihara, klenteng, synagogue), a rupiah target and two stages, with the "Collective trust 2 of 3" preset. The rupiah target turns into USDC at the live market rate. One steward account serves one house of worship. The backend deploys the program's steward account, a Soroban custom account holding the three stewards' keys (threshold 2), then a Trustless Work multi-release escrow with that account as approver and the payout account as receiver, and binds the escrow to the account. (Version 1 programs, from before Full Orbit, use a classic multisig account instead.)
 2. **Donor gives** with a passkey wallet (no seed phrase, fees sponsored). The browser makes a secret and its Poseidon commitment, and the donor's one transaction calls our registry's `donate()`, which moves the USDC straight into the escrow and adds the commitment in the same step. (Version 1 programs: a plain USDC transfer, then the backend registers the commitment after checking the deposit.) The donor gets a receipt code (`IJ-7K3F`) and saves the secret.
@@ -37,7 +165,27 @@ created before Full Orbit (version 1) keep working exactly as before; new progra
 7. **Steward reports**: after the release, a steward posts the paid receipt(s) and photos of the work. The next stage can only be requested once this report is in.
 8. **Anyone verifies**: the program page shows escrow balance, stages, invoices, objections, payouts and Stellar Expert links. Donors look up their receipt at `/lookup` or see it under My donations in the donor app.
 
-## Architecture
+#### What Stellar Enforces
+
+| Rule | Enforced by |
+| --- | --- |
+| Money is held, not sent to a person | Trustless Work escrow, released per stage |
+| No single person can release | Steward custom account: 2 of 3 ed25519 signatures in `__check_auth` |
+| Donors can stop a bad stage | Registry objection count, read by the steward account (`StageHeld`) |
+| An objection comes from a real donor | Groth16 proof against the registry's Poseidon Merkle root |
+| One objection per donation per stage | Nullifiers stored in the registry |
+| A deposit always carries its commitment | Registry v3 `donate()`, one transaction |
+| No payout on a broken peg | `price-guard` over Reflector and RedStone |
+
+What it does not do: it does not prove a roof was really built (stewards post receipts and photos for people to judge), and it does not hide where money goes.
+
+---
+
+## 🏗️ Architecture Overview
+
+Funds never pass through our server: donors pay the escrow directly, Stellar enforces the 2 of 3 approval and the objection hold, and our backend only holds the release signer (fee source and escrow platform role) and the payout account key. The registry contract proves that an objection comes from a real donor without saying which one.
+
+### 🔹 System Architecture
 
 ```mermaid
 flowchart LR
@@ -76,34 +224,7 @@ flowchart LR
   AP & RG & RE --- DB
 ```
 
-Funds never pass through our server: donors pay the escrow directly, Stellar enforces the 2 of 3 approval and the objection hold, and our backend only holds the release signer (fee source and escrow platform role) and the payout account key. The registry contract proves that an objection comes from a real donor without saying which one.
-
-### App map
-
-| Route | Who | What |
-|---|---|---|
-| `/` | everyone | Start page: "I want to give" or "I run a house of worship" |
-| `/give`, `/give/explore`, `/give/mine`, `/give/news`, `/give/profile` | donors | Home town and nearby programs, every program by faith, my receipts, news, profile kept on the device |
-| `/programs/[id]` | everyone | Program page: escrow balance, stages, invoices, reports, objections, payouts, donate and object panels |
-| `/board/*` | stewards | Overview, programs, approvals, donations, payouts, objections, activity, stewards |
-| `/programs/new` | stewards | Create a program |
-| `/dashboard` | everyone | Public totals across all programs |
-| `/lookup` | donors | Find a donation by receipt code |
-| `/login` | everyone | Passkey wallet for donors, Freighter for stewards |
-
-| Path | What |
-|---|---|
-| `apps/web` | Next.js 16 app (App Router, TypeScript, Tailwind, shadcn/ui) and API routes |
-| `apps/web/src/lib/server` | Stellar, Trustless Work, registry, Reflector, Gaian clients; store; auth |
-| `apps/web/supabase/migrations` | Postgres schema and the invoices bucket |
-| `apps/web/public/zk` | Circuit wasm, proving key, verification key, snarkjs browser bundle |
-| `contracts/contracts/registry` | Soroban registry: Poseidon Merkle tree, nullifiers, Groth16 verifier |
-| `contracts/contracts/steward-account` | Soroban custom account: the escrow approver that enforces the objection hold |
-| `contracts/contracts/price-guard` | Soroban multi-oracle USDC/USD guard |
-| `circuits` | Circom objection circuit and its Groth16 setup |
-| `spikes` | Day-1 risk spikes (throwaway) |
-
-## Stellar components
+### 🔹 Stellar Components
 
 | Component | Used for |
 |---|---|
@@ -120,24 +241,69 @@ Funds never pass through our server: donors pay the escrow directly, Stellar enf
 | **Testnet USDC** (Circle) via its Stellar Asset Contract | The donated asset |
 | **Stellar Expert** | Public links for every account, contract and transaction |
 
-## Run it
+### 🔹 App Map
 
-Prerequisites: Node 22+, pnpm 11 (`corepack enable`), a Supabase project, a Freighter wallet on Testnet. For contracts: Rust with `wasm32v1-none` and the Stellar CLI.
+| Route | Who | What |
+|---|---|---|
+| `/` | everyone | Start page: "I want to give" or "I run a house of worship" |
+| `/give`, `/give/explore`, `/give/mine`, `/give/news`, `/give/profile` | donors | Home town and nearby programs, every program by faith, my receipts, news, profile kept on the device |
+| `/programs/[id]` | everyone | Program page: escrow balance, stages, invoices, reports, objections, payouts, donate and object panels |
+| `/board/*` | stewards | Overview, programs, approvals, donations, payouts, objections, activity, stewards |
+| `/programs/new` | stewards | Create a program |
+| `/dashboard` | everyone | Public totals across all programs |
+| `/lookup` | donors | Find a donation by receipt code |
+| `/login` | everyone | Passkey wallet for donors, Freighter for stewards |
 
-```sh
-pnpm install
-cp apps/web/.env.example apps/web/.env.local   # fill in values (comments explain each)
-npx supabase link --project-ref <ref> --workdir apps/web && npx supabase db push --linked --workdir apps/web
-pnpm dev                                      # http://localhost:3000
-pnpm --filter web seed                        # sample program + 5 donors on testnet (writes apps/web/.data/seed.json)
-```
+### 🔹 Repository Layout
 
-Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test` (web routes and libraries), `pnpm build`, `pnpm contracts:test`.
-The on-chain hold, end to end on testnet: `pnpm --filter web demo:held`.
+| Path | What |
+|---|---|
+| `apps/web` | Next.js 16 app (App Router, TypeScript, Tailwind, shadcn/ui) and API routes |
+| `apps/web/src/lib/server` | Stellar, Trustless Work, registry, Reflector, Gaian clients; store; auth |
+| `apps/web/supabase/migrations` | Postgres schema and the invoices bucket |
+| `apps/web/public/zk` | Circuit wasm, proving key, verification key, snarkjs browser bundle |
+| `apps/landing` | The landing page at interelij.com (static Next.js export) |
+| `contracts/contracts/registry` | Soroban registry: Poseidon Merkle tree, nullifiers, Groth16 verifier |
+| `contracts/contracts/steward-account` | Soroban custom account: the escrow approver that enforces the objection hold |
+| `contracts/contracts/price-guard` | Soroban multi-oracle USDC/USD guard |
+| `circuits` | Circom objection circuit and its Groth16 setup |
+| `spikes` | Day-1 risk spikes (throwaway) |
 
-End to end (Playwright, real testnet): `pnpm --filter web e2e` builds a local e2e version and runs the whole demo path on desktop (1440) and iPhone (390) viewports, with a virtual passkey and a test-only steward signer; screenshots land in `apps/web/e2e/screenshots`. `E2E_BASE_URL=https://app.interelij.com pnpm --filter web e2e` runs the donor, objection and lookup steps against the live site. If the demo faucet runs low: `pnpm --filter web faucet:refill`.
+---
 
-### Demo path
+## 🚀 Build and Deployment Instructions
+
+### Prerequisites
+
+- [ ] Node 22+ and pnpm 11 (`corepack enable`).
+- [ ] A Supabase project.
+- [ ] A Freighter wallet set to Testnet.
+- [ ] For contracts: Rust with the `wasm32v1-none` target and the Stellar CLI.
+
+### Setup Application
+
+- Install and configure
+
+  ```sh
+  pnpm install
+  cp apps/web/.env.example apps/web/.env.local   # fill in values (comments explain each)
+  ```
+
+- Apply the database migrations
+
+  ```sh
+  npx supabase link --project-ref <ref> --workdir apps/web
+  npx supabase db push --linked --workdir apps/web
+  ```
+
+- Start the app and seed a program on testnet
+
+  ```sh
+  pnpm dev                      # http://localhost:3000
+  pnpm --filter web seed        # sample program + 5 donors on testnet (writes apps/web/.data/seed.json)
+  ```
+
+### 🎬 Demo Path
 
 1. Run the seed. Import the three steward secrets from `apps/web/.data/seed.json` into Freighter (Testnet).
 2. Open the program URL the seed printed. Sign in with Freighter as steward 1 and request stage 1 with an invoice (PDF or image).
@@ -146,11 +312,47 @@ End to end (Playwright, real testnet): `pnpm --filter web e2e` builds a local e2
 5. As a steward, post the stage 1 report (paid receipt and work photos). Only then can stage 2 be requested.
 6. Look up a donor's receipt code at `/lookup`. To show the passkey flow, create a passkey wallet in the Donate panel, take 10 test USDC from the faucet button, and donate.
 
+The on-chain hold, end to end on testnet with no browser: `pnpm --filter web demo:held`.
+
 ### Deploy (Vercel)
 
-The app is its own Vercel project (`interelij-app`, domain `app.interelij.com`; `apps/web/vercel.json` sets the Next.js framework). The landing page deploys separately to the `interelij` project on `interelij.com`. From `apps/web`: `vercel link --project interelij-app`, then `sh scripts/vercel-env.sh https://app.interelij.com` (copies `.env.local` to Production and prints names only; it sets `NEXT_PUBLIC_APP_URL` and the passkey RP ID from the URL, since passkeys and steward sign-in are bound to the domain), then `vercel --prod`. Apply the Supabase migrations first: `npx supabase link --project-ref <ref> --workdir apps/web` and `npx supabase db push --linked --workdir apps/web`. The build needs no database; pages read it at request time.
+The app is its own Vercel project (`interelij-app`, domain `app.interelij.com`; `apps/web/vercel.json` sets the Next.js framework). The landing page deploys separately to the `interelij` project on `interelij.com`. From `apps/web`: `vercel link --project interelij-app`, then `sh scripts/vercel-env.sh https://app.interelij.com` (copies `.env.local` to Production and prints names only; it sets `NEXT_PUBLIC_APP_URL` and the passkey RP ID from the URL, since passkeys and steward sign-in are bound to the domain), then `vercel --prod`. Apply the Supabase migrations first (see Setup above). The build needs no database; pages read it at request time.
 
-## Limitations (honest list)
+---
+
+## 🧪 intereliJ Test Suite
+
+### ✅ What Is Covered
+
+- **Soroban contracts** (`pnpm contracts:test`): the registry (Merkle tree, nullifiers, Groth16 verification, `donate()`), the steward account (2 of 3 signatures, held and unrequested stages) and the price guard (freshness, spread, depeg).
+- **Web routes and libraries** (`pnpm test`): API route handlers and the payout, approval, oracle and CCTP logic.
+- **End to end** (`pnpm --filter web e2e`): Playwright builds a local e2e version and runs the whole demo path on real testnet, on desktop (1440) and iPhone (390) viewports, with a virtual passkey and a test-only steward signer. Screenshots land in `apps/web/e2e/screenshots`.
+
+### ⚙️ Quick Start (Local Testing)
+
+```sh
+pnpm lint && pnpm typecheck && pnpm test && pnpm contracts:test && pnpm build
+pnpm --filter web e2e
+```
+
+`E2E_BASE_URL=https://app.interelij.com pnpm --filter web e2e` runs the donor, objection and lookup steps against the live site. If the demo faucet runs low: `pnpm --filter web faucet:refill`.
+
+---
+
+## 🔥 Complex Features Implemented
+
+- **Soroban Custom Account as Escrow Approver**: our `steward-account` implements `__check_auth` with 2 of 3 ed25519 signatures, scoped to `approve_milestone` on its own escrow, and reads the registry so an approval for a held stage fails on the ledger.
+- **On-Chain Groth16 Verification**: a Circom 2 objection circuit, proved in the browser with snarkjs and verified in Soroban with the BN254 host functions (~28M instructions).
+- **Poseidon Merkle Registry with Nullifiers**: donor commitments live in a 10-level Poseidon tree on chain; per-stage nullifiers allow one objection per donation.
+- **Atomic Donation and Commitment**: registry v3 `donate()` moves USDC into the escrow and registers the commitment in one transaction, and checks the escrow's approver first.
+- **CAP-71 Address-Bound Auth with Freighter**: stewards sign the `WithAddress` authorization preimage through `signAuthEntry`, on desktop or over WalletConnect.
+- **Multi-Oracle Price Guard**: a Soroban contract that combines Reflector and RedStone with freshness, spread and depeg rules before any payout.
+- **Cross-Chain Giving via Circle CCTP V2**: EVM burns relayed to `mint_and_forward` on Stellar (domain 27).
+- **Passkey Wallets with Sponsored Fees**: Smart Account Kit wallets and our own fee relay, limited to wallet deploys and USDC transfers.
+
+---
+
+## ⚠️ Limitations (Honest List)
 
 - **Gaian payout is mocked.** The Gaian v2 sandbox returned 500 on every call (spike 06). The mock simulates the quote and the rupiah settlement and is labelled MOCK in the UI; the USDC leg is a real testnet transfer from the payout account. Payouts go to a sandbox test QR, not a real vendor. `GAIAN_MODE=live` switches to the real client.
 - **The price guard is USD only, and RedStone is slow on testnet.** No testnet oracle has IDR (spike 05). The guard needs Reflector (fresh within 15 min) and RedStone (fresh within 13 h, because its testnet USDC feed updates every 12 h) to agree; a slow drift under 1% within 13 h would go unnoticed, and a missed RedStone update pauses payouts until it recovers. The guard is checked by simulation just before the payout, not inside the payout transaction. It cannot check the rupiah rate itself; the rupiah rate is the payout provider's quote, and rupiah amounts on screen use the live market rate (CoinGecko USDC/IDR, else open.er-api USD/IDR, cached 5 minutes), labelled a market rate, with `NEXT_PUBLIC_IDR_PER_USDC` as the labelled fallback. We never present an IDR oracle rate.
@@ -162,3 +364,35 @@ The app is its own Vercel project (`interelij-app`, domain `app.interelij.com`; 
 - **Trusted setup**: one local phase-2 contribution on top of the public PSE Perpetual Powers of Tau. Fine for testnet; a real launch needs a multi-party ceremony.
 - **Freighter on phones is new.** Steward sign-in through the Freighter app over WalletConnect has not been tried on every device; if it fails, the Freighter extension on a computer works the same way.
 - **Not audited.** Testnet keys only; the demo faucet hands out test USDC to anyone.
+
+---
+
+## 🗺️ Future Roadmap
+
+The next steps follow the pilot plan in [`docs/MARKET.md`](docs/MARKET.md). All items are targets, not results.
+
+### 🌱 **Pilot Phase**
+
+| **Goal** | **Description** |
+| --- | --- |
+| **Agree** | Sign a letter of intent with one house of worship ([`docs/loi/TEMPLATE.md`](docs/loi/TEMPLATE.md)). |
+| **Set up** | Onboard its three stewards and create one program with two stages on testnet. |
+| **Invite** | Stewards share the program in their diaspora WhatsApp groups. |
+| **Run and report** | Request a stage with an invoice, approve 2 of 3, post receipts and photos. |
+| **Review** | Short interviews with stewards and donors: would they give and use it again? |
+
+### 🚀 **Before Real Money**
+
+| **Goal** | **Description** |
+| --- | --- |
+| **Legal review** | Answer the open questions in `docs/MARKET.md` section 9 with a lawyer (fundraising permits, crypto rules, OJK oversight). |
+| **Licensed payout partner** | Replace the labelled mock with a licensed rupiah payout partner. |
+| **Security** | A contract audit and a multi-party trusted setup ceremony. |
+| **Live cross-chain giving** | Run the first real CCTP burn and mint on testnet. |
+
+### 🌐 **Growth**
+
+| **Goal** | **Description** |
+| --- | --- |
+| **Expand by example** | Other houses in the same town or faith join after seeing a funded, reported renovation. |
+| **More corridors** | Add donor corridors beyond the first four countries. |
