@@ -2,10 +2,11 @@ import "server-only";
 import { Keypair, TransactionBuilder, type Transaction } from "@stellar/stellar-sdk";
 import { countryOf } from "@/lib/asean";
 import { publicConfig } from "@/lib/config";
+import type { PriceGuardRecord } from "@/lib/price-guard";
 import type { PayoutRecord, StageState } from "@/lib/program";
 import { optionalEnv, serverEnv } from "./env";
 import { getGaianClient, type GaianClient } from "./gaian";
-import { readUsdcUsd, type OracleReading } from "./reflector";
+import { guardPauseReason, readPriceGuard, reflectorReading } from "./price-guard";
 import { StageError, loadProgramStage } from "./stages";
 import { submitSignedXdr } from "./stellar";
 import { getStore } from "./store";
@@ -41,21 +42,14 @@ export async function releaseStage(programId: string, stage: number, client?: Ga
   return next;
 }
 
-/** Rate guard: a fresh Reflector reading more than 2% away from 1 USD means USDC is off its peg. */
-export const MAX_DEPEG_BPS = 200;
-
 /**
- * Refuses the payout while USDC is off its peg, so the stage is not paid out at a bad rate. The released
- * USDC stays in the payout account and a steward can retry. Only a fresh reading can block: a stale or
- * missing one is recorded and shown, since testnet Reflector lags and we only have a USD reference.
+ * Refuses the payout unless the multi-oracle price guard passed (2 fresh oracles that agree within 1%, median
+ * within 2% of 1 USD), so a stage is not paid out at a bad rate. A guard that cannot be read also pauses. The
+ * released USDC stays in the payout account and a steward can retry.
  */
-export function assertUsdcPeg(oracle: OracleReading | null) {
-  if (!oracle || oracle.stale) return;
-  if (Math.abs(oracle.usdcUsd - 1) * 10_000 > MAX_DEPEG_BPS)
-    throw new StageError(
-      `Payout paused: Reflector shows USDC at ${oracle.usdcUsd.toFixed(4)} USD, more than ${MAX_DEPEG_BPS / 100}% off its peg. The USDC stays in the payout account; retry once it recovers.`,
-      423,
-    );
+export function assertPriceGuard(guard: PriceGuardRecord | null): asserts guard is PriceGuardRecord {
+  const reason = guardPauseReason(guard);
+  if (reason) throw new StageError(`${reason} The USDC stays in the payout account; retry later.`, 423);
 }
 
 /**
@@ -64,13 +58,15 @@ export function assertUsdcPeg(oracle: OracleReading | null) {
  */
 async function startPayout(gaian: GaianClient, country: string, amountFiat: number, receivedUsdc: number): Promise<PayoutRecord> {
   const payout = Keypair.fromSecret(serverEnv("PAYOUT_ACCOUNT_SECRET"));
-  // Oracle check before paying: record Reflector's USDC/USD next to the payout. A missing reading is recorded
-  // as null rather than blocking the payout (there is no ASEAN fiat oracle to guard the local rate anyway).
-  const oracle = await readUsdcUsd().catch((e) => {
-    console.error("Reflector read failed", e);
+  // Price guard before paying (on chain, read by simulation): it pauses unless USDC/USD is confirmed by 2 fresh
+  // oracles. Its result is stored with the payout; Reflector's reading also fills the original oracle fields.
+  // There is no ASEAN fiat oracle, so the local rate itself stays the payout provider's quote.
+  const priceGuard = await readPriceGuard().catch((e) => {
+    console.error("Price guard read failed", e);
     return null;
   });
-  assertUsdcPeg(oracle);
+  assertPriceGuard(priceGuard);
+  const oracle = reflectorReading(priceGuard);
   const ask = (fiatAmount: number) => gaian.quote({ qrString: payoutQr(), fiatAmount, country, fromAddress: payout.publicKey() });
   let quote = await ask(amountFiat);
   // Re-quoted amounts are whole units for currencies without cents, else rounded down to cents.
@@ -94,6 +90,7 @@ async function startPayout(gaian: GaianClient, country: string, amountFiat: numb
     depositTxHash,
     updatedAt: new Date().toISOString(),
     oracle,
+    priceGuard,
   };
 }
 

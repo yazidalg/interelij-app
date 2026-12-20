@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { publicConfig } from "@/lib/config";
 import { countryOf, type CountryCode, type Currency } from "@/lib/asean";
 import type { Donation, ObjectionRecord, PayoutRecord, Program, Stage, StageReport, StageState } from "@/lib/program";
+import type { PriceGuardRecord } from "@/lib/price-guard";
 import { isTestEnv, optionalEnv } from "./env";
 
 /** Migration that gives programs a country and currency. Rupiah programs work without it; others need it. */
@@ -70,6 +71,8 @@ type PayoutRow = {
   program_id: string; stage: number; mock: boolean; order_id: string; status: string; fiat_amount: number; fiat_currency: string;
   settlement_usdc: number; exchange_rate: number; deposit_tx_hash: string | null; updated_at: string;
   oracle_usdc_usd: number | null; oracle_timestamp: string | null; oracle_contract: string | null; oracle_stale: boolean | null;
+  /** Price guard result (jsonb). Missing until migration 20261221000003_price_guard.sql. */
+  oracle_guard?: PriceGuardRecord | null;
 };
 type ReportRow = {
   program_id: string; stage: number; created_at: string; created_by: string; note: string;
@@ -138,6 +141,7 @@ const toPayoutRow = (s: StageState, p: PayoutRecord): PayoutRow => ({
   deposit_tx_hash: p.depositTxHash, updated_at: p.updatedAt,
   oracle_usdc_usd: p.oracle?.usdcUsd ?? null, oracle_timestamp: p.oracle?.timestamp ?? null,
   oracle_contract: p.oracle?.contractId ?? null, oracle_stale: p.oracle?.stale ?? null,
+  ...(p.priceGuard ? { oracle_guard: p.priceGuard } : {}),
 });
 const fromPayoutRow = (r: PayoutRow): PayoutRecord => ({
   mock: r.mock, orderId: r.order_id, status: r.status, fiatAmount: Number(r.fiat_amount), fiatCurrency: r.fiat_currency,
@@ -150,6 +154,7 @@ const fromPayoutRow = (r: PayoutRow): PayoutRecord => ({
           usdcUsd: Number(r.oracle_usdc_usd), timestamp: iso(r.oracle_timestamp!),
           contractId: r.oracle_contract!, stale: !!r.oracle_stale,
         },
+  ...(r.oracle_guard ? { priceGuard: r.oracle_guard } : {}),
 });
 const fromStageRows = (r: StageRow, approval: ApprovalRow | undefined, payout: PayoutRow | undefined): StageState => ({
   programId: r.program_id, stage: r.stage, status: r.status, requestedBy: r.requested_by, requestedAt: iso(r.requested_at),
@@ -298,7 +303,17 @@ export class SupabaseStore implements Store {
       check("save approval", await this.db.from("approvals").upsert(row));
     }
 
-    if (st.payout) check("save payout", await this.db.from("payouts").upsert(toPayoutRow(st, st.payout)));
+    if (st.payout) {
+      const row = toPayoutRow(st, st.payout);
+      let res = await this.db.from("payouts").upsert(row);
+      // Until the price guard migration is applied, save the payout without the guard result.
+      if (missingColumn(res.error) && "oracle_guard" in row) {
+        const withoutGuard = { ...row };
+        delete withoutGuard.oracle_guard;
+        res = await this.db.from("payouts").upsert(withoutGuard);
+      }
+      check("save payout", res);
+    }
   }
 
   async insertObjection(o: ObjectionRecord) {

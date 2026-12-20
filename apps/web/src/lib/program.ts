@@ -2,6 +2,7 @@ import { publicConfig } from "@/lib/config";
 import { StrKey } from "@stellar/stellar-sdk";
 import { z } from "zod";
 import { COUNTRY_CODES, countryOf, type CountryCode, type Currency } from "./asean";
+import type { PriceGuardRecord } from "./price-guard";
 
 // "temple" is a pura (Hindu temple); klenteng and synagogue need migration 20261214000001_more_faiths.sql.
 export const WORSHIP_TYPES = ["mosque", "church", "temple", "vihara", "klenteng", "synagogue", "other"] as const;
@@ -157,6 +158,8 @@ export type PayoutRecord = {
   updatedAt: string;
   /** Reflector USDC/USD read just before the payout. Null if the oracle could not be read. Never an IDR rate. */
   oracle: { usdcUsd: number; timestamp: string; contractId: string; stale: boolean } | null;
+  /** Multi-oracle price guard result the payout passed (absent on payouts made before the guard). */
+  priceGuard?: PriceGuardRecord;
 };
 
 /** Approve-milestone XDR collecting steward signatures before it is submitted (2 of 3). */

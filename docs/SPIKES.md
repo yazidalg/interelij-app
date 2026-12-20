@@ -45,3 +45,40 @@ Not tried inside the box: hand-building `approve_milestone` with a C-address aut
 Learned from the docs (ready for when the sandbox answers): Stellar is `chainId: 148`, USDC only; quote needs a KYC'd user (`userId`, `email` or `walletAddress`) and `fromAddress` = payout G-account; order returns `encodedTransaction` to sign and broadcast; then `POST /orders/{id}/verify` with the tx hash; poll `GET /orders/{id}`. `X-Request-ID` is required in practice (docs say optional). The only published sandbox QR is a VietQR sample; the script tries a self-built QRIS first, then that sample.
 
 **Fallback (spec):** use the sandbox test QR and state it openly. Because the sandbox is down rather than missing QRIS, the payout leg sits behind a `GaianClient` interface with a clearly labelled mock until it answers. Action: ask Gaian about the sandbox 500s today and rerun the spike daily.
+
+# Full Orbit spikes
+
+## 09 Price guard (PASS, with per-source max age)
+`sh spikes/09-price-guard/run.sh` (cadence, output in `result.txt`) and `sh spikes/09-price-guard/check.sh` (the
+deployed guard, output in `check.txt`). Read-only simulations with `stellar contract invoke --send=no`, Dec 20 2026
+around 17:25 UTC. Oracle ids from [oracle providers](https://developers.stellar.org/docs/data/oracles/oracle-providers).
+
+| Source | Testnet contract | USDC/USD read | Measured cadence |
+|---|---|---|---|
+| Reflector CEX/DEX | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` | `lastprice(Other("USDC"))`, 14 decimals | every 300 s: 13 records in `prices(..., 12)`, no gap above 300 s, latest under 4 min old |
+| RedStone adapter | `CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3` | `read_price_data_for_feed("USDC")`, 8 decimals, timestamps in ms | heartbeat 12 h: `read_price_history("USDC", 50)` holds 10 writes from Dec 19 11:34 to Dec 20 17:10 UTC; the last two gaps are 12.00 h each, earlier ones 305 s to 3.8 h |
+
+- RedStone's adapter writes other feeds often (29 contract events between ledgers 6340000 and 6349871 alone), but USDC
+  only on its heartbeat and a few extra pushes. The latest USDC write is tx
+  [bb07e9b7…](https://stellar.expert/explorer/testnet/tx/bb07e9b7abb89f755c9fa4d8768dc1c8135ad5d5607dbb78e59e5299e81eae3a)
+  (ledger 6352599, 17:10:51 UTC), matching `write_timestamp` 1797786651000. We could not find RedStone's testnet
+  deviation threshold in its docs, so we do not rely on one.
+- With one `max_age` of 15 min for both, RedStone is fresh about 2% of the time at a 12 h heartbeat (about 6% of the
+  30 h window above), so "2 fresh sources" would pause almost every payout. The second deployment below shows it:
+  `check` returns `TooFewFresh` with RedStone 1226 s old.
+- **Decision:** the rule stays "at least 2 fresh, within 1% of the median, median within 2% of 1.00", but `max_age` is per
+  source: Reflector 900 s (3 periods of 5 min), RedStone 46,800 s (the measured 12 h heartbeat plus 1 h for a late
+  push). What this means, stated in the UI: a sudden move shows on Reflector within 5 minutes, and the guard pauses
+  because Reflector and the older RedStone value then disagree by more than 1%. If Reflector goes stale, only one
+  source is fresh and the guard pauses. A slow drift under 1% in 13 h is not caught by RedStone alone.
+- Other providers, rechecked: **Pyth** testnet verifier `CAYFT5JE…MRU52` only verifies signed updates; the data feed
+  needs a Pyth Pro subscription (the docs mention a 14-day trial), so no free USDC/USD on chain. **Chainlink**: the
+  testnet proxy `CBUF6IAD…K6O4` serves feeds by 32-byte `data_id`, and the docs point to the price feed addresses
+  page, which did not list a Stellar testnet USDC/USD id when checked (the page loads ids from an API), so none is used.
+  **Band** `CBRV5ZEQ…PJJMF` and **DIA** `CAEDPEZD…5IFP4`, listed for testnet on the same Stellar page, return
+  "Contract not found" on testnet today. **Reflector Stellar DEX** `CAVLP5DH…6HLP` prices assets against a Stellar SAC
+  base, not USD, and does not list the USDC SAC.
+- Verdict: two real sources, so the guard is on chain (`contracts/contracts/price-guard`), not a TypeScript fallback.
+  Guard `CCXA6SCA3LDGWUIJCCQBF7XSPMZRUKA6KRTAVGV2G3LHLI7Z6DOC45OP` (per-source max age) returns `Ok`, median
+  0.99985360842654; strict copy `CBPQ5M3LMVKGBQR3YRFO77T22277NQ6NMEN3M56BUOY5FGVKYH467JBD` (15 min for both) returns
+  `TooFewFresh`. Evidence: [`docs/evidence/item-3.md`](evidence/item-3.md).
