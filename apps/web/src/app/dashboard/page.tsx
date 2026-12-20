@@ -4,7 +4,7 @@ import { buildDashboard } from "@/lib/dashboard";
 import { loadViews } from "@/lib/server/overview";
 import { DashboardView } from "./_components/dashboard-view";
 
-export const metadata = { title: "intereliJ: public dashboard" };
+export const metadata = { title: "Dashboard · intereliJ" };
 
 export default function DashboardPage() {
   return (

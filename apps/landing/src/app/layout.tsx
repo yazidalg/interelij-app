@@ -5,7 +5,7 @@ import "@fontsource/dm-mono/500.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "intereliJ: diaspora donation escrow for houses of worship in Asia Pacific",
+  title: "intereliJ",
   description:
     "Donations from abroad are held per stage of work, released once 2 of 3 board members approve, then paid out in local currency to the store or contractor.",
   openGraph: {
