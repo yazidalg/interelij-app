@@ -2,9 +2,10 @@ import "server-only";
 import { Keypair } from "@stellar/stellar-sdk";
 import { countryOf, fiatToUsdc } from "@/lib/asean";
 import { PRESETS, houseConflict, type CreateProgramInput, type Program } from "@/lib/program";
-import { serverEnv } from "./env";
+import { optionalEnv, serverEnv } from "./env";
 import { getFiatRate } from "./fx";
 import { createApproverAccount } from "./stellar";
+import { bindEscrow, deployStewardAccount } from "./steward-account";
 import { ASEAN_MIGRATION, getStore } from "./store";
 import { deployMultiRelease } from "./trustless-work";
 
@@ -22,8 +23,17 @@ const newProgramId = () => {
   return Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => a[b % a.length]).join("");
 };
 
+/** Version 2 needs the steward-account wasm and the v3 registry; without both, programs are created as version 1. */
+export function versionTwoSetup() {
+  const wasmHash = optionalEnv("STEWARD_ACCOUNT_WASM_HASH");
+  const registry = optionalEnv("NEXT_PUBLIC_REGISTRY_V3_CONTRACT_ID");
+  return wasmHash && registry ? { wasmHash, registry } : null;
+}
+
 /**
- * Creates a program: the stewards' 2-of-3 approver account, then the Trustless Work multi-release escrow
+ * Creates a program. Version 2: the steward-account contract (approver; enforces the objection hold on chain), then
+ * the Trustless Work escrow naming it, then binding the escrow to the account. Version 1: the stewards' 2-of-3
+ * classic approver account, then the Trustless Work multi-release escrow
  * (one milestone per stage, receiver = payout account), then the DB row. The release signer pays for both txs.
  */
 export async function createProgram(input: CreateProgramInput): Promise<Program> {
@@ -47,7 +57,17 @@ export async function createProgram(input: CreateProgramInput): Promise<Program>
   const payoutAccount = serverEnv("PAYOUT_ACCOUNT_PUBLIC_KEY");
   const id = newProgramId();
 
-  const approver = await createApproverAccount(input.stewards, preset.approvalsTarget, releaseSigner);
+  const v2 = versionTwoSetup();
+  const approver = v2
+    ? await deployStewardAccount({
+        wasmHash: v2.wasmHash,
+        stewards: input.stewards,
+        threshold: preset.approvalsTarget,
+        registry: v2.registry,
+        program: id,
+        admin: releaseSigner,
+      }).then((a) => ({ publicKey: a.contractId, txHash: a.txHash }))
+    : await createApproverAccount(input.stewards, preset.approvalsTarget, releaseSigner);
   const escrow = await deployMultiRelease(
     {
       engagementId: `interelij-${id}`,
@@ -59,6 +79,7 @@ export async function createProgram(input: CreateProgramInput): Promise<Program>
     },
     releaseSigner,
   );
+  if (v2) await bindEscrow(releaseSigner, approver.publicKey, escrow.contractId);
 
   const program: Program = {
     id,
@@ -81,6 +102,7 @@ export async function createProgram(input: CreateProgramInput): Promise<Program>
     escrowContractId: escrow.contractId,
     deployTxHash: escrow.txHash,
     payoutAccount,
+    ...(v2 ? { version: 2 as const, registryContractId: v2.registry } : {}),
   };
   try {
     await store.insertProgram(program);
