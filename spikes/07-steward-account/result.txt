@@ -1,0 +1,19 @@
+mock registry: CCEVTAOOURZJQ4VZ322SH6O6CTYU627D4UYN3ORDQNZNAIJXT6A3SRRI
+steward account: CB255AQU5VIJONTE7CU4VCWQ6ATJPMGMUQ6YO3SSBEWVSBGINFCG5FCC
+escrow: CCILORGCFLUGQ5CG2GYSBE435TVHTB6XPVPFKLBUJ62MXZ2X66DRYFVQ
+stage 0, 1 signature: REFUSED HostError: Error(Auth, InvalidAction)
+stage 0, same steward twice: REFUSED HostError: Error(Auth, InvalidAction)
+stage 0, 2 signatures: auth entries 1 sorobanCredentialsAddressV2 -> envelopeTypeSorobanAuthorizationWithAddress auth kept after assemble: true
+approve stage 0: SUCCESS https://stellar.expert/explorer/testnet/tx/a5a842ca8eb0b65cc75c9d44a68ac0d413d9fdb8d44b330845cd762aaa474c9e
+stage 1 held, simulation: REFUSED HostError: Error(Auth, InvalidAction)
+approve stage 1 while held, on chain: FAILED  https://stellar.expert/explorer/testnet/tx/3b6843c092357f16663e63638f38bd60adf069eb48d1ce23d9e06a9931d79d3b
+milestones: [{"d":"s1","approved":false},{"d":"s2","approved":false}]
+PASS
+
+# checked on chain afterwards
+get_escrow flags: [True, False] approver CB255AQU5VIJONTE7CU4VCWQ6ATJPMGMUQ6YO3SSBEWVSBGINFCG5FCC
+held tx diagnostic: fn_call window_open ["spike07",1]
+held tx diagnostic: fn_return window_open true
+held tx diagnostic: fn_call is_held ["spike07",1]
+held tx diagnostic: fn_return is_held true
+held tx diagnostic: error [object Object] ["failed account authentication with error","CB255AQU5VIJONTE7CU4VCWQ6ATJPMGMUQ6YO3SSBEWVSBGINFCG5FCC",{"type":"contract","code":6}]
