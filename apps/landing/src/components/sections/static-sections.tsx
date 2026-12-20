@@ -48,7 +48,7 @@ const COLUMNS = [
     links: [
       { href: "#program", label: "Program dashboard" },
       { href: "#flow", label: "Fund flow" },
-      { href: "#governance", label: "Governance presets" },
+      { href: "#governance", label: "Who approves" },
     ],
   },
   {
@@ -100,7 +100,7 @@ export function FooterClosing() {
               </div>
             ))}
           </div>
-          <p className="footer__legal">intereliJ © 2026 · Prototype for the Build Your Bridge Hackathon on Stellar testnet</p>
+          <p className="footer__legal">intereliJ © 2026</p>
         </div>
       </div>
     </footer>

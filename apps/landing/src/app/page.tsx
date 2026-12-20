@@ -1,7 +1,7 @@
 import { SiteHeader } from "@/components/sections/site-header";
 import { Hero } from "@/components/sections/hero";
 import { ProgramDashboard } from "@/components/sections/program-dashboard";
-import { GovernanceTabs } from "@/components/sections/governance-tabs";
+import { GovernanceStory } from "@/components/sections/governance-story";
 import { PrivacyZK } from "@/components/sections/privacy-zk";
 import { LogoPhilosophy } from "@/components/sections/logo-philosophy";
 import { Flow, Faq, FooterClosing } from "@/components/sections/static-sections";
@@ -17,10 +17,10 @@ export default function Page() {
         <Hero />
         <ProgramDashboard />
         <Flow />
-        <GovernanceTabs />
-        <Faq />
+        <GovernanceStory />
         <LogoPhilosophy />
         <PrivacyZK />
+        <Faq />
       </main>
       <FooterClosing />
     </>
