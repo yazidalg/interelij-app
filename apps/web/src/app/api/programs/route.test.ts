@@ -1,6 +1,6 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Program } from "@/lib/program";
+import type { Program, StageState } from "@/lib/program";
 
 const createApproverAccount = vi.fn();
 const deployMultiRelease = vi.fn();
@@ -9,6 +9,7 @@ const deployStewardAccount = vi.fn();
 const bindEscrow = vi.fn();
 const setProgramEscrow = vi.fn();
 let existing: Program[] = [];
+let stagesOf: Record<string, Pick<StageState, "stage" | "status">[]> = {};
 let acceptsAnyCountry = true;
 
 vi.mock("@/lib/server/stellar", () => ({ createApproverAccount }));
@@ -23,10 +24,15 @@ vi.mock("@/lib/server/registry", async (importOriginal) => ({
 }));
 vi.mock("@/lib/server/store", () => ({
   ASEAN_MIGRATION: "20261215000001_asean_currency.sql",
-  getStore: () => ({ insertProgram, listPrograms: async () => existing, acceptsAnyCountry: async () => acceptsAnyCountry }),
+  getStore: () => ({
+    insertProgram,
+    listPrograms: async () => existing,
+    listStages: async (id: string) => stagesOf[id] ?? [],
+    acceptsAnyCountry: async () => acceptsAnyCountry,
+  }),
 }));
 
-const { POST } = await import("./route");
+const { GET, POST } = await import("./route");
 const { sessionCookie } = await import("../../../../test/session");
 const { TrustlessWorkError } = await import("@/lib/server/trustless-work");
 
@@ -61,6 +67,7 @@ const post = (body: unknown, as: string | null = stewards[0]) =>
 beforeEach(() => {
   vi.clearAllMocks();
   existing = [];
+  stagesOf = {};
   acceptsAnyCountry = true;
   process.env.RELEASE_SIGNER_SECRET = releaseSigner.secret();
   process.env.PAYOUT_ACCOUNT_PUBLIC_KEY = payout;
@@ -206,6 +213,35 @@ describe("POST /api/programs", () => {
     expect((await res.json()).error).toContain("already serves another house of worship (Gereja Toraja)");
     expect(createApproverAccount).not.toHaveBeenCalled();
     expect(deployMultiRelease).not.toHaveBeenCalled();
+  });
+
+  const ownHouse = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ ...validBody(), id: `p${i}`, name: `Program ${i + 1}` }) as unknown as Program);
+  const released = [0, 1].map((stage) => ({ stage, status: "released" as const }));
+
+  it("refuses a fourth running program for the same house (409) before touching the chain", async () => {
+    existing = ownHouse(3);
+    stagesOf = { p0: [{ stage: 0, status: "released" }] };
+    const res = await post(validBody());
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toContain("already runs 3 programs (Program 1, Program 2, Program 3)");
+    expect(createApproverAccount).not.toHaveBeenCalled();
+    expect(deployMultiRelease).not.toHaveBeenCalled();
+  });
+
+  it("lets a house start a new program once one of its three has released every stage", async () => {
+    existing = ownHouse(3);
+    stagesOf = { p1: released };
+    expect((await post(validBody())).status).toBe(201);
+  });
+
+  it("names the running programs of the steward's house on GET ?steward=", async () => {
+    existing = ownHouse(3);
+    stagesOf = { p2: released };
+    const res = await GET(new Request(`http://test/api/programs?steward=${stewards[1]}`));
+    expect(await res.json()).toMatchObject({ running: ["p0", "p1"] });
+    const plain = await (await GET(new Request("http://test/api/programs"))).json();
+    expect(plain.running).toBeUndefined();
   });
 
   it("rejects a non-JSON body", async () => {

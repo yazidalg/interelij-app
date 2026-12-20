@@ -64,20 +64,39 @@ export type CreateProgramInput = z.infer<typeof createProgramSchema>;
  * A house is its faith, its country, its city and its board of stewards: a board may run several programs for its own house,
  * but an account already on another house's board cannot join this one. Returns the reason, or null.
  */
+type HouseKey = Pick<CreateProgramInput, "worshipType" | "city" | "stewards"> & { country?: string };
+
+/** Same house of worship: the same faith, country, city and board of stewards. */
+export function sameHouse(a: HouseKey, b: HouseKey): boolean {
+  const city = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+  const sameBoard = a.stewards.length === b.stewards.length && a.stewards.every((s) => b.stewards.includes(s));
+  return a.worshipType === b.worshipType && (a.country ?? "ID") === (b.country ?? "ID") && city(a.city) === city(b.city) && sameBoard;
+}
+
 export function houseConflict(
-  input: Pick<CreateProgramInput, "worshipType" | "city" | "stewards"> & { country?: string },
+  input: HouseKey,
   existing: Pick<Program, "name" | "worshipType" | "city" | "stewards" | "country">[],
 ): string | null {
-  const city = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
   for (const p of existing) {
     const shared = input.stewards.filter((s) => p.stewards.includes(s));
     if (!shared.length) continue;
-    const sameBoard = p.stewards.length === input.stewards.length && p.stewards.every((s) => input.stewards.includes(s));
-    const sameCountry = (p.country ?? "ID") === (input.country ?? "ID");
-    if (p.worshipType === input.worshipType && sameCountry && city(p.city) === city(input.city) && sameBoard) continue;
+    if (sameHouse(p, input)) continue;
     return `Steward ${shared[0].slice(0, 4)}…${shared[0].slice(-4)} already serves another house of worship (${p.name}). Each steward account serves one house of worship only; use a separate account for this one.`;
   }
   return null;
+}
+
+/** A house of worship runs at most this many programs at the same time. */
+export const MAX_RUNNING_PROGRAMS = 3;
+
+/** A program is finished once every stage is released (as on the house page); until then it is running. */
+export const programFinished = (p: Pick<Program, "stages">, states: Pick<StageState, "stage" | "status">[]) =>
+  p.stages.length > 0 && p.stages.every((_, i) => states.some((s) => s.stage === i && s.status === "released"));
+
+/** Refuses a new program while its house already runs MAX_RUNNING_PROGRAMS. `running` are that house's running programs. */
+export function runningLimit(running: Pick<Program, "name">[]): string | null {
+  if (running.length < MAX_RUNNING_PROGRAMS) return null;
+  return `This house of worship already runs ${running.length} programs (${running.map((p) => p.name).join(", ")}), the most at one time. A new program can start once one of them has released all its stages.`;
 }
 
 /** A stage's amount in the program's currency, and its USDC size fixed at creation. */

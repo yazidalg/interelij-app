@@ -1,7 +1,7 @@
 import "server-only";
 import { Keypair } from "@stellar/stellar-sdk";
 import { countryOf, fiatToUsdc } from "@/lib/asean";
-import { PRESETS, houseConflict, type CreateProgramInput, type Program } from "@/lib/program";
+import { PRESETS, houseConflict, programFinished, runningLimit, sameHouse, type CreateProgramInput, type Program } from "@/lib/program";
 import { optionalEnv, serverEnv } from "./env";
 import { getFiatRate } from "./fx";
 import { createApproverAccount } from "./stellar";
@@ -15,6 +15,14 @@ export class ProgramSaveError extends Error {}
 
 /** A steward already serves another house of worship (see houseConflict). Nothing was created. */
 export class HouseConflictError extends Error {}
+
+/** The house's programs that are still running (not every stage released). */
+export async function runningFor(house: Parameters<typeof sameHouse>[0], all: Program[]): Promise<Program[]> {
+  const store = getStore();
+  const mine = all.filter((p) => sameHouse(p, house));
+  const states = await Promise.all(mine.map((p) => store.listStages(p.id)));
+  return mine.filter((p, i) => !programFinished(p, states[i]));
+}
 
 /** The database cannot store this program's country yet (migration not applied). Nothing was created. */
 export class MigrationPendingError extends Error {}
@@ -54,7 +62,8 @@ export async function createProgram(input: CreateProgramInput): Promise<Program>
       `Programs outside Indonesia are not enabled yet: the database needs migration ${ASEAN_MIGRATION}. Nothing was created.`,
     );
   }
-  const conflict = houseConflict(input, await store.listPrograms());
+  const all = await store.listPrograms();
+  const conflict = houseConflict(input, all) ?? runningLimit(await runningFor(input, all));
   if (conflict) throw new HouseConflictError(conflict);
 
   const releaseSigner = Keypair.fromSecret(serverEnv("RELEASE_SIGNER_SECRET"));
