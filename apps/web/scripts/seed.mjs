@@ -100,6 +100,9 @@ async function sorobanSend(kp, op) {
   return sent.hash;
 }
 
+const registryDonate = (program, from, amount, commitment) =>
+  new Contract(program.registryContractId).call("donate", nativeToScVal(program.id, { type: "symbol" }), new Address(from).toScVal(),
+    nativeToScVal(BigInt(Math.round(amount * 1e7)), { type: "i128" }), nativeToScVal(commitment, { type: "u256" }));
 const usdcTransfer = (from, to, amount) =>
   new Contract(USDC_SAC).call("transfer", new Address(from).toScVal(), new Address(to).toScVal(),
     nativeToScVal(BigInt(Math.round(amount * 1e7)), { type: "i128" }));
@@ -140,9 +143,16 @@ for (let i = 0; i < DONORS; i++) {
   await sorobanSend(faucet, usdcTransfer(faucet.publicKey(), kp.publicKey(), DONATION_USDC));
 
   const note = { secret: rand31(), nullifier: rand31() };
-  const txHash = await sorobanSend(kp, usdcTransfer(kp.publicKey(), program.escrowContractId, DONATION_USDC));
+  const commitment = poseidon2([note.secret, note.nullifier]);
+  // Version 2 programs: the registry's donate() moves the USDC into the escrow and appends the commitment in one tx.
+  const txHash = await sorobanSend(
+    kp,
+    program.version === 2
+      ? registryDonate(program, kp.publicKey(), DONATION_USDC, commitment)
+      : usdcTransfer(kp.publicKey(), program.escrowContractId, DONATION_USDC),
+  );
   const { json } = await call(`/api/programs/${program.id}/donations`, {
-    body: { txHash, commitment: poseidon2([note.secret, note.nullifier]).toString() },
+    body: { txHash, commitment: commitment.toString() },
   });
   const secret = `ijsecret-${program.id}-${note.secret.toString(16)}-${note.nullifier.toString(16)}`;
   donors.push({ account: kp.publicKey(), receiptCode: json.donation.receiptCode, leafIndex: json.donation.leafIndex, secret });
