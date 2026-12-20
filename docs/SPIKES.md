@@ -58,6 +58,7 @@ source, each linked. Testnet was on protocol 30 when these ran.
 | R1 | Delegated auth, OZ smart accounts, Freighter `signAuthEntry` (docs) | Done | Plain custom account; delegated auth only if used for passkey stewards |
 | R2 | CCTP V2 into Stellar testnet (docs and on-chain reads) | LIVE | Item 4 can go ahead after the owner's OK |
 | R3 | USDC/USD oracles on Stellar testnet (docs and on-chain reads) | 2 sources | On-chain guard is possible; RedStone freshness is the risk |
+| 08 | Atomic donation: registry v3 `donate()` with passkey and G-account donors | PASS | Build item 2; details and hashes in `docs/evidence/item-2.md` (spike scripts in `spikes/08-atomic-donation/`) |
 | 09 | Price guard: oracle update cadence | PASS (per-source max age) | On-chain `price-guard`; Reflector 15 min, RedStone 13 h |
 | 10 | CCTP from an EVM testnet into Stellar | PASS without funds; live burn pending | Build item 4; burn needs a funded EVM key |
 
