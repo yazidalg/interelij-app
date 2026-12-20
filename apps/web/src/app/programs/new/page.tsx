@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { ImportantBox, ReviewBox, Stepper } from "@/components/proto/review-box";
@@ -14,7 +15,7 @@ import { useFiatRate } from "@/lib/use-rate";
 import { shortId } from "@/lib/config";
 import { useLang } from "@/lib/i18n";
 import { ApiError, friendlyError, postJson } from "@/lib/errors";
-import { FAITHS, PRESETS, WORSHIP_TYPES, formatUsdc, type CreateProgramInput, type Program } from "@/lib/program";
+import { FAITHS, MAX_RUNNING_PROGRAMS, PRESETS, WORSHIP_TYPES, formatUsdc, type CreateProgramInput, type Program } from "@/lib/program";
 
 // Theme classes (src/styles/ij-theme.css); inputs are 16px on phones so iOS does not zoom on focus.
 const input = "input";
@@ -45,12 +46,18 @@ export default function NewProgramPage() {
   // One steward account serves one house of worship: if this account already does, the new program is for that
   // house, with the same faith, city and board (the server enforces it too).
   const [programs, setPrograms] = useState<Program[] | null>(null);
+  // Ids of this house's running programs: at MAX_RUNNING_PROGRAMS the form gives way to a notice.
+  const [running, setRunning] = useState<string[]>([]);
   useEffect(() => {
     if (!steward.address) return;
     let live = true;
-    fetch("/api/programs")
+    fetch(`/api/programs?steward=${encodeURIComponent(steward.address)}`)
       .then((r) => r.json())
-      .then((j: { programs: Program[] }) => live && setPrograms(j.programs))
+      .then((j: { programs: Program[]; running?: string[] }) => {
+        if (!live) return;
+        setPrograms(j.programs);
+        setRunning(j.running ?? []);
+      })
       .catch(() => live && setPrograms([]));
     return () => {
       live = false;
@@ -66,6 +73,40 @@ export default function NewProgramPage() {
 
   // Signed out (e.g. arriving from the landing page): explain and sign in here; the form follows.
   if (!steward.address) return <StewardOnboarding />;
+
+  if (house && running.length >= MAX_RUNNING_PROGRAMS) {
+    const names = (programs ?? []).filter((p) => running.includes(p.id));
+    return (
+      <main className="page">
+        <header className="head">
+          <div>
+            <p className="eyebrow">{t("New program", "Program baru")}</p>
+            <h1>{t(`${MAX_RUNNING_PROGRAMS} programs are already running`, `Sudah ada ${MAX_RUNNING_PROGRAMS} program berjalan`)}</h1>
+            <p className="lead">
+              {t(
+                `${house.name} can run up to ${MAX_RUNNING_PROGRAMS} programs at the same time. A new one can start once one of these has released all its stages.`,
+                `${house.name} bisa menjalankan paling banyak ${MAX_RUNNING_PROGRAMS} program sekaligus. Program baru bisa dibuat setelah salah satu program ini mencairkan semua tahapnya.`,
+              )}
+            </p>
+          </div>
+        </header>
+        <ul className="card flex flex-col gap-2">
+          {names.map((p) => (
+            <li key={p.id}>
+              <Link className="u-link" href={`/board/programs/${p.id}`}>
+                {p.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p>
+          <Link className="btn btn-primary" href="/board/programs">
+            {t("Back to your programs", "Kembali ke program Anda")}
+          </Link>
+        </p>
+      </main>
+    );
+  }
 
   // In cents, so ringgit or baht with sen/satang split exactly.
   const stage2Fiat = Math.max(Math.round(form.targetFiat * 100) - Math.round(form.stage1Fiat * 100), 0) / 100;
@@ -149,6 +190,10 @@ export default function NewProgramPage() {
               {t(
                 "Each steward account serves one house of worship, so this new program is for the same house and board. To register another house of worship, use a separate account.",
                 "Satu akun pengurus hanya untuk satu rumah ibadah, jadi program baru ini untuk rumah ibadah dan dewan yang sama. Untuk mendaftarkan rumah ibadah lain, gunakan akun terpisah.",
+              )}{" "}
+              {t(
+                `Running now: ${running.length} of ${MAX_RUNNING_PROGRAMS} programs at once.`,
+                `Berjalan sekarang: ${running.length} dari ${MAX_RUNNING_PROGRAMS} program sekaligus.`,
               )}
             </p>
           )}

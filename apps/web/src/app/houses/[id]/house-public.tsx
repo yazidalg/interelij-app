@@ -248,47 +248,6 @@ export function HousePublic({ house }: { house: HouseView }) {
             </button>
           ))}
         </div>
-        {tab === "profil" && (
-          <ul className="hp-anchors">
-            <li>
-              <button type="button" onClick={() => jump("tentang")}>
-                {t("About", "Tentang")}
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => jump("lokasi")}>
-                {t("Location", "Lokasi")}
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => jump("berjalan")}>
-                {t("Running programs", "Program berjalan")}
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => jump("selesai")}>
-                {t("Finished programs", "Program selesai")}
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => jump("pengurus")}>
-                {t("Stewards", "Pengurus")}
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => jump("riwayat")}>
-                {t("History", "Riwayat")}
-              </button>
-            </li>
-            {photos.length > 0 && (
-              <li>
-                <button type="button" onClick={() => jump("foto")}>
-                  {t("Photos", "Foto")}
-                </button>
-              </li>
-            )}
-          </ul>
-        )}
       </nav>
 
       <div className="house-panel" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>

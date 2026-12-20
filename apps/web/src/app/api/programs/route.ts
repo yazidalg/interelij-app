@@ -1,6 +1,6 @@
 import { createProgramSchema } from "@/lib/program";
 import { requireSession } from "@/lib/server/auth";
-import { HouseConflictError, MigrationPendingError, ProgramSaveError, createProgram } from "@/lib/server/programs";
+import { HouseConflictError, MigrationPendingError, ProgramSaveError, createProgram, runningFor } from "@/lib/server/programs";
 import { StageError } from "@/lib/server/stages";
 import { getStore } from "@/lib/server/store";
 import { TrustlessWorkError } from "@/lib/server/trustless-work";
@@ -8,8 +8,13 @@ import { TrustlessWorkError } from "@/lib/server/trustless-work";
 // Waits on Stellar transactions (submit + poll); several in a row on some paths.
 export const maxDuration = 60;
 
-export async function GET() {
-  return Response.json({ programs: await getStore().listPrograms() });
+/** All programs; with ?steward=G… also the ids of that steward's house's running programs (the wizard's limit). */
+export async function GET(request: Request) {
+  const programs = await getStore().listPrograms();
+  const steward = new URL(request.url).searchParams.get("steward");
+  const house = steward ? programs.find((p) => p.stewards.includes(steward)) : undefined;
+  if (!house) return Response.json({ programs });
+  return Response.json({ programs, running: (await runningFor(house, programs)).map((p) => p.id) });
 }
 
 /** Signed-in stewards create programs; the creator is the session address and must be one of the 3 stewards. */

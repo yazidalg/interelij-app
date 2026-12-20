@@ -1,6 +1,6 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { createProgramSchema, houseConflict } from "./program";
+import { MAX_RUNNING_PROGRAMS, createProgramSchema, houseConflict, programFinished, runningLimit } from "./program";
 
 const board = ["GA", "GB", "GC"];
 const existing = [{ name: "Masjid Al-Ikhlas", worshipType: "mosque" as const, country: "ID" as const, city: "Bandung", stewards: board }];
@@ -16,6 +16,21 @@ describe("houseConflict", () => {
     expect(houseConflict({ worshipType: "mosque", country: "MY", city: "Bandung", stewards: board }, existing)).toContain(
       "already serves another house of worship (Masjid Al-Ikhlas)",
     );
+  });
+});
+
+describe("running programs", () => {
+  const two = { stages: [{}, {}] } as never;
+  it("counts a program as finished only when every stage is released", () => {
+    expect(programFinished(two, [])).toBe(false);
+    expect(programFinished(two, [{ stage: 0, status: "released" }, { stage: 1, status: "approved" }])).toBe(false);
+    expect(programFinished(two, [{ stage: 0, status: "released" }, { stage: 1, status: "released" }])).toBe(true);
+  });
+
+  it("allows up to three at once", () => {
+    expect(MAX_RUNNING_PROGRAMS).toBe(3);
+    expect(runningLimit([{ name: "A" }, { name: "B" }])).toBeNull();
+    expect(runningLimit([{ name: "A" }, { name: "B" }, { name: "C" }])).toContain("already runs 3 programs (A, B, C)");
   });
 });
 
