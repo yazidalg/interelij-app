@@ -3,12 +3,13 @@ import { Suspense } from "react";
 import { buildDashboard } from "@/lib/dashboard";
 import { loadViews } from "@/lib/server/overview";
 import { DashboardView } from "./_components/dashboard-view";
+import { PageLoader } from "@/components/ui/logo-loader";
 
 export const metadata = { title: "Dashboard · intereliJ" };
 
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<p className="wrap subtle" style={{ padding: "48px 20px" }}>Reading escrows and the registry on Stellar…</p>}>
+    <Suspense fallback={<PageLoader label="Reading escrows and the registry on Stellar…" />}>
       <Dashboard />
     </Suspense>
   );

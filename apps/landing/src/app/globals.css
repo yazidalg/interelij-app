@@ -284,3 +284,57 @@ footer.closing > .wrap { justify-content: space-between; gap: var(--s-7); }
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* intereliJ logo loader (components/ui/logo-loader.tsx): the ten beads gather around the ring one by one while
+   it turns, hold, then let go; 2.4 s a cycle. Colour follows currentColor (teal ink by default). */
+.ij-loader { display: inline-flex; flex-direction: column; align-items: center; gap: 14px; color: var(--ij-loader-color, var(--ink, #06525c)); }
+.ij-loader--inline { display: inline-flex; vertical-align: -0.2em; color: currentColor; }
+.ij-loader__mark { display: block; overflow: visible; }
+.ij-loader__ring { transform-origin: 16px 16px; animation: ij-loader-turn 4.8s linear infinite; }
+.ij-loader__bead {
+  fill: currentColor; transform-box: fill-box; transform-origin: center;
+  animation: ij-loader-bead 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite both;
+  animation-delay: calc(var(--i) * 80ms);
+}
+.ij-loader__label { font-size: 14px; letter-spacing: 0.01em; opacity: 0.8; animation: ij-loader-fade 0.4s ease 0.3s both; }
+.ij-loader__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ij-page-loader {
+  flex: 1; min-height: 60vh; display: grid; place-items: center; padding: 48px 20px; text-align: center;
+  /* a fast load never flashes the loader */
+  animation: ij-loader-fade 0.3s ease 0.15s both;
+}
+@keyframes ij-loader-turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+@keyframes ij-loader-bead {
+  0% { transform: scale(0.55); opacity: 0.16; }
+  16% { transform: scale(1.18); opacity: 1; }
+  26%, 60% { transform: scale(1); opacity: 1; }
+  80%, 100% { transform: scale(0.55); opacity: 0.16; }
+}
+@keyframes ij-loader-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ij-loader-breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ij-loader__ring { animation: ij-loader-breathe 1.6s ease-in-out infinite; }
+  .ij-loader__bead { animation: none; }
+}
+
+/* First visit of a session (layout.tsx's inline script adds html.splash): the logo gathers on the paper, then
+   the page shows and the hero's entrance plays. Never blocks clicks. */
+.ij-splash { display: none; }
+html.splash .ij-splash {
+  color: var(--ink);
+  display: grid; place-items: center; position: fixed; inset: 0; z-index: 100; background: var(--bg); pointer-events: none;
+  animation: ij-splash-out 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.85s forwards;
+}
+html.splash .ij-splash .ij-loader__bead { animation-duration: 2s; animation-delay: calc(var(--i) * 55ms); animation-fill-mode: both; animation-iteration-count: 1; }
+html.splash .ij-splash .ij-loader__bead { animation-name: ij-splash-bead; }
+html.splash .ij-splash .ij-loader__ring { animation: ij-splash-turn 1.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes ij-splash-bead { 0% { transform: scale(0); opacity: 0; } 16% { transform: scale(1.18); opacity: 1; } 26%, 100% { transform: scale(1); opacity: 1; } }
+@keyframes ij-splash-turn { from { transform: rotate(-90deg); } to { transform: rotate(0deg); } }
+@keyframes ij-splash-out { to { opacity: 0; transform: scale(1.04); visibility: hidden; } }
+
+/* Following a link into the app: the loader over a veil of the paper colour, clicks pass through */
+.ij-leave {
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; pointer-events: none;
+  background: color-mix(in oklab, var(--bg) 82%, transparent); backdrop-filter: blur(6px);
+  animation: ij-loader-fade 0.25s ease both;
+}

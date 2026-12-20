@@ -5,6 +5,7 @@ import { buildFeed } from "@/lib/feed";
 import { currentSteward, loadObjections, loadViews } from "@/lib/server/overview";
 import { BoardProvider } from "./_components/board-context";
 import { BoardGate, BoardShell } from "./_components/board-shell";
+import { PageLoader } from "@/components/ui/logo-loader";
 
 // Steward board (the prototype's index.html): only the signed-in steward's programs, with the real action panels.
 
@@ -15,7 +16,7 @@ export const instant = false;
 
 export default function BoardLayout({ children }: LayoutProps<"/board">) {
   return (
-    <Suspense fallback={<p className="muted-p" style={{ padding: "96px 20px", textAlign: "center" }}>Reading your programs on Stellar…</p>}>
+    <Suspense fallback={<PageLoader label="Reading your programs on Stellar…" />}>
       <Board>{children}</Board>
     </Suspense>
   );

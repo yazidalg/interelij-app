@@ -20,6 +20,7 @@ import { donateWith, type DonationReceipt } from "./donate/donate-core";
 import { CrossChainGive, clearPendingCrossChain, type CrossChainReady } from "./donate/cross-chain";
 import { FundWallet } from "./donate/fund-wallet";
 import { SecretBackup } from "./donate/secret-backup";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 // Giving, amount first, in three steps:
 //   1. Amount   rupiah (or the program's currency) chips or a typed amount; USDC shown small
@@ -302,10 +303,12 @@ export function DonatePanel({ programId, escrowContractId, currency, programName
           />
           {payer === "stellar" && !stellar.address ? (
             <Button size="lg" onClick={stellar.connect} disabled={stellar.connecting}>
+              {stellar.connecting && <LogoLoader inline size={16} />}
               {stellar.connecting ? t("Connecting to Freighter…", "Menghubungkan ke Freighter…") : t("Connect Freighter", "Hubungkan Freighter")}
             </Button>
           ) : (
             <Button size="lg" onClick={give} disabled={busy}>
+              {busy && <LogoLoader inline size={16} />}
               {busy
                 ? t(...PHASE_LABEL[phase as Exclude<Phase, "idle">])
                 : payer === "passkey"

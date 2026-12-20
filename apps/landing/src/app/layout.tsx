@@ -3,6 +3,8 @@ import "@fontsource-variable/urbanist";
 import "@fontsource/dm-mono/400.css";
 import "@fontsource/dm-mono/500.css";
 import "./globals.css";
+import { AppLeaveLoader } from "@/components/ui/app-leave-loader";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 export const metadata: Metadata = {
   title: "intereliJ",
@@ -29,15 +31,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // the inline script below adds m-enter before React hydrates, on purpose
     <html lang="en" data-type="software" data-radius="soft" data-buttons="tonal" suppressHydrationWarning>
       <head>
-        {/* the hero's words wait for the entrance instead of flashing (motion.md); 700 ms at most */}
+        {/* the hero's words wait for the entrance instead of flashing (motion.md); 700 ms at most, plus the
+            850 ms logo splash on the first visit of a session */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "document.documentElement.classList.add('m-enter');setTimeout(function(){document.documentElement.classList.add('m-enter-done')},700)",
+              "(function(){var h=document.documentElement,w=0;h.classList.add('m-enter');try{if(!sessionStorage.getItem('ij-splash')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){sessionStorage.setItem('ij-splash','1');h.classList.add('splash');w=850;setTimeout(function(){h.classList.remove('splash')},1400)}}catch(e){}setTimeout(function(){h.classList.add('m-enter-done')},700+w)})()",
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <div className="ij-splash" aria-hidden="true">
+          <LogoLoader inline size={72} />
+        </div>
+        {children}
+        <AppLeaveLoader />
+      </body>
     </html>
   );
 }
