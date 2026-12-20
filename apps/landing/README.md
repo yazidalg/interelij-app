@@ -22,7 +22,7 @@ Node 20 or newer.
 | Hero (collage) and the looping approval card | `src/components/sections/hero.tsx` | Motion, NumberFlow |
 | Program dashboard (stage tabs that cycle on their own) | `src/components/sections/program-dashboard.tsx` | `ui/bento-card`, Motion, NumberFlow |
 | Fund flow: globe and event feed | `src/components/sections/flow-globe.tsx` | `ui/cobe-globe-cdn` (cobe), Motion, NumberFlow |
-| Governance presets (animated cards) | `src/components/sections/governance-tabs.tsx` | `ui/feature-sections`, Motion |
+| Who approves (animated story, one tab per community) | `src/components/sections/governance-story.tsx` | Motion |
 | Donor objections (ZK) | `src/components/sections/privacy-zk.tsx` | Motion, NumberFlow |
 | FAQ and footer | `src/components/sections/static-sections.tsx` | shadcn Button |
 | Program data | `src/lib/program.ts` | |

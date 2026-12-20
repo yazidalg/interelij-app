@@ -8,7 +8,7 @@ import { MAIN_ACTION } from "@/lib/program";
 const WORDS = [
   { href: "#program", label: "Program" },
   { href: "#flow", label: "Flow" },
-  { href: "#governance", label: "Presets" },
+  { href: "#governance", label: "Approvals" },
   { href: "#privacy", label: "Privacy" },
   { href: "#faq", label: "FAQ" },
 ];
