@@ -6,6 +6,7 @@
 [![Soroban](https://img.shields.io/badge/Soroban-Rust%20contracts-orange?logo=rust&logoColor=white)](https://developers.stellar.org/docs/build/smart-contracts/overview)
 [![Groth16](https://img.shields.io/badge/ZK-Circom%20%2B%20Groth16-purple)](https://docs.circom.io/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js&logoColor=white)](https://nextjs.org/)
+[![Docs](https://img.shields.io/badge/Docs-GitBook-blue?logo=gitbook&logoColor=white)](https://interleij.gitbook.io/docs)
 
 intereliJ is a shared vault for cross-border religious community funds, built on Stellar. Diaspora donors fund a mosque, church, pura, vihara, klenteng or synagogue project into an escrow, and the money is released stage by stage, never to a single person.
 
@@ -29,7 +30,7 @@ Our answer is an escrow whose rules are enforced on chain: money is held per sta
 - Live app (Stellar testnet): https://app.interelij.com
 - Landing page: https://interelij.com
 - Demo program: [Masjid Al-Ikhlas renovation](https://app.interelij.com/programs/rju56dze)
-- Docs (GitBook source): [`docs/gitbook`](docs/gitbook/README.md)
+- Docs: [interleij.gitbook.io/docs](https://interleij.gitbook.io/docs) (source: [`docs/gitbook`](docs/gitbook/README.md))
 - On-chain evidence (every contract id and tx hash): [`docs/EVIDENCE.md`](docs/EVIDENCE.md)
 - Research and spikes: [`docs/SPIKES.md`](docs/SPIKES.md#full-orbit-spikes)
 - Market, pilot plan and regulatory notes: [`docs/MARKET.md`](docs/MARKET.md)
