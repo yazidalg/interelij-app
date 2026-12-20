@@ -15,10 +15,11 @@ export type DonorStellarWallet = {
   connect: () => Promise<void>;
   disconnect: () => void;
   /**
-   * Has the server build the USDC transfer into the program's escrow, asks the wallet to sign it, then submits it.
+   * Has the server build the donation (version 1 programs: a USDC transfer into the escrow; version 2 programs: the
+   * registry's donate() carrying `commitment`), asks the wallet to sign it, then submits it.
    * Resolves to the confirmed tx hash (the submit route waits for success).
    */
-  send: (programId: string, amountUsdc: number) => Promise<string>;
+  send: (programId: string, amountUsdc: number, commitment?: bigint) => Promise<string>;
 };
 
 export function useDonorStellarWallet(): DonorStellarWallet {
@@ -44,9 +45,14 @@ export function useDonorStellarWallet(): DonorStellarWallet {
   }, []);
 
   const send = useCallback(
-    async (programId: string, amountUsdc: number) => {
+    async (programId: string, amountUsdc: number, commitment?: bigint) => {
       if (!address) throw new Error("Connect your Stellar wallet first.");
-      const { xdr } = await postJson<{ xdr: string }>("/api/donate/build", { from: address, programId, amountUsdc });
+      const { xdr } = await postJson<{ xdr: string }>("/api/donate/build", {
+        from: address,
+        programId,
+        amountUsdc,
+        ...(commitment === undefined ? {} : { commitment: commitment.toString() }),
+      });
       const signedXdr = await walletSigner.signTransaction(xdr, address);
       const { txHash } = await postJson<{ txHash: string }>("/api/donate/submit", { programId, signedXdr });
       return txHash;

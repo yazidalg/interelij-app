@@ -61,7 +61,7 @@ describe("POST /api/programs/[id]/stages/[stage]/request", () => {
     const res = await post(0);
     expect(res.status).toBe(201);
     const { stage } = (await res.json()) as { stage: StageState };
-    expect(setObjectionWindow).toHaveBeenCalledWith("prog1", 0, true);
+    expect(setObjectionWindow).toHaveBeenCalledWith(expect.objectContaining({ id: "prog1" }), 0, true);
     const [contractId, index, status, evidence] = changeMilestoneStatus.mock.calls[0];
     expect([contractId, index, status]).toEqual(["CESCROW1", 0, "requested"]);
     expect(evidence).toContain("/api/invoices/prog1/stage0-abc.pdf");

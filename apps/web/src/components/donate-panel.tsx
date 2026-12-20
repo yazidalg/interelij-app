@@ -34,6 +34,8 @@ type Props = {
   programName?: string;
   /** The rate the program's target was set at: the fallback while the live rate loads. */
   fiatPerUsdc: number;
+  /** Version 2 programs: their registry, whose donate() moves the USDC and registers the commitment at once. */
+  donateRegistryId?: string;
 };
 type Payer = "passkey" | "stellar";
 type Phase = "idle" | "wallet" | "funding" | "sending" | "recording";
@@ -55,7 +57,7 @@ function chipsFor(currency: Currency, perUsdc: number): number[] {
   });
 }
 
-export function DonatePanel({ programId, escrowContractId, currency, programName, fiatPerUsdc }: Props) {
+export function DonatePanel({ programId, escrowContractId, currency, programName, fiatPerUsdc, donateRegistryId }: Props) {
   const wallet = useDonorWallet();
   const stellar = useDonorStellarWallet();
   const router = useRouter();
@@ -85,6 +87,9 @@ export function DonatePanel({ programId, escrowContractId, currency, programName
   async function give() {
     setError(null);
     try {
+      if (donateRegistryId && usdc < 1) {
+        throw new Error(t("The smallest donation to this program is 1 USDC.", "Donasi terkecil untuk program ini adalah 1 USDC."));
+      }
       let address: string | null;
       if (payer === "passkey") {
         setPhase("wallet");
@@ -115,7 +120,12 @@ export function DonatePanel({ programId, escrowContractId, currency, programName
         programId,
         escrowContractId,
         amount: usdc,
-        send: payer === "passkey" ? (to, amount) => wallet.sendUsdc(to, amount) : (_escrow, amount) => stellar.send(programId, amount),
+        send:
+          payer === "stellar"
+            ? (_escrow, amount, commitment) => stellar.send(programId, amount, donateRegistryId ? commitment : undefined)
+            : donateRegistryId
+              ? (_escrow, amount, commitment) => wallet.donate(donateRegistryId, programId, amount, commitment)
+              : (to, amount) => wallet.sendUsdc(to, amount),
         country: shareCountry ? country : null,
         onRecording: () => setPhase("recording"),
       });

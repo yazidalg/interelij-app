@@ -9,7 +9,7 @@ import { expert, shortId } from "@/lib/config";
 import { saveProfile, useDonorProfile } from "@/lib/donor-profile";
 import { fmtDate, useLang } from "@/lib/i18n";
 import { formatFiat } from "@/lib/asean";
-import { formatUsdc } from "@/lib/program";
+import { formatUsdc, programRegistryId } from "@/lib/program";
 import type { ProgramView } from "@/lib/server/program-view";
 import { houseId } from "@/lib/house";
 import { stagePhase } from "@/lib/stage-phase";
@@ -229,6 +229,7 @@ export function ProgramSection({ view, onHistory }: { view: ProgramView; onHisto
         currency={p.currency}
         programName={p.name}
         fiatPerUsdc={p.fiatPerUsdc}
+        donateRegistryId={p.version === 2 ? programRegistryId(p) : undefined}
       />
 
       {bar && (

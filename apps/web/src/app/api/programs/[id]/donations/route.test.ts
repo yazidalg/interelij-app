@@ -5,10 +5,12 @@ import { FIELD_P } from "@/lib/zk";
 
 const verifyUsdcDeposit = vi.fn();
 const registerCommitment = vi.fn();
+const verifyAtomicDonation = vi.fn();
 const donations: Donation[] = [];
 const programs: Partial<Program>[] = [
   { id: "prog1", escrowContractId: "CESCROW1" },
   { id: "prog2", escrowContractId: "CESCROW2" },
+  { id: "prog3", escrowContractId: "CESCROW3", version: 2, registryContractId: "CREGISTRYV3" },
 ];
 
 vi.mock("@/lib/server/stellar", async (importOriginal) => ({
@@ -17,7 +19,7 @@ vi.mock("@/lib/server/stellar", async (importOriginal) => ({
 }));
 vi.mock("@/lib/server/registry", async () => {
   const { ContractError } = await vi.importActual<typeof import("@/lib/server/stellar")>("@/lib/server/stellar");
-  return { ContractError, RegistryErrorCode: { DuplicateCommitment: 2 }, registerCommitment };
+  return { ContractError, RegistryErrorCode: { DuplicateCommitment: 2 }, registerCommitment, verifyAtomicDonation };
 });
 vi.mock("@/lib/server/store", () => ({
   getStore: () => ({
@@ -48,6 +50,7 @@ beforeEach(() => {
   donations.length = 0;
   verifyUsdcDeposit.mockResolvedValue({ amountUsdc: 2.5, from: "CDONOR" });
   registerCommitment.mockResolvedValue({ txHash: "f".repeat(64), leafIndex: 4 });
+  verifyAtomicDonation.mockResolvedValue({ amountUsdc: 3, leafIndex: 7 });
 });
 
 describe("POST /api/programs/[id]/donations", () => {
@@ -56,7 +59,8 @@ describe("POST /api/programs/[id]/donations", () => {
     expect(res.status).toBe(201);
     const { donation } = (await res.json()) as { donation: Donation };
     expect(verifyUsdcDeposit).toHaveBeenCalledWith(HASH, "CESCROW1");
-    expect(registerCommitment).toHaveBeenCalledWith("prog1", BigInt(COMMITMENT));
+    expect(registerCommitment).toHaveBeenCalledWith(expect.objectContaining({ id: "prog1" }), BigInt(COMMITMENT));
+    expect(verifyAtomicDonation).not.toHaveBeenCalled();
     expect(donation.receiptCode).toMatch(RECEIPT_RE);
     expect(donation).toMatchObject({
       programId: "prog1",
@@ -134,6 +138,35 @@ describe("POST /api/programs/[id]/donations", () => {
   ])("rejects bad body %j with 400", async (body) => {
     expect((await post("prog1", body)).status).toBe(400);
     expect(verifyUsdcDeposit).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/programs/[id]/donations, version 2 program (atomic donate)", () => {
+  it("reads the leaf from the donate tx's event and never registers a commitment", async () => {
+    const res = await post("prog3", { txHash: HASH, commitment: COMMITMENT });
+    expect(res.status).toBe(201);
+    expect(verifyAtomicDonation).toHaveBeenCalledWith(HASH, expect.objectContaining({ id: "prog3" }), BigInt(COMMITMENT));
+    expect(registerCommitment).not.toHaveBeenCalled();
+    expect(verifyUsdcDeposit).not.toHaveBeenCalled();
+    const { donation } = (await res.json()) as { donation: Donation };
+    expect(donation).toMatchObject({ programId: "prog3", txHash: HASH, amountUsdc: 3, leafIndex: 7, commitmentTxHash: HASH });
+  });
+
+  it("refuses a tx whose donate event does not match, saving nothing", async () => {
+    const { DonationVerifyError } = await import("@/lib/server/stellar");
+    verifyAtomicDonation.mockRejectedValue(new DonationVerifyError("This donation registered a different commitment"));
+    const res = await post("prog3", { txHash: HASH, commitment: "999" });
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toMatch(/different commitment/);
+    expect(registerCommitment).not.toHaveBeenCalled();
+    expect(donations).toHaveLength(0);
+  });
+
+  it("returns 502 when Stellar RPC fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    verifyAtomicDonation.mockRejectedValue(new Error("socket hang up"));
+    expect((await post("prog3", { txHash: HASH, commitment: COMMITMENT })).status).toBe(502);
+    expect(donations).toHaveLength(0);
   });
 });
 

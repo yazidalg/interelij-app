@@ -27,7 +27,7 @@ const REJECTED: Record<string, string> = {
 
 /**
  * Donating from a Stellar wallet, step 2: submits the wallet-signed transfer and waits until it succeeds, so the
- * donations route can verify it right away. Accepts only a single USDC transfer into this program's escrow.
+ * donations route can verify it right away. Accepts only this program's donation shape (see parseDonationTx).
  */
 export async function POST(request: Request) {
   const client = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   if (!program) return Response.json({ error: "Program not found" }, { status: 404 });
 
   try {
-    parseDonationTx(parsed.data.signedXdr, program.escrowContractId);
+    parseDonationTx(parsed.data.signedXdr, program);
   } catch (e) {
     if (e instanceof NotADonationError) return Response.json({ error: e.message }, { status: 400 });
     throw e;
